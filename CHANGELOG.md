@@ -7,6 +7,13 @@ version at release time. See CLAUDE.md for the rule.
 Entries from before the stable pilot (0.26.1) have been removed.
 
 - **2026.11.30** (>0.26.10):
+  U / P tree navigation now walks past the model root into its import
+  folders: U keeps going up folder by folder (each step selects that folder,
+  scoped to the model's plant like a folder-row click) until the top folder
+  under the plant band; P walks back down through the same folders to the
+  originally-picked node. An imported file usually sits in its own folder,
+  so U now reaches "the whole file" and beyond.
+
   NWD import: objects made of several materials (Revit families such as
   chairs) are whole again when selected or isolated. A cooked item holds one
   colour, so only one material's parts belonged to the object's tree entry;
