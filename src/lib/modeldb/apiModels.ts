@@ -487,6 +487,16 @@ export const modelsApi = {
     return out;
   },
 
+  /** Import folder + store of one live model, or null for a removed/unknown
+   *  slot — U/P navigation walks the folder levels above the model root. */
+  modelPlacement(model: number): { group: string; store: string } | null {
+    const m = models[model];
+    if (!m || m.removed) {
+      return null;
+    }
+    return { group: m.group, store: m.store };
+  },
+
   /** store per live model index — the hierarchy's plant-band mapping. */
   modelStores(): { index: number; store: string }[] {
     const out: { index: number; store: string }[] = [];

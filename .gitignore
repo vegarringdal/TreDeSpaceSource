@@ -19,3 +19,4 @@ convertSamples/ifc/*.ifc
 
 #temp
 .devcontainer
+.cargo-fetch

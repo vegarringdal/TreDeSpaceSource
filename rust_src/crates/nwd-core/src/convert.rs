@@ -2173,7 +2173,23 @@ fn convert_inner_sink(
     // When present, it is authoritative — instance every fragment by
     // `world = R(q)·(s·v) + t` (validated against a 3DS ground-truth pair:
     // 99.92% of triangles). RVM-loader files never carry this stream.
-    if let Some(ifrags) = interned {
+    if let Some(mut ifrags) = interned {
+        // Positions become f32 when a part is placed; shift a far-off model
+        // to its own origin first (in f64) so it keeps its detail.
+        let mut notes = notes.clone();
+        if let Some(o) = far_origin_shift(&ifrags) {
+            for f in &mut ifrags {
+                for k in 0..3 {
+                    f.translation[k] -= o[k];
+                }
+            }
+            let m = o.map(|v| v * unit_scale as f64);
+            notes.push(format!(
+                "Recentred: the model lies far from its origin, so ({:.3}, {:.3}, {:.3}) m was \
+                 subtracted from every position (32-bit positions would lose detail there)",
+                m[0], m[1], m[2]
+            ));
+        }
         // The scene tree, when the general node grammar parses the hierarchy
         // chunk completely AND the frames' group words resolve onto its
         // geometry leaves (group = 1-based ordinal in the instance-expanded
@@ -2242,9 +2258,12 @@ fn convert_inner_sink(
                 None => (root_ids.first().copied().unwrap_or(0), 0),
             };
             linked += leaf.is_some() as usize;
-            // The frame's own material; else the tree's (inherited) one.
+            // The frame's own material; else the tree's (inherited) one. The
+            // opacity is the lower of the material's and the tree's: Revit NWCs
+            // carry the same transparency on both (a product would apply it
+            // twice), SVF-loader files only on the material.
             let color = match (fr.diffuse, leaf) {
-                (Some(c), n) => [c[0], c[1], c[2], n.map_or(1.0, |n| n.opacity)],
+                (Some(c), n) => [c[0], c[1], c[2], c[3].min(n.map_or(1.0, |n| n.opacity))],
                 (None, Some(n)) => n
                     .color
                     .map_or([0.62, 0.62, 0.66, 1.0], |c| [c[0], c[1], c[2], n.opacity]),
@@ -2367,6 +2386,9 @@ fn convert_inner_sink(
             if tree.is_some() {
                 // One GLB per root, like the RVM path: the root's subtree as
                 // `id_hierarchy`, each leaf's parts as its draw range.
+                let name_of: std::collections::HashMap<u32, &str> =
+                    nodes.iter().map(|n| (n.id, n.display.as_str())).collect();
+                let mut next_id = nodes.iter().map(|n| n.id).max().unwrap_or(0) + 1;
                 for (r, items) in per_root.iter_mut().enumerate() {
                     if items.is_empty() {
                         continue;
@@ -2378,6 +2400,12 @@ fn convert_inner_sink(
                         .filter(|&(_, &nr)| nr == r)
                         .map(|(n, _)| (n.id, n.display.clone(), n.parent_id))
                         .collect();
+                    hier.extend(split_multi_colour_leaves(
+                        items,
+                        &parts,
+                        &mut next_id,
+                        |id| name_of.get(&id).copied().unwrap_or(""),
+                    ));
                     hier.sort_by_key(|h| h.0);
                     emit_root_model(
                         &mut em,
@@ -4635,6 +4663,84 @@ fn cyl_idx() -> std::sync::Arc<Vec<u32>> {
         .clone()
 }
 
+/// Gives every colour of a multi-colour leaf its own child entry.
+///
+/// The cooked format keeps one colour per item and the viewer maps one tree
+/// entry to one item, so a leaf whose parts have several colours (a Revit
+/// family with several materials) would show — select, isolate, hide — only
+/// one colour's parts. Here such a leaf becomes a group: each of its colours
+/// gets a child `(id, "<leaf name> (k)", Some(leaf))` with a fresh id from
+/// `next_id` (past every tree id), and that colour's parts move to it.
+/// `items` must be sorted (leaf id, part index); single-colour leaves keep
+/// their items. Returns the new hierarchy entries.
+fn split_multi_colour_leaves<'n>(
+    items: &mut [(u32, usize)],
+    parts: &[MeshPart],
+    next_id: &mut u32,
+    name_of: impl Fn(u32) -> &'n str,
+) -> Vec<(u32, String, Option<u32>)> {
+    let mut extra = Vec::new();
+    let mut start = 0;
+    while start < items.len() {
+        let leaf = items[start].0;
+        let end = start + items[start..].iter().take_while(|it| it.0 == leaf).count();
+        let mut colours: Vec<[u32; 4]> = Vec::new();
+        for &(_, pi) in &items[start..end] {
+            let c = parts[pi].color.map(f32::to_bits);
+            if !colours.contains(&c) {
+                colours.push(c);
+            }
+        }
+        if colours.len() > 1 {
+            let first = *next_id;
+            for k in 0..colours.len() {
+                extra.push((
+                    first + k as u32,
+                    format!("{} ({})", name_of(leaf), k + 1),
+                    Some(leaf),
+                ));
+            }
+            *next_id += colours.len() as u32;
+            for it in &mut items[start..end] {
+                let c = parts[it.1].color.map(f32::to_bits);
+                let k = colours.iter().position(|&x| x == c).unwrap_or(0);
+                it.0 = first + k as u32;
+            }
+        }
+        start = end;
+    }
+    extra
+}
+
+/// Beyond this distance from the origin (model units) an f32 position steps
+/// by more than ~0.5 mm, so placed parts start to lose detail.
+const FAR_ORIGIN_LIMIT: f64 = 4096.0;
+
+/// The offset to subtract from every placement translation when the model
+/// lies far from its origin: the per-axis MEDIAN of the translations, rounded
+/// to whole units. The median, not the bounding-box centre: a single frame at
+/// the origin (a part stored in world coordinates) would put the centre
+/// halfway out and leave every other part as far off as before. `None` when
+/// the median is within [`FAR_ORIGIN_LIMIT`] — such files convert exactly as
+/// before. Georeferenced models (site coordinates of ~10⁶ units) otherwise
+/// come out with every part snapped to a 0.125-unit grid: thin members
+/// flatten or widen, curved surfaces turn blocky.
+fn far_origin_shift(frags: &[fragments::InternedFrag]) -> Option<[f64; 3]> {
+    if frags.is_empty() {
+        return None;
+    }
+    let median = |k: usize| -> f64 {
+        let mut v: Vec<f64> = frags.iter().map(|f| f.translation[k]).collect();
+        let mid = v.len() / 2;
+        *v.select_nth_unstable_by(mid, f64::total_cmp).1
+    };
+    let m: [f64; 3] = std::array::from_fn(median);
+    if !m.iter().any(|v| v.abs() > FAR_ORIGIN_LIMIT) {
+        return None;
+    }
+    Some(m.map(f64::round))
+}
+
 /// What an interned placement frame places.
 enum Interned {
     /// A decoded record (index into the parsed mesh records).
@@ -4786,5 +4892,74 @@ mod tests {
         // the ±1 mm box at z = 0 that the FBX export has as well.
         assert!(r.bbox_min[1] > -0.01 && r.bbox_max[1] < 29.0, "{r:?}");
         assert!(r.bbox_min[0] > 69.0 && r.bbox_max[0] < 90.1, "{r:?}");
+    }
+
+    fn frag_at(t: [f64; 3]) -> fragments::InternedFrag {
+        fragments::InternedFrag {
+            record_idx: 1,
+            translation: t,
+            quat: [0.0, 0.0, 0.0, 1.0],
+            scale: 1.0,
+            diffuse: None,
+            local_bbox: [0.0; 6],
+            anchor: [0.0; 3],
+            group: 0,
+            instanced: false,
+        }
+    }
+
+    fn part_coloured(color: [f32; 4]) -> MeshPart {
+        MeshPart {
+            name: String::new(),
+            positions: glb::PartPositions::Owned(Vec::new()),
+            indices: std::sync::Arc::new(Vec::new()),
+            mode: glb::MODE_TRIANGLES,
+            color,
+            path: Vec::new(),
+        }
+    }
+
+    /// A leaf with parts in two colours becomes a group with one child per
+    /// colour; a single-colour leaf keeps its own items.
+    #[test]
+    fn multi_colour_leaf_gets_one_child_per_colour() {
+        let red = [1.0, 0.0, 0.0, 1.0];
+        let grey = [0.5, 0.5, 0.5, 1.0];
+        let parts = vec![
+            part_coloured(red),
+            part_coloured(grey),
+            part_coloured(red),
+            part_coloured(grey),
+        ];
+        let mut items = vec![(10, 0), (10, 1), (10, 2), (20, 3)];
+        let mut next_id = 100;
+        let names = |id: u32| if id == 10 { "Chair" } else { "Table" };
+        let extra = split_multi_colour_leaves(&mut items, &parts, &mut next_id, names);
+        assert_eq!(
+            extra,
+            vec![
+                (100, "Chair (1)".to_string(), Some(10)),
+                (101, "Chair (2)".to_string(), Some(10))
+            ]
+        );
+        assert_eq!(items, vec![(100, 0), (101, 1), (100, 2), (20, 3)]);
+        assert_eq!(next_id, 102);
+    }
+
+    /// A model near its origin is left alone; a far-off one is shifted by the
+    /// median translation, which one part stored at the origin cannot drag
+    /// halfway out (the bounding-box centre would).
+    #[test]
+    fn far_origin_shift_uses_the_median() {
+        let near = [frag_at([10.0, 20.0, 3.0]), frag_at([-50.0, 4000.0, 0.0])];
+        assert_eq!(far_origin_shift(&near), None);
+        let far = [
+            frag_at([0.0, 0.0, 0.0]),
+            frag_at([500_000.2, 6_000_000.6, 10.0]),
+            frag_at([500_010.0, 6_000_010.0, 15.0]),
+            frag_at([500_020.0, 6_000_020.0, 20.0]),
+        ];
+        assert_eq!(far_origin_shift(&far), Some([500_010.0, 6_000_010.0, 15.0]));
+        assert_eq!(far_origin_shift(&[]), None);
     }
 }
