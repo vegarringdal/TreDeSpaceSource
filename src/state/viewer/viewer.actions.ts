@@ -67,22 +67,66 @@ export async function refreshSelection(): Promise<void> {
   await refreshSelectionMeta(undefined);
 }
 
-// U/P tree navigation: a fresh pick anchors the deepest path; U walks up to the
-// parent, P walks back down toward the originally-picked item.
-let navAnchor: { model: number; path: number[] } | null = null;
+// U/P tree navigation: a fresh pick or tree click anchors the node's full tree
+// path — its import-folder levels (the top folder under the plant band first),
+// then the entry chain from the model root down to the node. U walks up toward
+// the top folder, P walks back down toward the originally-picked node.
+type NavStep = Readonly<{ kind: 'folder'; group: string }> | Readonly<{ kind: 'entry'; entry: number }>;
+let navAnchor: { model: number; store: string; steps: readonly NavStep[] } | null = null;
 let navDepth = 0;
-function setNavAnchor(model: number, path: number[]) {
-  navAnchor = path.length ? { model, path } : null;
-  navDepth = path.length;
+let navAnchorSeq = 0;
+
+/** Cumulative folder paths of an import group: "A/B" → ["A", "A/B"] — one
+ *  per folder row the tree shows above the model (same split as its reveal). */
+function folderLevels(group: string): string[] {
+  if (!group) {
+    return [];
+  }
+  const levels: string[] = [];
+  for (const seg of group.split('/')) {
+    levels.push(levels.length ? `${levels[levels.length - 1]}/${seg}` : seg);
+  }
+  return levels;
 }
-/** Select the entry at the current nav depth WITHOUT resetting the anchor. */
+
+/** Anchor U/P at a node. The placement lookup is async, so a newer anchor
+ *  that lands first wins — a slow older one never overwrites it. */
+async function setNavAnchor(model: number, path: number[]): Promise<void> {
+  const seq = ++navAnchorSeq;
+  if (!path.length) {
+    navAnchor = null;
+    navDepth = 0;
+    return;
+  }
+  const placement = await db.modelPlacement(model);
+  if (seq !== navAnchorSeq) {
+    return;
+  }
+  const steps: NavStep[] = [
+    ...folderLevels(placement?.group ?? '').map((group): NavStep => ({ kind: 'folder', group })),
+    ...path.map((entry): NavStep => ({ kind: 'entry', entry })),
+  ];
+  navAnchor = { model, store: placement?.store ?? '', steps };
+  navDepth = steps.length;
+}
+
+/** Select the node at the current nav depth WITHOUT resetting the anchor. A
+ *  folder level selects the folder as a click on its row under the model's
+ *  plant band does (scoped to that store). */
 async function navSelect() {
   if (!navAnchor) {
     return;
   }
-  const { model, path } = navAnchor;
-  const subPath = path.slice(0, navDepth);
-  const entry = subPath[subPath.length - 1];
+  const { model, store, steps } = navAnchor;
+  const step = steps[navDepth - 1];
+  if (step.kind === 'folder') {
+    emitTreeSelect(-1, -1, step.group); // host event + SQL Detail, as a folder row click
+    await viewerActions.selectGroup(step.group, store || undefined);
+    return;
+  }
+
+  const subPath = steps.slice(0, navDepth).flatMap((s) => (s.kind === 'entry' ? [s.entry] : []));
+  const entry = step.entry;
   emitTreeSelect(model, entry); // host event + SQL Detail: U/P changed what is selected
   applyStateUpdates(await db.selectSubtree(model, entry));
   viewerState.set({ suppressTintOnOverride: false });
@@ -405,7 +449,7 @@ export const viewerActions = {
     selectionState.set({ activeGroup: null, activeGroups: [], actives: [`${model}:${entry}`] });
     // anchor U/P at the clicked node's full ancestor path so U walks up and P
     // returns to the manually-selected node
-    setNavAnchor(model, await db.pathForEntry(model, entry));
+    await setNavAnchor(model, await db.pathForEntry(model, entry));
     await refreshSelectionMeta({ model, entry });
   },
 
@@ -429,7 +473,8 @@ export const viewerActions = {
     selectionState.set({ reveal: { model, path: path.slice(0, idx + 1) } });
   },
 
-  /** U hotkey: select the parent of the current selection (walk up the tree). */
+  /** U hotkey: select the parent of the current selection — past the model
+   *  root into its import folders, up to the top folder under the plant band. */
   async navUp() {
     if (!navAnchor || navDepth <= 1) {
       return;
@@ -437,9 +482,9 @@ export const viewerActions = {
     navDepth--;
     await navSelect();
   },
-  /** P hotkey: walk back down toward the originally-picked item. */
+  /** P hotkey: walk back down (folders, then entries) toward the originally-picked item. */
   async navDown() {
-    if (!navAnchor || navDepth >= navAnchor.path.length) {
+    if (!navAnchor || navDepth >= navAnchor.steps.length) {
       return;
     }
     navDepth++;
@@ -665,7 +710,7 @@ export const viewerActions = {
       activeGroup: null,
       actives: path.length ? [`${hit.model}:${path[path.length - 1]}`] : [],
     });
-    setNavAnchor(hit.model, path); // anchor U/P navigation to this pick
+    await setNavAnchor(hit.model, path); // anchor U/P navigation to this pick
     await refreshSelectionMeta(active);
   },
 

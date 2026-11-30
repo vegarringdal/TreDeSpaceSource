@@ -3867,7 +3867,7 @@ export const HOTKEYS: HotkeyDef[] = [
     category: 'Hierarchy',
     label: 'Select parent',
     defaultKeys: 'U',
-    description: 'Walk the selection up to its parent in the tree',
+    description: 'Walk the selection up to its parent in the tree — past the model root through its import folders',
     run: () => void viewerActions.navUp(),
   },
   {

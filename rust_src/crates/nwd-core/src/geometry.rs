@@ -27,6 +27,14 @@ use crate::cursor::Cursor;
 use crate::error::Result;
 use crate::fcmp;
 
+/// Largest un-decoded mesh record the reconstruction fallbacks
+/// (`faithful_axial_mesh`, `convex_hull_mesh`) are tried on. Their cost grows
+/// steeply with the vertex count (measured: ~1 s worst case at 2 k vertices,
+/// ~14 s at 8 k, no result within minutes at 21 k), so one large record that
+/// fails to decode would stall the whole import. Above this, the record goes
+/// straight to the vertex-order strip.
+const MAX_FALLBACK_VERTS: usize = 2048;
+
 fn dist(a: [f32; 3], b: [f32; 3]) -> f32 {
     ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
 }
@@ -171,7 +179,18 @@ impl GeomRecord {
         //      complete closed surface using ~all input verts; else None.
         //   3. vertex-order STRIP — real verts in found order for everything else
         //      (non-convex: C-channels, extruded uprights, freeform).
+        // Steps 1–2 are skipped above MAX_FALLBACK_VERTS (see there).
         let trace = std::env::var_os("NWD_TRACE").is_some();
+        let nv = self.positions.len();
+        if nv > MAX_FALLBACK_VERTS {
+            if trace {
+                eprintln!(
+                    "TRACE off={} fallback SKIPPED nv {nv} > {MAX_FALLBACK_VERTS}, strip",
+                    self.offset
+                );
+            }
+            return (self.positions.clone(), self.triangles(), false);
+        }
         if std::env::var_os("NWD_NO_FAITHFUL").is_none() {
             if let Some((p, i)) = faithful_axial_mesh(&self.positions) {
                 if !is_non_manifold(&i) {
@@ -3054,6 +3073,22 @@ mod tests {
         assert_eq!(ta, tb);
     }
 
+    /// `f0 HI LO` names id HI*256+LO directly — not out[HI*256+LO], which
+    /// differs as soon as a back-ref has repeated an id; `f0 00 00` is id 0.
+    #[test]
+    fn lz_f0_token_is_a_literal_id() {
+        // ids 0,1,2 · repeat 2 · fresh 3 → out = [0,1,2,2,3], where out[3] = 2.
+        let head = [0x02, 0x41, 0x00];
+        let mut s = head.to_vec();
+        s.extend_from_slice(&[0xf0, 0x00, 0x03, 0xf0, 0x00, 0x00]);
+        let out = lz_decode(&s, 7).expect("decodes");
+        assert_eq!(out, vec![0, 1, 2, 2, 3, 3, 0]);
+        // An id not introduced yet (next fresh id is 4) is malformed.
+        let mut bad = head.to_vec();
+        bad.extend_from_slice(&[0xf0, 0x00, 0x04]);
+        assert!(lz_decode(&bad, 6).is_none());
+    }
+
     /// The streaming decoder gives the same records as the whole-buffer one,
     /// however the stream is cut into chunks, and indexes every on-disk
     /// record (mesh / AUX / other) by its position in the size index.
@@ -3588,18 +3623,41 @@ mod tests {
 //   0x80+k              append out[p-1] k+1 times (RLE; k > 0 first seen in Huldra)
 //   e0 XX               v = XX   (0..255), append out[p-v]
 //   e1 XX               v = 256+XX,        append out[p-v]
-//   f0 00 00            append out[0]
+//   (eN XX              v = N*256+XX, up to 4095 back)
+//   f0 HI LO            LITERAL id: append id HI*256+LO (big-endian) — an id
+//                       emitted earlier, named directly instead of by its
+//                       distance. Streams longer than 4096 ids use it when the
+//                       id's most recent occurrence is further back than eN
+//                       reaches (true of every non-zero f0 observed);
+//                       `f0 00 00` = id 0, emitted at any distance.
+//                       NOT out[HI*256+LO]: that also decodes in range, but
+//                       spans whole objects with stray triangles.
 //   trailing 0x00 padding
 // ---------------------------------------------------------------------------
+
+/// Dictionary entry named by the literal token `f0 HI LO` at `stream[i]`
+/// (see the codec table above): a vertex / corner id in the index streams, a
+/// normal-table entry in the normal stream.
+fn lz_literal_id(stream: &[u8], i: usize) -> Option<usize> {
+    let hi = *stream.get(i + 1)? as usize;
+    let lo = *stream.get(i + 2)? as usize;
+    Some(hi << 8 | lo)
+}
 
 /// Most ids a single LZ token byte can emit (raw run `0x3f` / RLE `0xbf`).
 const LZ_MAX_RUN: usize = 64;
 
+/// Ceiling on the polygon count `n` of one mesh record's count table. Large
+/// tessellated records (SVF-loader files) exceed 20 000 polygons; the former
+/// 10 000 ceiling left them undecoded. 1 M matches the corner-slot ceiling
+/// (`h4`) — a real record cannot have more polygons than that.
+const MAX_POLYGONS: i32 = 1_000_000;
+
 /// Ceiling on the polygon-corner total of one mesh record. The count table
-/// alone allows ~655 M (10 000 polygons × 16-bit counts); a real record has
-/// at most 1 M corner slots (`h4`), each shared by a handful of polygons, so
-/// 16× that is far above anything valid and keeps a corrupt record from
-/// reserving gigabytes (fatal on wasm32).
+/// allows far more (MAX_POLYGONS × 16-bit counts); a real record has at most
+/// 1 M corner slots (`h4`), each shared by a handful of polygons, so 16× that
+/// is far above anything valid and keeps a corrupt record from reserving
+/// gigabytes (fatal on wasm32).
 const MAX_POLY_CORNERS: usize = 16_000_000;
 
 /// Decode the record LZ stream into `out_len` ids. Returns `None` on any
@@ -3616,8 +3674,12 @@ fn lz_decode(stream: &[u8], out_len: usize) -> Option<Vec<u32>> {
     let mut i = 0usize;
     while i < stream.len() && out.len() < out_len {
         let b = stream[i];
-        if b == 0xf0 && stream.get(i + 1) == Some(&0) && stream.get(i + 2) == Some(&0) {
-            out.push(*out.first()?);
+        if b == 0xf0 {
+            let id = u32::try_from(lz_literal_id(stream, i)?).ok()?;
+            if id >= next_id {
+                return None;
+            }
+            out.push(id);
             i += 3;
         } else if (0xe0..0xf0).contains(&b) {
             // Long back-ref: 0xeN XX -> v = N*256 + XX (e2+ first seen in a
@@ -3673,7 +3735,7 @@ fn poly_counts_at(post: &[u8], o: usize) -> Option<(Vec<usize>, usize)> {
     let n = rd(o)?;
     let w = rd(o + 4)?;
     let n2 = rd(o + 8)?;
-    if n != n2 || n <= 0 || n >= 10_000 || !(1..=16).contains(&w) {
+    if n != n2 || n <= 0 || n >= MAX_POLYGONS || !(1..=16).contains(&w) {
         return None;
     }
     let (n, w) = (n as usize, w as usize);
@@ -3744,8 +3806,12 @@ fn decode_normals(post: &[u8], h4: usize) -> Option<Vec<[f32; 3]>> {
     let mut i = 0usize;
     while i < stream.len() && out.len() < h4 {
         let b = stream[i];
-        if b == 0xf0 && stream.get(i + 1) == Some(&0) && stream.get(i + 2) == Some(&0) {
-            out.push(*out.first()?);
+        if b == 0xf0 {
+            let k = lz_literal_id(stream, i)?;
+            if k >= fresh {
+                return None;
+            }
+            out.push(*table.get(k)?);
             i += 3;
         } else if (0xe0..0xf0).contains(&b) {
             let v = (b as usize - 0xe0) * 256 + *stream.get(i + 1)? as usize;

@@ -99,7 +99,7 @@ export function PadViewGroups() {
         <RibbonButton
           icon={<IconArrowBigUp />}
           label="Up"
-          tooltip="Select the parent of the active item (same as U)"
+          tooltip="Select the parent of the active item — past the model root through its import folders (same as U)"
           shortcut="hierarchy.navUp"
           onClick={() => void viewerActions.navUp()}
         />

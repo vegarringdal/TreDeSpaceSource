@@ -541,6 +541,20 @@ pub fn world_bbox(frags: &[Fragment]) -> ([f32; 3], [f32; 3]) {
 // validated against a 3DS ground-truth pair (99.92% of triangles).
 // ---------------------------------------------------------------------------
 
+/// Position of the transparency in a type-54 material grid, in f32 slots
+/// from the first ambient component (after 4 RGB triples and the shininess).
+const MAT_TRANSPARENCY_SLOT: usize = 13;
+
+/// Lowest opacity a material's transparency maps to: a fully transparent
+/// material (transparency 1, seen on a few Revit materials) stays faintly
+/// visible instead of vanishing.
+const MIN_MATERIAL_OPACITY: f32 = 0.1;
+
+/// Opacity for a material transparency in 0..=1.
+fn material_opacity(transparency: f32) -> f32 {
+    (1.0 - transparency).max(MIN_MATERIAL_OPACITY)
+}
+
 /// One fragment from the interned placement stream.
 #[derive(Debug, Clone)]
 pub struct InternedFrag {
@@ -552,8 +566,9 @@ pub struct InternedFrag {
     pub quat: [f64; 4],
     /// Signed uniform scale (−1 = mirrored instance).
     pub scale: f64,
-    /// Diffuse RGB from the nearest preceding material record, if any.
-    pub diffuse: Option<[f32; 3]>,
+    /// Diffuse RGB and opacity (1 − the material's transparency) from the
+    /// frame's material record, if any.
+    pub diffuse: Option<[f32; 4]>,
     /// The fragment record's own AABB (min xyz, max xyz) relative to `anchor`.
     pub local_bbox: [f32; 6],
     /// The fragment record's 3×f64 anchor: `anchor + local_bbox` is the
@@ -785,7 +800,7 @@ pub fn interned_placements(chunk: &[u8]) -> Option<Vec<InternedFrag>> {
     }
     let id_of = |bo: usize| rd(bo).unwrap_or(0);
     let mut xf_by_id: std::collections::HashMap<u32, Xf> = std::collections::HashMap::new();
-    let mut mat_by_id: std::collections::HashMap<u32, Option<[f32; 3]>> =
+    let mut mat_by_id: std::collections::HashMap<u32, Option<[f32; 4]>> =
         std::collections::HashMap::new();
     let mut frag_by_id: std::collections::HashMap<u32, Frag> = std::collections::HashMap::new();
     let mut out = Vec::new();
@@ -802,7 +817,7 @@ pub fn interned_placements(chunk: &[u8]) -> Option<Vec<InternedFrag>> {
         let slot_o = a8 + 24;
         let mut xf: Option<Xf> = None; // inline transform of this frame
         let mut xf_inline = false;
-        let mut diffuse: Option<[f32; 3]> = None;
+        let mut diffuse: Option<[f32; 4]> = None;
         let mut mat_inline = false;
         let mut cur55: Option<u32> = None;
         let mut frag: Option<Frag> = None;
@@ -855,8 +870,11 @@ pub fn interned_placements(chunk: &[u8]) -> Option<Vec<InternedFrag>> {
                     mat_inline = true;
                 }
                 54 => {
-                    // Material: f32 RGB triples (ambient, diffuse, specular).
-                    // Find 9 consecutive plausible f32 colour components.
+                    // Material: the f32 form of the type-31 grid — RGB
+                    // triples (ambient, diffuse, specular, emissive), then
+                    // shininess and transparency. Find 9 consecutive
+                    // plausible f32 colour components; the transparency is
+                    // 13 floats on.
                     'scan: for s in (pstart..pend.saturating_sub(36)).step_by(4) {
                         let mut vals = [0.0f32; 9];
                         for (k, v) in vals.iter_mut().enumerate() {
@@ -865,7 +883,12 @@ pub fn interned_placements(chunk: &[u8]) -> Option<Vec<InternedFrag>> {
                                 _ => continue 'scan,
                             }
                         }
-                        diffuse = Some([vals[3], vals[4], vals[5]]);
+                        let transparency = rf32(s + 4 * MAT_TRANSPARENCY_SLOT)
+                            .filter(|t| {
+                                s + 4 * MAT_TRANSPARENCY_SLOT + 4 <= pend && (0.0..=1.0).contains(t)
+                            })
+                            .unwrap_or(0.0);
+                        diffuse = Some([vals[3], vals[4], vals[5], material_opacity(transparency)]);
                         break;
                     }
                     mat_inline = true;
