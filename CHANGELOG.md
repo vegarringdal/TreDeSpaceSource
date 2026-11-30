@@ -6,6 +6,43 @@ version at release time. See CLAUDE.md for the rule.
 
 Entries from before the stable pilot (0.26.1) have been removed.
 
+- **2026.11.30** (>0.26.10):
+  NWD import: objects made of several materials (Revit families such as
+  chairs) are whole again when selected or isolated. A cooked item holds one
+  colour, so only one material's parts belonged to the object's tree entry;
+  the rest could not be selected, isolated or hidden with it. Such an object
+  is now a group with one child per material.
+
+  NWD import: see-through materials stay see-through in files whose model
+  tree carries no opacity (seen in SVF-loader files, where e.g. access-zone
+  boxes rendered as solid magenta). The placement stream's material record
+  holds the transparency after the colours; it was never read. Revit NWCs,
+  which carry it on the tree as well, convert exactly as before.
+
+  NWD import: georeferenced models (site coordinates far from the origin)
+  keep their detail. Every placed position was computed in 32-bit floats at
+  the site coordinates, which step by about 0.125 m that far out: thin
+  railings flattened or widened, curved furniture turned into slabs. The
+  converter now shifts such a model to its own origin first (by the median
+  placement, recorded in the status file's notes). Models near their origin
+  convert exactly as before.
+
+  NWD import: large meshes in SVF-loader files no longer show stray triangles
+  spanning the whole object (seen on façades). The long-stream `f0 HI LO`
+  token decoded in the paragraph below names a vertex (or normal-table entry)
+  directly; it was read as a copy of an earlier output position, which only
+  agrees until an id repeats. Output for other files is unchanged.
+
+  NWD import no longer hangs on SVF-loader files (models brought in from the
+  cloud viewer format). Their large meshes use two things the geometry decoder
+  did not know: an absolute index reference (`f0 HI LO`) for streams longer
+  than 4096 ids, and polygon tables with more than 10 000 polygons. Those
+  meshes failed to decode, and the shape-reconstruction fallback then ran for
+  minutes on each 20 k-vertex record, so the import showed nothing. Both are
+  now decoded, and the fallback is skipped for records above 2 048 vertices
+  so a mesh that still fails can no longer stall an import. Output for
+  previously supported files is unchanged.
+
 - **2026.11.27** (>0.26.9):
   SQL Table filters: each column filter has an operator, shown as a bare
   symbol that becomes a button on hover. Text columns now default to

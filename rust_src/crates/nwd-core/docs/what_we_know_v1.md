@@ -160,7 +160,20 @@ PRE/corner stream tokens (write position p = current output length):
 - `0x80+k` (k=0..0x3f): append `out[p−1]` k+1 times (RLE — same token as in the normal
   stream; k>0 is common in Huldra fan-like loops that revisit one vertex)
 - `0xeN XX`: v = N×256+XX back-ref (e0/e1 common; e2+ seen in DWG-sourced files)
-- `f0 00 00`: append `out[0]`
+- `f0 HI LO`: **literal id**, append id `HI×256+LO` (big-endian) — an id already
+  introduced, named directly instead of by distance. Streams longer than 4096 ids use it
+  when the id's most recent occurrence is further back than `eN XX` reaches (up to 4095):
+  in an SVF-loader file every non-zero `f0` (~30 000) fit that rule exactly, and none
+  named an id not yet introduced. `f0 00 00` = id 0, emitted at any distance.
+  Two other readings also decode every stream in range and are WRONG: relative
+  `out[p−v]` (94% of the distances would fit `eN`, which the encoder never wastes — it
+  never uses `eN` for v < 64 either), and `out[HI×256+LO]` (identical to the literal id
+  until a back-ref repeats an id; afterwards it emits stray triangles spanning the
+  whole object — on a façade record the longest edge was 99% of the object's size vs
+  19% for the literal id). Unobserved: `f1`–`ff`.
+
+Polygon-count triple: `n` exceeds 10 000 on large tessellated records (20 000–40 000 seen in
+an SVF-loader file); the decoder accepts up to 1 M.
 
 Encoder rule (byte-exact): v = p − (most recent position holding the wanted id).
 `NWD_TRACE_FAIL=1` prints the failing stage and PRE bytes of any record that does not decode.
@@ -209,7 +222,9 @@ Between marker+12 and the polygon-count triple:
 - Index stream emitting one normal per corner slot (h4 outputs): raw `r` = r+1 FRESH table
   entries; `0x40+v` = copy `out[p−v]`; `0x80+k` = repeat previous k+1 times; `0xd0+k` = fixed
   axis codebook (d0=+X, d1=−X, d2=+Y, d3=−Y, d4=+Z, d5=−Z); `0xeN XX` long back-refs;
-  `f0 00 00` = copy `out[0]`. When `count == h4` the table IS the per-corner array.
+  `f0 HI LO` = table entry `HI×256+LO` (literal, as in the index stream; it matched the
+  face normals better than `out[HI×256+LO]` on every record where the two differ).
+  When `count == h4` the table IS the per-corner array.
 Mean 0.40° vs geometric face normals on flat polygons. The stored normals are the authoritative
 OUTWARD direction — the converter sets each decoded triangle's winding from them. Unobserved:
 opcodes 0xc0–0xcf. Degenerate all-zero table entries occur and must be tolerated.
@@ -312,8 +327,24 @@ definition:
 | slot | inline definition |
 |---|---|
 | transform | type 14 `t` / 15 `t + quaternion (xyzw)` / 16 `t + quaternion + signed uniform scale` (s = −1 = mirror); 17 = 11 f64, OPAQUE. `world = R(q)·(s·v) + t`. Null ⇒ the fragment's anchor is the translation (the RVM rule). |
-| material | type 55 `[33]`, then type 54 (f32 RGB triples: ambient, diffuse, specular) and, in Revit exports, type 185 `[len][material-asset JSON]` |
+| material | type 55 `[33]`, then type 54 — the f32 form of the type-31 grid: `[ambient RGB][diffuse RGB][specular RGB][emissive RGB][shininess][transparency]` (15 words; transparency 0 on opaque materials, 0.2–1 on glass-like ones) — and, in Revit exports, type 185 `[len][material-asset JSON]`. The part's opacity is the lower of `1 − transparency` and the tree's opacity: Revit NWCs carry the same transparency on both, SVF-loader files only here. |
 | fragment | type 93: `[6 f32 bbox][pad 8][3 f64 anchor][2 u32][u32 1-based geometry-record index]` |
+
+**Multi-colour leaves.** A Revit family with several materials places its parts under one
+leaf with different frame materials (2–23 colours per leaf, ~6% of leaves in an SVF-loader
+file). The cooked format holds one colour per item and the viewer maps one tree entry to one
+item, so the converter turns such a leaf into a group with one child entry per colour —
+`"<leaf name> (k)"`, fresh ids past every tree id — and moves each colour's parts there.
+Single-colour leaves are unchanged.
+
+**Georeferenced models: translations can be site coordinates** (order 10⁵–10⁶ units) while
+each part's local geometry is a few units across. Placed straight into f32, positions at
+10⁶ step by 0.125 units: thin members flatten to zero or widen to a whole step, curved
+surfaces turn into slabs. The converter therefore subtracts the per-axis MEDIAN translation
+(in f64, before anything becomes f32) when it lies beyond 4096 units, and records the offset
+in the status file's `notes`. The median rather than the bounding-box centre: a single frame
+at the origin (seen in an SVF-loader file) puts the centre halfway out and leaves every real
+part as imprecise as before.
 
 **One frame = one placed part. A frame whose fragment slot is a back-reference places the
 SAME geometry again under its own transform** — this is how repeated family instances are
