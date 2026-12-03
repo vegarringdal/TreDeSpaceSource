@@ -22,11 +22,14 @@ export function CullingSection() {
         info={
           <>
             GPU-side culling and frame pacing. The FPS limit caps the render loop (a frame never starts before the
-            previous one has finished on the GPU, so a slow GPU runs below it); Cut size drops meshlets smaller than
-            that many pixels while the camera moves, and Protect distance keeps the nearby ones; Freeze cull stops
-            updating the visible set (debugging); Occlusion-cull moved items keeps the back-face and occlusion tests for
-            moved and animated items (rigid moves only — scaled items are still always drawn); Vertex pull is the
-            culling path that needs no multi-draw extension.
+            previous one has finished on the GPU, so a slow GPU runs below it); Two frames in flight lets the next frame
+            start while the GPU finishes the last one — smoother when the GPU is the limit, at one frame more latency
+            and more GPU load; Skip models outside view and clipping tests each model's box first and leaves off-screen
+            and clipped-away models out of the GPU cull (models with moved items are always culled); Cut size drops
+            meshlets smaller than that many pixels while the camera moves, and Protect distance keeps the nearby ones;
+            Freeze cull stops updating the visible set (debugging); Occlusion-cull moved items keeps the back-face and
+            occlusion tests for moved and animated items (rigid moves only — scaled items are still always drawn);
+            Vertex pull is the culling path that needs no multi-draw extension.
           </>
         }
       >
@@ -41,6 +44,20 @@ export function CullingSection() {
           decShortcut="render.fpsLimit.dec"
           incShortcut="render.fpsLimit.inc"
           onChange={(x) => act.update({ fpsLimit: x })}
+        />
+        <Checkbox
+          label="Two frames in flight"
+          checked={v.twoFramesInFlight}
+          shortcut="render.twoFramesInFlight"
+          tooltip="Let the GPU start the next frame before the last one has finished. When the GPU is the limit this can lift a frame rate stuck at half the FPS limit (or a third) to the full limit — at one frame more input latency, and the GPU rests less (more heat and power while the camera moves). Off = one frame at a time"
+          onChange={(x) => act.update({ twoFramesInFlight: x })}
+        />
+        <Checkbox
+          label="Skip models outside view and clipping"
+          checked={v.modelCullSkip}
+          shortcut="render.modelCullSkip"
+          tooltip="Before the GPU cull, test each model's box: a model entirely off-screen, or cut away entirely by the clip planes or clip box, is left out of the cull passes instead of having every meshlet tested on the GPU. Pays off with many models, zoomed in or clipped down. Models with moved or animated items are always culled; Stats → models skipped shows the effect"
+          onChange={(x) => act.update({ modelCullSkip: x })}
         />
         <Checkbox
           label="Freeze culling"

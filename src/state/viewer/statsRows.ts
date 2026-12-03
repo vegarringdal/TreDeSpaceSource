@@ -90,6 +90,16 @@ export function collectStats(r: Renderer | null): StatsSnapshot {
       value: r.cullMode === 'full' ? 'none (no MDI; enable vertex-pull)' : r.cullMode === 'vp' ? 'vertex-pull' : 'MDI',
     },
     {
+      // the model-level cull skip (Settings → Culling): models left out of
+      // both cull passes, of the live models tested last culled frame
+      key: 'modelSkip',
+      label: 'models skipped',
+      value:
+        culls && r.cullSkipStats.tested > 0
+          ? `${r.cullSkipStats.skipped.toLocaleString()} of ${r.cullSkipStats.tested.toLocaleString()}`
+          : NONE,
+    },
+    {
       key: 'drawn',
       label: 'drawn p1 / p2 / blend',
       value: culls

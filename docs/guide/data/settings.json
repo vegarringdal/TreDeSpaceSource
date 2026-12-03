@@ -323,6 +323,20 @@
       },
       {
         "section": "Culling",
+        "label": "Two frames in flight",
+        "icon": "",
+        "tooltip": "Let the GPU start the next frame before the last one has finished. When the GPU is the limit this can lift a frame rate stuck at half the FPS limit (or a third) to the full limit — at one frame more input latency, and the GPU rests less (more heat and power while the camera moves). Off = one frame at a time",
+        "keys": "ALT 992"
+      },
+      {
+        "section": "Culling",
+        "label": "Skip models outside view and clipping",
+        "icon": "",
+        "tooltip": "Before the GPU cull, test each model's box: a model entirely off-screen, or cut away entirely by the clip planes or clip box, is left out of the cull passes instead of having every meshlet tested on the GPU. Pays off with many models, zoomed in or clipped down. Models with moved or animated items are always culled; Stats → models skipped shows the effect",
+        "keys": "ALT 991"
+      },
+      {
+        "section": "Culling",
         "label": "Freeze culling",
         "icon": "",
         "tooltip": "Freeze / unfreeze the cull",
@@ -1377,5 +1391,5 @@
       }
     ]
   },
-  "appVersion": "0.26.12"
+  "appVersion": "0.26.13"
 }

@@ -416,6 +416,8 @@ export const viewport: PanelDefinition = {
       o.pixelRatio = s.smartPixelRatio ? (isMobileDevice() ? 1 : null) : s.useDevicePixelRatio ? null : s.pixelRatio;
       o.freezeCull = s.freezeCull;
       o.cullMoved = s.cullMoved;
+      o.modelCullSkip = s.modelCullSkip;
+      o.twoFramesInFlight = s.twoFramesInFlight;
       o.geoEdges = s.geoEdges;
       o.itemEdges = s.itemEdges;
       o.sketch = s.sketch;
@@ -953,7 +955,8 @@ export const viewport: PanelDefinition = {
         if (host.clientWidth === 0 || host.clientHeight === 0) {
           return; // hidden tab
         }
-        // GPU back-pressure: one frame in flight (Renderer.gpuBusy). Checked
+        // GPU back-pressure: one frame in flight, two with Settings → Culling
+        // → Two frames in flight (Renderer.gpuBusy). Checked
         // BEFORE the limiter so a skipped tick never advances the fixed step
         // — a slow GPU must not be owed frames it can never deliver
         if (renderer.gpuBusy) {

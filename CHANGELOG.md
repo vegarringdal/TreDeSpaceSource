@@ -6,6 +6,20 @@ version at release time. See CLAUDE.md for the rule.
 
 Entries from before the stable pilot (0.26.1) have been removed.
 
+- **2026.12.03** (>0.26.13):
+  Two opt-in culling settings for large models, both off by default
+  (Settings → Rendering → Culling). With one frame on the GPU at a time the
+  frame rate drops in vsync steps: a 1028-model scene with 1.9 ms CPU and
+  14.5 ms GPU ran at 27 fps instead of 60. *Two frames in flight* lets the GPU
+  start the next frame before the last one finished — smoother when the GPU is
+  the limit, at one frame more latency and more GPU load. *Skip models outside
+  view and clipping* tests each model's box on the CPU first and leaves
+  off-screen and clipped-away models out of both GPU cull passes, which
+  checked every meshlet of every model each frame (7.7 ms of that frame).
+  Models with moved or animated items, and all models during a gizmo drag, are
+  always culled. Stats gains a *models skipped* row; both settings have hotkeys
+  (ALT 991, ALT 992), save with the settings file and are in the SDK's
+  `RenderingSettings`.
 - **2026.12.03** (>0.26.12):
   Saved files get a name the user chooses. Settings, Set Color, Measurements,
   Transform Objects, Labels, Viewpoints, Clipping Shapes and the Animation

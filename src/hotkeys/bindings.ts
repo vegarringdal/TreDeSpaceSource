@@ -1725,6 +1725,24 @@ export const HOTKEYS: HotkeyDef[] = [
     run: () => viewerState.set((s) => ({ cullMoved: !s.cullMoved })),
   },
   {
+    id: 'render.modelCullSkip',
+    category: 'View',
+    label: 'Toggle skipping models outside view and clipping',
+    defaultKeys: 'ALT 991',
+    description:
+      'Before the GPU cull, leave models that are off-screen or clipped away out of the cull passes (saves GPU time on many-model scenes)',
+    run: () => viewerState.set((s) => ({ modelCullSkip: !s.modelCullSkip })),
+  },
+  {
+    id: 'render.twoFramesInFlight',
+    category: 'View',
+    label: 'Toggle two frames in flight',
+    defaultKeys: 'ALT 992',
+    description:
+      'Let the GPU start the next frame before the last one finished: smoother when the GPU is the limit, at one frame more latency and more GPU load',
+    run: () => viewerState.set((s) => ({ twoFramesInFlight: !s.twoFramesInFlight })),
+  },
+  {
     id: 'render.vertexPull',
     category: 'View',
     label: 'Toggle vertex-pull culling',

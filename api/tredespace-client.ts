@@ -606,6 +606,10 @@ export interface RenderingSettings {
   freezeCull: boolean;
   /** moved / animated items keep the back-face and occlusion tests (rigid moves only) */
   cullMoved: boolean;
+  /** test each model's box first; off-screen / clipped-away models skip the GPU cull (default off) */
+  modelCullSkip: boolean;
+  /** let a second frame start on the GPU before the last one finished (default off) */
+  twoFramesInFlight: boolean;
   /** metres around the camera never pixel-culled */
   protectDist: number;
   /** pixel-size cut while the camera moves (px) */

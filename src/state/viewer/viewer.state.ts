@@ -48,6 +48,14 @@ export interface ViewerState {
   /** Cull upgrade (DESIGN.md › Animation): rigid-transformed and animated meshlets
    *  keep the cone + HZB occlusion tests instead of always drawing in-frustum. */
   cullMoved: boolean;
+  /** Before the GPU cull, test each model's box on the CPU and leave models
+   *  that are off-screen or clipped away out of both cull passes. Off by
+   *  default: it costs a little CPU per model every culled frame. */
+  modelCullSkip: boolean;
+  /** Let a second frame start on the GPU before the last one finished:
+   *  smoother when the GPU is the limit, one frame more input latency and
+   *  more GPU load. Off by default. */
+  twoFramesInFlight: boolean;
   /** Render scale (canvas px per CSS px). Ignored when useDevicePixelRatio. */
   pixelRatio: number;
   /** Follow window.devicePixelRatio instead of the fixed pixelRatio. */
@@ -242,6 +250,8 @@ export const initialViewerState: ViewerState = {
   msaa4x: true,
   freezeCull: false,
   cullMoved: false,
+  modelCullSkip: false,
+  twoFramesInFlight: false,
   pixelRatio: 1,
   useDevicePixelRatio: false,
   smartPixelRatio: true,
