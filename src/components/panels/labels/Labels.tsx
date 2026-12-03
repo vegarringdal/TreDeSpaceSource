@@ -4,12 +4,14 @@ import { labelsState } from '../../../state/viewer/labels.state';
 import { viewpointsState } from '../../../state/viewer/viewpoints.state';
 import { SceneMutedBanner } from '../viewpoints/SceneMutedBanner';
 import { LabelsCommonSection } from './LabelsCommonSection';
+import { LabelsFileFooter } from './LabelsFileFooter';
 import { LabelsImportSection } from './LabelsImportSection';
 import { LabelsListSection } from './LabelsListSection';
 import { LabelsStyleSection } from './LabelsStyleSection';
 
 /** Labels panel: place/import world-anchored text labels, style them and
- *  manage selection. Placement, drag, ctrl+select and alt+move live in the viewport.
+ *  manage selection; the footer names, saves and loads the set. Placement,
+ *  drag, ctrl+select and alt+move live in the viewport.
  *  While a viewpoint's labels are live, the SCENE panel mutes (banner) and
  *  the same editor runs inside Labels (viewpoint) instead. */
 export function Labels() {
@@ -25,16 +27,19 @@ export function Labels() {
   }
 
   return (
-    <PanelBody className="panel-body flex h-full min-h-0 flex-col gap-1.5 overflow-y-auto p-2">
-      {s.muted && (
-        <InfoBox>
-          Labels are muted — they are hidden in the viewport but still here. Press Show all to bring them back.
-        </InfoBox>
-      )}
-      <LabelsCommonSection />
-      <LabelsStyleSection />
-      <LabelsImportSection />
-      <LabelsListSection />
+    <PanelBody className="panel-body flex h-full min-h-0 flex-col gap-1.5 p-2">
+      <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto">
+        {s.muted && (
+          <InfoBox>
+            Labels are muted — they are hidden in the viewport but still here. Press Show all to bring them back.
+          </InfoBox>
+        )}
+        <LabelsCommonSection />
+        <LabelsStyleSection />
+        <LabelsImportSection />
+        <LabelsListSection />
+      </div>
+      <LabelsFileFooter />
     </PanelBody>
   );
 }

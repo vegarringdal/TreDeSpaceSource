@@ -39,7 +39,7 @@ async function captureLayout(ctx) {
     crop: { panel: 'ribbonAnimation' },
     marks: [
       { n: 1, el: { ...RA, text: 'Animate' } },
-      { n: 2, el: { ...RA, text: 'New' } },
+      { n: 2, el: { ...RA, section: 'Load/Save' } },
       { n: 3, el: { ...RA, text: 'Video' } },
       { n: 4, el: { ...RA, text: 'Timeline' } },
       { n: 5, el: { ...RA, text: 'Motion paths' } },

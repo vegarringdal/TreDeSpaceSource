@@ -5,6 +5,7 @@
 
 import { toast } from '@treDeSpaceUI/widgets';
 import { pickTextFile } from '../../lib/pickFile';
+import { saveFilesActions } from '../saveFiles/saveFiles.actions';
 import { animationDocActions } from './animationDoc.actions';
 import { animationUiActions } from './animationUi.actions';
 import { animationUiState } from './animationUi.state';
@@ -39,6 +40,9 @@ export const animationFileActions = {
       return false;
     }
     toast.success(`Loaded "${fileName ?? 'animation'}".`);
+    if (fileName) {
+      saveFilesActions.markLoaded('animations', fileName);
+    }
     if (opts.play || before === 'playback') {
       await animationUiActions.enterPlayback();
     } else if (wasOn) {
@@ -48,7 +52,7 @@ export const animationFileActions = {
   },
 
   save(): void {
-    animationDocActions.saveToFile();
+    void animationDocActions.saveToFile();
   },
 
   /** New animation; a running mode is left first and entered again on the

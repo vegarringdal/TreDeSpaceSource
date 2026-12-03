@@ -31,6 +31,7 @@ export const VIEWER_STORAGE_NAMES = [
   'dialogIds',
   'scans',
   'viewpointViewer',
+  'saveFileNames',
   // reset placeholders (globalReset.ts) with no store behind them yet
   'viewpoints',
   'labels',

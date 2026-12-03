@@ -1,11 +1,12 @@
 // Guide scene: F3 Clip Box (f03-clip-box.html) — the layout, the Clipping Box
 // ribbon group by group, the Clip Shape List panel on the right (documented on
 // this page only), and the tasks.
-import { fitView, layout, PANEL_W, SAMPLES, select, stack, VIEWER } from './_lib.mjs';
+import { fitView, layout, PANEL_W, SAMPLES, select, stack, VIEWER, fileFooter } from './_lib.mjs';
 
 const RB = { panel: 'ribbonClippingBox' };
 const CS = { panel: 'clipShapes' };
 const COMMON = { ...CS, section: 'Common' };
+const FOOTER = fileFooter('clipShapes');
 
 // -----------------------------------------------------------------------------
 // local helpers
@@ -138,14 +139,20 @@ async function captureShapes(ctx) {
       { n: 1, el: { ...COMMON, text: 'Sphere' } },
       { n: 2, el: { ...COMMON, text: 'Cylinder' } },
       { n: 3, el: { ...COMMON, text: 'Box' } },
-      { n: 4, el: { ...COMMON, text: 'Save…' } },
-      { n: 5, el: { ...COMMON, text: 'Load…' } },
-      { n: 6, el: { ...COMMON, text: 'Delete all' } },
-      { n: 7, el: { ...COMMON, text: 'Hide all' } },
-      { n: 8, el: { ...COMMON, text: 'Hide main box' } },
-      { n: 9, el: { ...COMMON, text: 'Helpers' } },
-      { n: 10, el: { ...COMMON, text: 'Gizmo' } },
-      { n: 11, el: { ...COMMON, text: '6 Axis' } },
+      { n: 4, el: { ...COMMON, text: 'Hide all' } },
+      { n: 5, el: { ...COMMON, text: 'Hide main box' } },
+      { n: 6, el: { ...COMMON, text: 'Helpers' } },
+      { n: 7, el: { ...COMMON, text: 'Gizmo' } },
+      { n: 8, el: { ...COMMON, text: '6 Axis' } },
+    ],
+  });
+  await ctx.shot('f03-shapes-footer', {
+    crop: { el: FOOTER },
+    marks: [
+      { n: 1, el: { ...FOOTER, css: 'input' } },
+      { n: 2, el: { ...FOOTER, text: 'Save…' } },
+      { n: 3, el: { ...FOOTER, text: 'Load…' } },
+      { n: 4, el: { ...FOOTER, text: 'Delete all' } },
     ],
   });
   const ROW = { ...CS, section: 'Cylinder 1' };

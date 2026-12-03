@@ -6,6 +6,29 @@ version at release time. See CLAUDE.md for the rule.
 
 Entries from before the stable pilot (0.26.1) have been removed.
 
+- **2026.12.03** (>0.26.12):
+  Saved files get a name the user chooses. Settings, Set Color, Measurements,
+  Transform Objects, Labels, Viewpoints, Clipping Shapes and the Animation
+  ribbon have a Filename field, with defaults Tredespace_Settings, Set_Color,
+  Measurements, Transform_Objects, Labels, Viewpoints, Clipping_Shapes and
+  Animations. A save adds the date and time, for example
+  `Labels_2026_12_03_1412.json`; animations keep `.tdanim.json`. Typed names
+  are remembered across reloads. A folder toggle beside the field (Save as,
+  off by default, remembered per panel) makes Save open the browser's save
+  dialog so the user picks the folder; it is greyed out where the browser has
+  no such dialog (or inside a cross-origin embedding page). After a load, a
+  "Loaded: <file name>" line above the field shows which file the content came
+  from (its name without the extension). Save, Load and Delete all moved into
+  a footer at the bottom of each panel, which stays put while the content
+  scrolls; in Measurements and Clipping Shapes only the list scrolls, so
+  Config / Common stay in view, and both list headers have Collapse all /
+  Expand all buttons for their rows. Measurements lost its "Load & save"
+  section and Transform Objects its "Objects & files" section (New Object and
+  collapse / expand stay on top). The Animation ribbon has a new Load/Save
+  section with the field and New, Open, Save under it. Animation Save no
+  longer names the file after the animation or the file last opened, and a
+  cancelled save dialog leaves the animation marked unsaved.
+
 - **2026.12.03** (>0.26.11):
   Measurement snapping now respects clipping (planes, the clip box and clip
   shapes). The snap ray-cast used to hit geometry that was clipped away, so it

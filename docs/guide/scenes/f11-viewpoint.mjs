@@ -3,7 +3,7 @@
 // The Home ribbon is documented in f01-home.html. Viewpoints are built through
 // the app's actions (picking does not work headless): fly to a Huldra system,
 // Add viewpoint, then name / describe / fill it.
-import { LABELS, PANEL_W, SAMPLES, SPEAKERS, flyTo, layout, rule, stack } from './_lib.mjs';
+import { LABELS, PANEL_W, SAMPLES, SPEAKERS, flyTo, layout, rule, stack, fileFooter } from './_lib.mjs';
 
 const VP = '/src/state/viewer/viewpoints.actions.ts';
 const VE = { panel: 'viewpoints' };
@@ -149,11 +149,12 @@ async function captureEditor(ctx) {
     crop: { ...VE, fit: true },
     marks: [
       { n: 1, el: { ...VE, text: 'Add viewpoint' } },
-      { n: 2, el: { ...VE, text: 'Save' } },
-      { n: 3, el: { ...VE, text: 'Load' } },
-      { n: 4, el: { ...VE, text: 'Delete all' } },
-      { n: 5, el: { ...VE, section: ESCAPE, css: 'button[aria-expanded]' } },
-      { n: 6, el: { ...row, css: 'button[aria-expanded]' } },
+      { n: 2, el: { ...VE, section: ESCAPE, css: 'button[aria-expanded]' } },
+      { n: 3, el: { ...row, css: 'button[aria-expanded]' } },
+      { n: 4, el: { ...fileFooter('viewpoints'), css: 'input' } },
+      { n: 5, el: { ...VE, text: 'Save' } },
+      { n: 6, el: { ...VE, text: 'Load' } },
+      { n: 7, el: { ...VE, text: 'Delete all' } },
     ],
   });
   await ctx.call(VP, 'viewpointsActions', 'select', await vpId(ctx, PA));

@@ -901,7 +901,8 @@ edits what is picked — a key, or the *next* key at the time slider. Video
 and step-stills export, a brief for Claude Code, and a host API.
 
 Workspace F10 (Animation): the Animation ribbon (Animation — Animate, the
-big **Present** button (ALT 1573), New, Open, Save —, Export — Video, Step
+big **Present** button (ALT 1573) —, Load/Save — Filename, then New, Open,
+Save —, Export — Video, Step
 stills, Brief for AI —, Panels — toggles for Timeline, Key, Set Color,
 Overlay Editor, Overlay Preview, open = selected, drag to place —, View —
 Motion paths, Overlays, Camera keys: follow the camera keys or orbit

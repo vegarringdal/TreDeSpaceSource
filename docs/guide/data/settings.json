@@ -10,7 +10,7 @@
           "x": 5,
           "y": 28,
           "w": 96,
-          "h": 692
+          "h": 662
         },
         {
           "n": 2,
@@ -37,97 +37,93 @@
         },
         {
           "n": 5,
-          "x": 86.25,
-          "y": 727,
-          "w": 56.140625,
+          "x": 75,
+          "y": 697,
+          "w": 308,
           "h": 24
         },
         {
           "n": 6,
-          "x": 150.390625,
+          "x": 80.34375,
           "y": 727,
-          "w": 56.5625,
+          "w": 59.46875,
           "h": 24
         },
         {
           "n": 7,
-          "x": 214.953125,
+          "x": 147.8125,
           "y": 727,
-          "w": 114.78125,
+          "w": 58.796875,
+          "h": 24
+        },
+        {
+          "n": 8,
+          "x": 214.609375,
+          "y": 727,
+          "w": 121.03125,
           "h": 24
         }
-      ],
-      "fromGpu": true
+      ]
     },
     "settings-rendering-aa": {
-      "w": 300,
+      "w": 312,
       "h": 206,
       "gpu": false,
-      "marks": [],
-      "fromGpu": true
+      "marks": []
     },
     "settings-rendering-transparency": {
       "w": 312,
       "h": 146,
       "gpu": false,
-      "marks": [],
-      "fromGpu": true
+      "marks": []
     },
     "settings-rendering-vram": {
       "w": 312,
       "h": 362,
       "gpu": false,
-      "marks": [],
-      "fromGpu": true
+      "marks": []
     },
     "settings-rendering-selection": {
       "w": 312,
       "h": 206,
       "gpu": false,
-      "marks": [],
-      "fromGpu": true
+      "marks": []
     },
     "settings-lighting": {
       "w": 404,
       "h": 366,
       "gpu": false,
-      "marks": [],
-      "fromGpu": true
+      "marks": []
     },
     "settings-gpu": {
       "w": 312,
-      "h": 198,
+      "h": 150,
       "gpu": false,
-      "marks": [],
-      "fromGpu": true
+      "marks": []
     },
     "settings-navigation": {
       "w": 312,
-      "h": 410,
+      "h": 732,
       "gpu": false,
-      "marks": [],
-      "fromGpu": true
+      "marks": []
     },
     "settings-edges": {
-      "w": 300,
+      "w": 312,
       "h": 182,
       "gpu": false,
-      "marks": [],
-      "fromGpu": true
+      "marks": []
     },
     "settings-ao": {
       "w": 312,
       "h": 266,
       "gpu": false,
-      "marks": [],
-      "fromGpu": true
+      "marks": []
     },
     "settings-gizmo": {
-      "w": 392,
+      "w": 404,
       "h": 738,
       "gpu": false,
-      "marks": [],
-      "fromGpu": true
+      "marks": []
     },
     "settings-shortcuts": {
       "w": 404,
@@ -155,8 +151,7 @@
           "w": 300,
           "h": 26
         }
-      ],
-      "fromGpu": true
+      ]
     },
     "settings-shortcut-record": {
       "w": 312,
@@ -167,12 +162,12 @@
           "n": 1,
           "x": 15,
           "y": 159.78125,
-          "w": 183.734375,
+          "w": 182.53125,
           "h": 24
         },
         {
           "n": 2,
-          "x": 206.734375,
+          "x": 205.53125,
           "y": 159.78125,
           "w": 24,
           "h": 24,
@@ -180,49 +175,43 @@
         },
         {
           "n": 3,
-          "x": 238.734375,
+          "x": 237.53125,
           "y": 159.78125,
-          "w": 58.265625,
+          "w": 59.46875,
           "h": 24,
           "at": "tr"
         }
-      ],
-      "fromGpu": true
+      ]
     },
     "settings-stats": {
-      "w": 392,
+      "w": 404,
       "h": 738,
       "gpu": false,
-      "marks": [],
-      "fromGpu": true
+      "marks": []
     },
     "settings-editor": {
       "w": 312,
       "h": 394,
       "gpu": false,
-      "marks": [],
-      "fromGpu": true
+      "marks": []
     },
     "settings-external": {
       "w": 404,
       "h": 366,
       "gpu": false,
-      "marks": [],
-      "fromGpu": true
+      "marks": []
     },
     "settings-about": {
       "w": 404,
       "h": 428,
       "gpu": false,
-      "marks": [],
-      "fromGpu": true
+      "marks": []
     },
     "settings-storage": {
       "w": 312,
       "h": 142,
       "gpu": false,
-      "marks": [],
-      "fromGpu": true
+      "marks": []
     }
   },
   "reference": {
@@ -1388,5 +1377,5 @@
       }
     ]
   },
-  "appVersion": "0.26.3"
+  "appVersion": "0.26.12"
 }

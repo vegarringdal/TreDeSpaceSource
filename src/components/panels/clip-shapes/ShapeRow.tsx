@@ -14,6 +14,8 @@ import { Button, Collapsible, NumberInput, TextInput, Vec3Input } from '@treDeSp
 import { clipShapesActions as act } from '../../../state/viewer/clipShapes.actions';
 import { type ClipShape, displayName } from '../../../state/viewer/clipShapes.state';
 import { fitTarget } from './clipShapeFit';
+import { clipShapesUiActions } from './clipShapesUi.actions';
+import { clipShapesUiState } from './clipShapesUi.state';
 
 const KIND_ICON = { sphere: IconCircle, cylinder: IconCylinder, box: IconBox } as const;
 
@@ -25,6 +27,7 @@ const MIN_EXTENT = 0.01;
 /** One clip-shape editor block: name, toggles, fit and per-axis numbers. */
 export function ShapeRow({ s, armed }: { s: ClipShape; armed: boolean }) {
   const Icon = KIND_ICON[s.kind];
+  const isOpen = clipShapesUiState.useSelect((u) => u.closed[s.id] !== true);
   const num = (v: number, on: (x: number) => void, step = 0.5) => <NumberInput value={v} step={step} onChange={on} />;
 
   const fitShape = async (padM: number) => {
@@ -45,6 +48,8 @@ export function ShapeRow({ s, armed }: { s: ClipShape; armed: boolean }) {
     <Collapsible
       title={displayName(s)}
       aside={<span className={s.enabled ? '' : 'text-slate-600'}>{s.enabled ? s.kind : 'off'}</span>}
+      open={isOpen}
+      onToggle={(open) => clipShapesUiActions.setOpen(s.id, open)}
     >
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center gap-1.5">

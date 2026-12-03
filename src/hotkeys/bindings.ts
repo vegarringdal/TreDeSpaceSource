@@ -713,7 +713,7 @@ export const HOTKEYS: HotkeyDef[] = [
     label: 'Save settings to file',
     defaultKeys: 'ALT 1239',
     description: 'Download every setting Reset all covers, plus swatches and custom shortcuts, as a JSON file',
-    run: () => saveSettingsFile(),
+    run: () => void saveSettingsFile(),
   },
   {
     id: 'settings.load',

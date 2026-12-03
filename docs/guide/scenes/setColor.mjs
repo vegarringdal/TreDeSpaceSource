@@ -1,5 +1,5 @@
 // Guide scene: the Set Color panel (panel-set-color.html).
-import { MC, VIEWER, SAMPLES, PANEL_W, rule, setRules, choose, fitView, flyTo } from './_lib.mjs';
+import { MC, VIEWER, SAMPLES, PANEL_W, rule, setRules, choose, fitView, flyTo, fileFooter } from './_lib.mjs';
 
 // -----------------------------------------------------------------------------
 // Set Color
@@ -26,10 +26,11 @@ async function setColorOverview(ctx) {
       { n: 4, el: { ...SC, tooltip: 'Reset model — clears' } },
       { n: 5, el: { ...SC, text: '#1 Ghost everything' } },
       { n: 6, el: { ...SC, section: '#2', css: 'div.rounded.border' } },
-      { n: 7, el: { ...SC, tooltip: 'Save the rule set' } },
-      { n: 8, el: { ...SC, tooltip: 'Load a rule set' } },
-      { n: 9, el: { ...SC, tooltip: 'Delete every rule' } },
-      { n: 10, el: { ...SC, tooltip: 'Unhide all + reset' } },
+      { n: 7, el: { ...fileFooter('multiColor'), css: 'input' } },
+      { n: 8, el: { ...SC, tooltip: 'Save the rule set' } },
+      { n: 9, el: { ...SC, tooltip: 'Load a rule set' } },
+      { n: 10, el: { ...SC, tooltip: 'Delete every rule' } },
+      { n: 11, el: { ...SC, tooltip: 'Unhide all + reset' } },
     ],
   });
   await fitView(ctx);
