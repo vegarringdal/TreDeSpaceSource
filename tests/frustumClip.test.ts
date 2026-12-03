@@ -269,6 +269,15 @@ describe('clipDiscardsPoint — the measure snap mirror of clip_discard', () => 
     expect(clipDiscardsPoint(c.f, c.u, [2.5, 0, 0])).toBe(true);
   });
 
+  it('a plane cutting into the clip box keeps only their overlap', () => {
+    const c = makeClip();
+    setBoxShape(c, 0, [-5, -5, -5], [5, 5, 5], false); // the clip box (slot 0)
+    setPlane(c, 0, [1, 0, 0], 0); // keep x ≥ 0
+    expect(clipDiscardsPoint(c.f, c.u, [2, 0, 0])).toBe(false); // in box, kept side
+    expect(clipDiscardsPoint(c.f, c.u, [-2, 0, 0])).toBe(true); // in box, cut by the plane
+    expect(clipDiscardsPoint(c.f, c.u, [8, 0, 0])).toBe(true); // kept side, outside the box
+  });
+
   it('discards points inside a hole, box or sphere', () => {
     const c = makeClip();
     setBoxShape(c, 0, [-1, -1, -1], [1, 1, 1], true);
