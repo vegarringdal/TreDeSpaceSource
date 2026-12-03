@@ -3,14 +3,7 @@
 // whose whole box is off-screen or clipped away costs no cull threads at all.
 // The GPU cull still tests every meshlet of the models that are kept.
 import { boxInFrustum } from '../math/frustum';
-import { clipCulledSphere } from './clipCull';
-
-// -----------------------------------------------------------------------------
-// types
-// -----------------------------------------------------------------------------
-
-/** The packed clip uniform as the renderer keeps it CPU-side (null before the first upload). */
-export type ClipFloats = Readonly<{ data: Float32Array | null; words: Uint32Array | null }>;
+import { clipCulledBox, type PreparedClip } from './clipCullBox';
 
 // -----------------------------------------------------------------------------
 // api
@@ -30,22 +23,17 @@ export function hasTransformIndex(states: Uint32Array, words: number): boolean {
 /**
  * True when nothing of the box `[minX, minY, minZ, maxX, maxY, maxZ]` can
  * reach the screen: it lies entirely outside the view (`vp`, column-major
- * view-projection), or its bounding sphere is clipped away entirely by the
- * clip planes / shapes. Conservative both ways — the sphere around a long box
- * keeps models a tighter test would drop, never the reverse — so skipping a
- * model this returns true for never removes a visible pixel.
+ * view-projection), or every point of it is clipped away by the clip planes
+ * and shapes (`clipCulledBox`; `clip` from `prepareClip`, null = no clipping). Conservative — it may keep a model a perfect
+ * test would drop, never the reverse — so skipping a model this returns true
+ * for never removes a visible pixel.
  */
-export function boxSkippable(box: readonly number[], vp: Float32Array, clip: ClipFloats): boolean {
+export function boxSkippable(box: readonly number[], vp: Float32Array, clip: PreparedClip | null): boolean {
   if (box.length < 6 || !(box[0] <= box[3])) {
     return false; // no bounds (empty pack): leave it to the GPU
   }
   if (!boxInFrustum(vp, box)) {
     return true;
   }
-  if (!clip.data || !clip.words) {
-    return false;
-  }
-  const center: [number, number, number] = [(box[0] + box[3]) / 2, (box[1] + box[4]) / 2, (box[2] + box[5]) / 2];
-  const radius = Math.hypot(box[3] - box[0], box[4] - box[1], box[5] - box[2]) / 2;
-  return clipCulledSphere(clip.data, clip.words, center, radius);
+  return clipCulledBox(clip, box);
 }

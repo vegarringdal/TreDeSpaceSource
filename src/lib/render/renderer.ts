@@ -67,6 +67,7 @@ import type { GizmoFace } from '../overlay/ViewGizmo';
 import { trackDeviceAllocations } from './allocationTracker';
 import { CameraController } from './camera';
 import { clipDiscardsPoint } from './clipCull';
+import { type PreparedClip, prepareClip } from './clipCullBox';
 import { isMobileDevice } from './device';
 import {
   type DrawPath,
@@ -2210,6 +2211,18 @@ export class Renderer {
    *  outside their model's box, so the model-level cull skip pauses. */
   private liveDrag = false;
 
+  /** The clip state unpacked for the model skip, rebuilt only when the clip
+   *  changes (`clipDataVersion`). */
+  private skipClip: { version: number; clip: PreparedClip | null } = { version: -1, clip: null };
+
+  private preparedClip(): PreparedClip | null {
+    if (this.skipClip.version !== this.clipDataVersion) {
+      const clip = this.clipData && this.clipDataU32 ? prepareClip(this.clipData, this.clipDataU32) : null;
+      this.skipClip = { version: this.clipDataVersion, clip };
+    }
+    return this.skipClip.clip;
+  }
+
   /** Models the cull skip left out of the last culled frame, of the live
    *  models it tested (0 / 0 while the skip is off or the cull did not run). */
   cullSkipStats = { skipped: 0, tested: 0 };
@@ -3816,7 +3829,7 @@ export class Renderer {
    */
   private modelsToCull(enc: GPUCommandEncoder): GpuModel[] {
     const skipOn = this.options.modelCullSkip && !this.liveDrag;
-    const clip = { data: this.clipData, words: this.clipDataU32 };
+    const clip = skipOn ? this.preparedClip() : null;
     const out: GpuModel[] = [];
     let skipped = 0;
     for (const m of this.models) {

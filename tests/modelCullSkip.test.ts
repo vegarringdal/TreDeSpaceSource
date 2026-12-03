@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { prepareClip } from '../src/lib/render/clipCullBox';
 import { boxSkippable, hasTransformIndex } from '../src/lib/render/modelCullSkip';
 
 // identity view-projection: clip space = world space, so the view is the
 // [-1, 1] cube (minus the near plane, which the test leaves alone)
 const VP = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
-const NO_CLIP = { data: null, words: null };
+const NO_CLIP = null;
 
 /** Clip uniform with one enabled plane n·p + d >= 0 kept (clipPack layout). */
 function planeClip(n: [number, number, number], d: number) {
@@ -12,7 +13,7 @@ function planeClip(n: [number, number, number], d: number) {
   data.set([...n, d], 0);
   const words = new Uint32Array(data.buffer);
   words[32] = 1; // plane mask: plane 0 on
-  return { data, words };
+  return prepareClip(data, words);
 }
 
 describe('boxSkippable', () => {

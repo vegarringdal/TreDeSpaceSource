@@ -16,6 +16,10 @@ Entries from before the stable pilot (0.26.1) have been removed.
   view and clipping* tests each model's box on the CPU first and leaves
   off-screen and clipped-away models out of both GPU cull passes, which
   checked every meshlet of every model each frame (7.7 ms of that frame).
+  The clip test uses the model's box itself, not a sphere around it, and
+  combines the shapes: a model that is only partly inside a slice box, with
+  that part cut away by a clip plane, is skipped too, and so is a model
+  outside every box of a multi-box clip.
   Models with moved or animated items, and all models during a gizmo drag, are
   always culled. Stats gains a *models skipped* row; both settings have hotkeys
   (ALT 991, ALT 992), save with the settings file and are in the SDK's

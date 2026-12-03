@@ -285,8 +285,16 @@ own. Key facts, kept here so the port history isn't lost:
   thread per meshlet for every model — 7.7 ms of that frame — even for models
   wholly off-screen or clipped away, since the CPU frustum / clip tests only
   served the residency manager. The skip tests each model's packed AABB
-  (`boxInFrustum`, then `clipCulledSphere` on its bounding sphere) and leaves
-  failing models out of both passes. A model with any transformed item (a
+  (`boxInFrustum`, then `clipCulledBox`, `clipCullBox.ts`) and leaves
+  failing models out of both passes. The clip test works on the box itself,
+  not a sphere around it (a long pipe rack's sphere overlaps any slice box):
+  planes use the corner furthest along the normal, keep boxes a 15-axis
+  separating-axis test, holes "every corner inside". Since the visible part
+  lies in the union of (model box ∩ keep), each overlap is narrowed to the
+  keep's world AABB and tested against the planes and holes on its own — so
+  a slice box plus planes, or several boxes, drop models no single shape
+  covers. The shapes are unpacked once per clip change (`prepareClip`) and
+  the per-model test allocates nothing: ~0.05 ms for 1028 models. A model with any transformed item (a
   non-zero transform index in its item state) and every model during a live
   gizmo drag are never skipped — their geometry can sit outside the box. A
   model entering the skip has its visibility words cleared once (what pass 2
