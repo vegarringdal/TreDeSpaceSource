@@ -13,6 +13,9 @@ Entries from before the stable pilot (0.26.1) have been removed.
   passes through clipped parts to the first visible surface, and corners,
   edge points and seams on the clipped side of a visible triangle are never
   offered.
+  The X clipping plane now starts square to its axis (°el 0) instead of tilted
+  5°, both at startup and after Reset all; the reset now reuses the startup
+  defaults so the two cannot drift apart again.
 - **2026.11.30** (>0.26.10):
   U / P tree navigation now walks past the model root into its import
   folders: U keeps going up folder by folder (each step selects that folder,

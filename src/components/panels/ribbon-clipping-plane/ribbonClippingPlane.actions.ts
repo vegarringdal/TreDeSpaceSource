@@ -1,7 +1,12 @@
 import { sph } from '../../../lib/math/clipPlane';
 import { getRenderer } from '../../../state/viewer/viewer.actions';
 import { consoleActions } from '../console/console.actions';
-import { type PlaneAxis, type PlaneState, ribbonClippingPlaneState } from './ribbonClippingPlane.state';
+import {
+  defaultClippingPlanes,
+  type PlaneAxis,
+  type PlaneState,
+  ribbonClippingPlaneState,
+} from './ribbonClippingPlane.state';
 
 const log = (label: string) => consoleActions.log('info', `ClippingPlane → ${label}`);
 
@@ -96,44 +101,7 @@ export const ribbonClippingPlaneActions = {
   setEl: (axis: PlaneAxis, el: number) => patch(axis, { el }),
   setAz: (axis: PlaneAxis, az: number) => patch(axis, { az }),
   resetAll() {
-    ribbonClippingPlaneState.set({
-      x: {
-        enabled: false,
-        helper: true,
-        gizmo: true,
-        position: 0,
-        step: 0.1,
-        el: 5,
-        az: 0,
-        flipped: false,
-        anchor: null,
-        rotateMode: false,
-      },
-      y: {
-        enabled: false,
-        helper: true,
-        gizmo: true,
-        position: 0,
-        step: 0.1,
-        el: 0,
-        az: 90,
-        flipped: false,
-        anchor: null,
-        rotateMode: false,
-      },
-      z: {
-        enabled: false,
-        helper: true,
-        gizmo: true,
-        position: 0,
-        step: 0.1,
-        el: 90,
-        az: 0,
-        flipped: false,
-        anchor: null,
-        rotateMode: false,
-      },
-    });
+    ribbonClippingPlaneState.set(defaultClippingPlanes());
     log('Reset all planes');
   },
 };
