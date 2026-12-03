@@ -69,8 +69,8 @@
                 other side.</li>
               <li>The planes work on their own. They do not need the clipping box of
                 <a href="f03-clip-box.html">F3 Clip Box</a> to be on, and you can use both at once.</li>
-              <li>The X plane starts tilted 5° (its <b>°el</b> value is 5). For a straight vertical cut, set that value to
-                0 in <a href="#ribbon-rotation">Rotate mode</a>.</li>
+              <li>Each plane starts square to its axis: X and Y stand vertical, Z lies level. To tilt one, change its
+                <b>°el</b> and <b>°az</b> in <a href="#ribbon-rotation">Rotate mode</a>.</li>
             </ul>
           </div>
         </section>
@@ -106,7 +106,8 @@
             <li><b>Position</b> — where the plane is, as a real coordinate in metres along its own direction (the X
               coordinate for the X plane, and so on), so you can type a value straight from a drawing. Use − / + to move
               it one step at a time.</li>
-            <li><b>Position Step</b> — how far one press of − / + moves the plane, from 0.1 m up.</li>
+            <li><b>Position Step</b> — how far one press of − / + moves the plane. Its own − / + change it by 0.1 m;
+              type a smaller value such as 0.01 or 0.001 (1 mm, the smallest) for fine moves.</li>
           </ol>
 
           <h3 id="ribbon-rotation">Flip, Rotation and Reset</h3>

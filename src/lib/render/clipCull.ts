@@ -108,3 +108,14 @@ export function clipCulledSphere(
   }
   return anyKeep && !maybeInside; // outside every keep volume
 }
+
+/** True when the point `p` (absolute world) is clipped away — the CPU twin of
+ *  the shaders' `clip_discard` (shaders/scene.ts), as a zero-radius sphere.
+ *  Only points exactly on a sphere/cylinder hole's surface can disagree. */
+export function clipDiscardsPoint(
+  clip: Float32Array,
+  clipU32: Uint32Array,
+  p: readonly [number, number, number],
+): boolean {
+  return clipCulledSphere(clip, clipU32, p, 0);
+}

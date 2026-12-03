@@ -120,6 +120,13 @@ own. Key facts, kept here so the port history isn't lost:
   BOTH triangles (a surface merely hidden behind the hit one cannot fake it).
   Priority: corner > seam corner > edge > seam edge > face. Ribbon: Snapping →
   Seams. Pure math in `measureSnap.ts` (`seamProbe`, unit-tested).
+- **Snap and clipping** (2026-12-03): both snap casts test every hit point
+  with the render shaders' `clip_discard` (the ClipData uniform at binding 9),
+  so the sight line passes through clipped-away geometry to the first surface
+  actually drawn. The hit triangle itself can still reach past a clip plane, so
+  the CPU classify (`classifySnap`, `seamProbe`) also drops clipped corner,
+  edge-foot and seam candidates via `clipDiscardsPoint` (clipCull.ts, the same
+  volumes as a zero-radius sphere).
 - **Transparency**: alpha-hash (converges under TAA) or a depth-sorted blend
   pass; per-item opacity overrides. An effective opacity of 0 is not
   transparency but invisibility: the cull drops such items exactly like the

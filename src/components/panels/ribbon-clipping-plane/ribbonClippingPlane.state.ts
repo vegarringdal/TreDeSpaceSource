@@ -35,8 +35,12 @@ const plane = (el: number, az: number): PlaneState => ({
   rotateMode: false,
 });
 
-export const ribbonClippingPlaneState = createStore<RibbonClippingPlaneState>({
-  x: plane(5, 0),
+/** Fresh planes as the app starts and as Reset all leaves them: each one
+ *  square to its axis (X and Y vertical, Z level), off, at the scene center. */
+export const defaultClippingPlanes = (): RibbonClippingPlaneState => ({
+  x: plane(0, 0),
   y: plane(0, 90),
   z: plane(90, 0),
 });
+
+export const ribbonClippingPlaneState = createStore<RibbonClippingPlaneState>(defaultClippingPlanes());

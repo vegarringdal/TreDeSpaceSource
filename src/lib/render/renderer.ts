@@ -66,6 +66,7 @@ function hasBakedAlpha(cgColors: Float32Array): boolean {
 import type { GizmoFace } from '../overlay/ViewGizmo';
 import { trackDeviceAllocations } from './allocationTracker';
 import { CameraController } from './camera';
+import { clipDiscardsPoint } from './clipCull';
 import { isMobileDevice } from './device';
 import {
   type DrawPath,
@@ -84,6 +85,7 @@ import { ItemPickPass, type PickGbuffer } from './itemPickPass';
 import { MARKER_INSTANCE_FLOATS, MARKER_INSTANCE_LAYOUT } from './markerInstance';
 import {
   classifySnap,
+  type IsClipped,
   isTransparentItem,
   type MeasureProbe,
   type MeasureSnap,
@@ -1311,6 +1313,7 @@ export class Renderer {
         sbuf(6, 'read-only-storage'),
         sbuf(7, 'uniform'),
         sbuf(8, 'uniform'),
+        sbuf(9, 'uniform'), // ClipData: a clipped-away hit does not count
       ],
     });
     const snapLayout = dev.createPipelineLayout({ bindGroupLayouts: [this.snapBGL] });
@@ -2523,14 +2526,15 @@ export class Renderer {
       }
       const snap = this.measureSnap;
       const w2p = (p: [number, number, number]) => projectToScreen(view.vp, view.w, view.h, p);
-      const base = classifySnap(a.A, a.B, a.C, a.u, a.v, ray.dir, px, py, snap, w2p);
+      const isClipped = this.clipPointTest();
+      const base = classifySnap(a.A, a.B, a.C, a.u, a.v, ray.dir, px, py, snap, w2p, isClipped);
       this.trace(() => `${view.tag} classify ${base.kind} point=${fmtV3(base.point)} snap=${JSON.stringify(snap)}`);
       if (!snap.enabled || !snap.seam || base.kind === 'corner' || isTransparentItem(a.flags, a.color)) {
         return base;
       }
       const b = await this.castSnapRay(ray, a.item, true);
       this.trace(() => `${view.tag} cast2 ${fmtHit(b)}`);
-      const seam = b ? seamProbe(a, b, ray, px, py, snap, w2p, (t) => this.pixelFootprint(t)) : null;
+      const seam = b ? seamProbe(a, b, ray, px, py, snap, w2p, (t) => this.pixelFootprint(t), isClipped) : null;
       if (!seam) {
         return base;
       }
@@ -2542,6 +2546,17 @@ export class Renderer {
     } finally {
       this.snapInFlight = false;
     }
+  }
+
+  /** The CPU clip test for snap candidates — the same volumes the snap cast
+   *  and the render shaders discard (the last uploaded ClipData). */
+  private clipPointTest(): IsClipped {
+    const clip = this.clipData;
+    const words = this.clipDataU32;
+    if (!clip || !words) {
+      return () => false;
+    }
+    return (p) => clipDiscardsPoint(clip, words, p);
   }
 
   /** The scan point nearest the cursor's sight line around the depth-picked
@@ -2659,6 +2674,7 @@ export class Renderer {
             { binding: 6, resource: { buffer: this.transformsBuf } },
             { binding: 7, resource: { buffer: this.snapParamsBuf } },
             { binding: 8, resource: { buffer: m.modelUniBuf } },
+            { binding: 9, resource: { buffer: this.clipBuf } },
           ],
         });
         pass.setBindGroup(0, m.snapBind);

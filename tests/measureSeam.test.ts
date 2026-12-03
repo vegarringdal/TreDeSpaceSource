@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  classifySnap,
   distanceToTriangle,
   isTransparentItem,
   type MeasureSnap,
@@ -50,6 +51,56 @@ describe('seamProbe', () => {
     expect(noCorner?.kind).toBe('edge');
     const none = seamProbe(floor, wall, ray, 500, 500, { ...snap, corner: false, edge: false }, worldToPixel, footprint);
     expect(none).toBeNull();
+  });
+});
+
+// -----------------------------------------------------------------------------
+// clipping: a candidate on the clipped-away part is never offered
+// -----------------------------------------------------------------------------
+
+describe('classifySnap with clipping', () => {
+  // a floor triangle whose corner A lies 2.5 px right of the cursor; the hit
+  // (u, v) is the cursor's own point (0.005, -0.005, 0)
+  const A: V3 = [0.03, 0, 0];
+  const B: V3 = [-5, -5, 0];
+  const C: V3 = [-5, 5, 0];
+  const u = 0.002985;
+  const v = 0.001985;
+  const down: V3 = [0, 0, -1];
+  const clipXAbove = (x: number) => (p: V3) => p[0] > x;
+
+  it('snaps to the corner when nothing is clipped', () => {
+    const r = classifySnap(A, B, C, u, v, down, 500, 500, snap, worldToPixel);
+    expect(r.kind).toBe('corner');
+    expect(r.point).toEqual(A);
+  });
+
+  it('skips a clipped corner and takes the visible edge instead', () => {
+    const r = classifySnap(A, B, C, u, v, down, 500, 500, snap, worldToPixel, clipXAbove(0.02));
+    expect(r.kind).toBe('edge');
+    expect(r.point[0]).toBeLessThanOrEqual(0.02);
+  });
+
+  it('falls back to the face when the near corner and edges are all clipped', () => {
+    const r = classifySnap(A, B, C, u, v, down, 500, 500, snap, worldToPixel, clipXAbove(0.01));
+    expect(r.kind).toBe('face');
+    expect(r.point[0]).toBeCloseTo(0.005, 5);
+    expect(r.point[1]).toBeCloseTo(-0.005, 5);
+  });
+});
+
+describe('seamProbe with clipping', () => {
+  const wall = hit([0, 0.02, -1], [0, 0.02, 1], [0, -2, -1], 1.2, 2);
+
+  it('skips a clipped seam corner and keeps the visible seam edge', () => {
+    const r = seamProbe(floor, wall, ray, 500, 500, snap, worldToPixel, footprint, (p) => p[1] > 0.01);
+    expect(r?.kind).toBe('edge');
+    expect(r?.point.map((v) => +v.toFixed(6))).toEqual([0, -0.005, 0]);
+  });
+
+  it('offers nothing when the seam point itself is clipped', () => {
+    const r = seamProbe(floor, wall, ray, 500, 500, { ...snap, corner: false }, worldToPixel, footprint, (p) => p[1] < 0);
+    expect(r).toBeNull();
   });
 });
 
