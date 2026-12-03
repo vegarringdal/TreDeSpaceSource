@@ -58,11 +58,11 @@
             <figcaption>The list with five measurements: a line, a path, an angle, a point and a face gap.</figcaption>
           </figure>
           <ol class="legend-list">
-            <li><b>Load &amp; save</b> — save all measurements to a file, load them back, hide them all or delete them all.</li>
             <li><b>Config</b> — decimals, colour and the 3D point spheres. Closed by default.</li>
-            <li><b>Measurements</b> — the list. The number on the right is how many there are.</li>
+            <li><b>Measurements</b> — the list. The number on the right is how many there are. It scrolls on its own, so Config stays in view above it. The two arrow buttons in its header close or open every row at once.</li>
             <li><b>The row header</b> — the measurement's name and its value. Click it to fold the row up.</li>
             <li><b>The row</b> — rename the measurement and switch its helpers on or off.</li>
+            <li><b>The footer</b> — the file name, then save all measurements to a file, load them back, hide them all or delete them all. It stays at the bottom while the list scrolls.</li>
           </ol>
           <p>
             Values are in metres (m), the unit the model is stored in; areas in m², angles in degrees. A <b>Point</b>
@@ -70,10 +70,11 @@
             angle and <b>⊥</b> a face-to-face gap.
           </p>
 
-          <h3 id="ml-files">Load &amp; save</h3>
+          <h3 id="ml-files">Save and load (the footer)</h3>
           <figure class="shot" data-shot="measurements-files"></figure>
           <ol class="legend-list">
-            <li><b>Save…</b> (<kbd>ALT 721</kbd>) — downloads every measurement as <code class="inline">measurements.json</code>, together with the decimals, the colour and whether they are muted. Greyed out while the list is empty.</li>
+            <li><b>Filename</b> — the name the next save uses, <code class="inline">Measurements</code> by default. The date and time are added, so <code class="inline">Measurements</code> saves as <code class="inline">Measurements_2026_12_03_1412.json</code>. The name is remembered; ✕ puts the default back. The folder button next to it, <b>Save as</b>, is off at first, and Save downloads to your download folder. Switch it on and Save opens a save dialog instead, so you choose the folder. It is greyed out in browsers without that dialog. After a load, a <b>Loaded:</b> line above it shows the name of the file you loaded (without the extension).</li>
+            <li><b>Save…</b> (<kbd>ALT 721</kbd>) — downloads every measurement under that name, together with the decimals, the colour and whether they are muted. Greyed out while the list is empty.</li>
             <li><b>Load…</b> (<kbd>ALT 722</kbd>) — opens a saved file. It <b>replaces</b> the measurements you have now. A message tells you how many were loaded.</li>
             <li><b>Mute all</b> (<kbd>ALT 720</kbd>) — hides every measurement from the 3D view without deleting it. The button then reads <b>Show all</b>; press it to bring them back.</li>
             <li><b>Delete all</b> (<kbd>ALT 723</kbd>) — deletes every measurement at once, without asking. This can't be undone.</li>
@@ -139,7 +140,7 @@
           <h3 id="task-share">Send measurements to a colleague</h3>
           <ol class="steps">
             <li>Give the measurements clear names, so the file explains itself.</li>
-            <li>Press <b>Save…</b>. Your browser downloads <code class="inline">measurements.json</code>.</li>
+            <li>Type a name in <b>Filename</b> at the bottom of the panel, for example <code class="inline">Pump_area</code>, and press <b>Save…</b>. Your browser downloads <code class="inline">Pump_area_</code> plus the date and time, <code class="inline">.json</code>.</li>
             <li>Your colleague opens the same model and presses <b>Load…</b>, then picks the file. Their current measurements are replaced by yours.</li>
           </ol>
           <p class="note">

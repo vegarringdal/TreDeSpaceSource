@@ -1,7 +1,7 @@
 // Measurement actions — point placement, finishing, and the list/save/load, all
 // mirroring the native `MeasurementSet` + `Ui::measure_*` methods.
-import { downloadText } from '../../lib/download';
 import type { V3 } from '../../lib/math/quat';
+import { saveFilesActions } from '../saveFiles/saveFiles.actions';
 import { readMeasurementsFile } from './annotationInput';
 import {
   autoFinishAt,
@@ -326,7 +326,7 @@ export const measurementsActions = {
 
   /** Save all measurements to a downloaded JSON file (the panel's Save…). */
   downloadJson() {
-    downloadText('measurements.json', this.exportJson());
+    void saveFilesActions.saveText('measurements', this.exportJson());
   },
 
   /** Serialize the measurement set (items + mute) for sharing/backup. */

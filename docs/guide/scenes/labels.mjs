@@ -1,5 +1,5 @@
 // Guide scene: the Label panel (panel-label.html).
-import { LABELS, SAMPLES, PANEL_W, SPEAKERS, flyTo } from './_lib.mjs';
+import { LABELS, SAMPLES, PANEL_W, SPEAKERS, fileFooter, flyTo } from './_lib.mjs';
 
 // -----------------------------------------------------------------------------
 // Labels
@@ -130,10 +130,11 @@ async function labelsOverview(ctx) {
       { n: 3, el: { ...LB, tooltip: 'Highlight the linked items' } },
       { n: 4, el: { ...LB, tooltip: 'Select every label', nth: 0 } },
       { n: 5, el: { ...LB, tooltip: 'Fan the labels outward' } },
-      { n: 6, el: { ...LB, tooltip: 'Save all labels' } },
+      { n: 6, el: { ...LB, tooltip: 'Undo the last label change' } },
       { n: 7, el: { ...LB, text: 'Style' } },
       { n: 8, el: { ...LB, text: 'Import tags' } },
-      { n: 9, el: { ...LB, section: 'Labels (', css: ':scope > div:nth-child(2) > div', nth: 1 } },
+      { n: 9, el: { ...LB, css: '[data-label-id]', nth: 1 } },
+      { n: 10, el: fileFooter('labels') },
     ],
   });
 }

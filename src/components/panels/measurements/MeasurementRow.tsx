@@ -19,6 +19,8 @@ import {
 import { RichText } from '../../shared/RichText';
 import { MeasurementAxisLegs } from './MeasurementAxisLegs';
 import { MeasurementRowButtons } from './MeasurementRowButtons';
+import { measurementsUiActions } from './measurementsUi.actions';
+import { measurementsUiState } from './measurementsUi.state';
 
 const KIND_ICON: Record<MeasureToolKind, typeof IconRuler> = {
   point: IconMapPin,
@@ -37,6 +39,7 @@ const KIND_ICON: Record<MeasureToolKind, typeof IconRuler> = {
 export function MeasurementRow({ m, precision }: { m: Measurement; precision: number }) {
   const Icon = KIND_ICON[m.kind];
   const staircase = m.kind === 'line' || m.kind === 'path';
+  const isOpen = measurementsUiState.useSelect((s) => s.closed[m.id] !== true);
 
   return (
     // native shapes_panel-style section bar: name + live value aside
@@ -44,6 +47,8 @@ export function MeasurementRow({ m, precision }: { m: Measurement; precision: nu
       key={m.id}
       title={<RichText text={firstLine(displayName(m))} className="min-w-0 truncate" />}
       aside={<span className="font-mono text-amber-300">{valueLabel(m, precision)}</span>}
+      open={isOpen}
+      onToggle={(open) => measurementsUiActions.setOpen(m.id, open)}
     >
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-2">

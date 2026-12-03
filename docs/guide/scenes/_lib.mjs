@@ -74,6 +74,10 @@ export async function layout(ctx, n) {
  *  { css: '.dock-tab[data-tab="console"]' }. */
 export const stack = (id) => ({ css: `section.dock-tabs:has(.dock-panel[data-panel="${id}"])` });
 
+/** Element spec for panel `id`'s file footer (Loaded, Filename, Save / Load
+ *  …); add `text`, `tooltip` or `css` to find a control inside it. */
+export const fileFooter = (id) => ({ within: `.dock-panel[data-panel="${id}"] [data-file-footer]` });
+
 /** Select one item by fullname, as a tree click would. */
 export async function select(ctx, fullname) {
   await ctx.call(VIEWER, 'viewerActions', 'select', fullname);

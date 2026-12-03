@@ -7,7 +7,6 @@ import { toast } from '@treDeSpaceUI/widgets';
 import { dialogs } from '../../components/dialogs/dialogs.actions';
 import { m4Multiply, m4TransformPoint } from '../../lib/animation/interp';
 import { pivotThrough } from '../../lib/animation/pivots';
-import { downloadText } from '../../lib/download';
 import type { Result } from '../../lib/result';
 import { newTransformId, parseTransformDoc, serializeTransformDoc } from '../../lib/transform/io';
 import {
@@ -34,6 +33,7 @@ import {
   type V3,
 } from '../../lib/transform/types';
 import { playerState } from '../animation/player.state';
+import { saveFilesActions } from '../saveFiles/saveFiles.actions';
 import { db } from '../viewer/db';
 import { selectionState } from '../viewer/selection.state';
 import { shortestItemSet, tidyItemSet } from '../viewer/shortestItemSet';
@@ -59,8 +59,6 @@ const UNDO_MAX_STEPS = 200;
 const WORKING_AFTER_MS = 250;
 
 const WORKING_TITLE = 'Transform objects';
-
-const SAVE_FILE_NAME = 'transform-objects.json';
 
 /** What a move without a current object answers. */
 export const NEED_OBJECT = 'Make the selection an object first: Transform ribbon → New Object.';
@@ -642,7 +640,7 @@ export const transformActions = {
 
   /** Save the object list to a downloaded JSON file. */
   downloadJson(): void {
-    downloadText(SAVE_FILE_NAME, serializeTransformDoc(transformState.get().objects));
+    void saveFilesActions.saveText('transformObjects', serializeTransformDoc(transformState.get().objects));
   },
 
   /** Load an object list, replacing the current one (undoable). */

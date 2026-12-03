@@ -2,7 +2,7 @@
   "shots": {
     "measurements-overview": {
       "w": 420,
-      "h": 624,
+      "h": 758,
       "gpu": false,
       "marks": [
         {
@@ -10,77 +10,82 @@
           "x": 9,
           "y": 32,
           "w": 402,
-          "h": 66
-        },
-        {
-          "n": 2,
-          "x": 9,
-          "y": 106,
-          "w": 402,
           "h": 26
         },
         {
+          "n": 2,
+          "x": 387,
+          "y": 37.5,
+          "w": 15,
+          "h": 15
+        },
+        {
           "n": 3,
-          "x": 18,
-          "y": 111,
-          "w": 365,
-          "h": 16
+          "x": 19,
+          "y": 104,
+          "w": 382,
+          "h": 25
         },
         {
           "n": 4,
           "x": 19,
-          "y": 174,
+          "y": 129,
           "w": 382,
-          "h": 26
+          "h": 73.5
         },
         {
           "n": 5,
-          "x": 19,
-          "y": 200,
-          "w": 382,
-          "h": 73.5
+          "x": 9,
+          "y": 686,
+          "w": 402,
+          "h": 63
         }
-      ],
-      "fromGpu": true
+      ]
     },
     "measurements-files": {
       "w": 414,
-      "h": 78,
+      "h": 75,
       "gpu": false,
       "marks": [
         {
           "n": 1,
-          "x": 15,
-          "y": 39,
-          "w": 56.140625,
+          "x": 76,
+          "y": 13,
+          "w": 304,
           "h": 24
         },
         {
           "n": 2,
-          "x": 79.140625,
-          "y": 39,
-          "w": 56.5625,
+          "x": 45.28125,
+          "y": 43,
+          "w": 59.46875,
           "h": 24
         },
         {
           "n": 3,
-          "x": 143.703125,
-          "y": 39,
-          "w": 83.46875,
+          "x": 112.75,
+          "y": 43,
+          "w": 58.796875,
           "h": 24
         },
         {
           "n": 4,
-          "x": 235.171875,
-          "y": 39,
-          "w": 91.3125,
+          "x": 179.546875,
+          "y": 43,
+          "w": 85.890625,
+          "h": 24
+        },
+        {
+          "n": 5,
+          "x": 273.4375,
+          "y": 43,
+          "w": 95.265625,
           "h": 24
         }
-      ],
-      "fromGpu": true
+      ]
     },
     "measurements-config": {
-      "w": 402,
+      "w": 414,
       "h": 206,
       "gpu": false,
       "marks": [
@@ -88,14 +93,14 @@
           "n": 1,
           "x": 110,
           "y": 40,
-          "w": 252,
+          "w": 264,
           "h": 22
         },
         {
           "n": 2,
           "x": 15,
           "y": 71,
-          "w": 372,
+          "w": 384,
           "h": 24,
           "at": "tr"
         },
@@ -103,49 +108,48 @@
           "n": 3,
           "x": 112,
           "y": 104,
-          "w": 96,
+          "w": 102,
           "h": 22
         },
         {
           "n": 4,
           "x": 87,
           "y": 139,
-          "w": 48.09375,
+          "w": 48.890625,
           "h": 16
         },
         {
           "n": 5,
           "x": 15,
           "y": 167,
-          "w": 82.453125,
+          "w": 85.296875,
           "h": 24
         }
-      ],
-      "fromGpu": true
+      ]
     },
     "measurements-row": {
       "w": 396,
-      "h": 114,
+      "h": 113,
       "gpu": false,
       "marks": [
         {
           "n": 1,
           "x": 39,
-          "y": 41,
+          "y": 40,
           "w": 150,
           "h": 29.5
         },
         {
           "n": 2,
           "x": 197,
-          "y": 43.75,
+          "y": 42.75,
           "w": 24,
           "h": 24
         },
         {
           "n": 3,
           "x": 229,
-          "y": 43.75,
+          "y": 42.75,
           "w": 24,
           "h": 24,
           "at": "tr"
@@ -153,14 +157,14 @@
         {
           "n": 4,
           "x": 261,
-          "y": 43.75,
+          "y": 42.75,
           "w": 24,
           "h": 24
         },
         {
           "n": 5,
           "x": 293,
-          "y": 43.75,
+          "y": 42.75,
           "w": 24,
           "h": 24,
           "at": "tr"
@@ -168,14 +172,14 @@
         {
           "n": 6,
           "x": 325,
-          "y": 43.75,
+          "y": 42.75,
           "w": 24,
           "h": 24
         },
         {
           "n": 7,
           "x": 357,
-          "y": 43.75,
+          "y": 42.75,
           "w": 24,
           "h": 24,
           "at": "tr"
@@ -183,52 +187,50 @@
         {
           "n": 8,
           "x": 39,
-          "y": 74.5,
-          "w": 41.890625,
+          "y": 73.5,
+          "w": 41.78125,
           "h": 24,
           "at": "bl"
         },
         {
           "n": 9,
-          "x": 84.890625,
-          "y": 74.5,
-          "w": 26.1875,
+          "x": 84.78125,
+          "y": 73.5,
+          "w": 26.234375,
           "h": 24,
           "at": "bl"
         },
         {
           "n": 10,
-          "x": 113.078125,
-          "y": 74.5,
-          "w": 33.46875,
+          "x": 113.015625,
+          "y": 73.5,
+          "w": 33.359375,
           "h": 24,
           "at": "bl"
         },
         {
           "n": 11,
-          "x": 281.6875,
-          "y": 74.5,
-          "w": 50.15625,
+          "x": 280.21875,
+          "y": 73.5,
+          "w": 49.359375,
           "h": 24,
           "at": "bl"
         }
-      ],
-      "fromGpu": true
+      ]
     },
     "measurements-angle": {
       "w": 396,
-      "h": 86,
+      "h": 85,
       "gpu": false,
       "marks": [
         {
           "n": 1,
           "x": 293,
-          "y": 43.75,
+          "y": 42.75,
           "w": 24,
           "h": 24
         }
-      ],
-      "fromGpu": true
+      ]
     },
     "measurements-legs-viewport": {
       "w": 713,
@@ -240,34 +242,6 @@
   },
   "reference": {
     "measurements": [
-      {
-        "section": "Load & save",
-        "label": "Save…",
-        "icon": "",
-        "tooltip": "Save all measurements to a JSON file",
-        "keys": "ALT 721"
-      },
-      {
-        "section": "Load & save",
-        "label": "Load…",
-        "icon": "",
-        "tooltip": "Load measurements from a JSON file",
-        "keys": "ALT 722"
-      },
-      {
-        "section": "Load & save",
-        "label": "Mute all",
-        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-eye-off \"><path d=\"M10.585 10.587a2 2 0 0 0 2.829 2.828\"></path><path d=\"M16.681 16.673a8.717 8.717 0 0 1 -4.681 1.327c-3.6 0 -6.6 -2 -9 -6c1.272 -2.12 2.712 -3.678 4.32 -4.674m2.86 -1.146a9.055 9.055 0 0 1 1.82 -.18c3.6 0 6.6 2 9 6c-.666 1.11 -1.379 2.067 -2.138 2.87\"></path><path d=\"M3 3l18 18\"></path></svg>",
-        "tooltip": "Hide/show all measurements in the viewport",
-        "keys": "ALT 720"
-      },
-      {
-        "section": "Load & save",
-        "label": "Delete all",
-        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-trash \"><path d=\"M4 7l16 0\"></path><path d=\"M10 11l0 6\"></path><path d=\"M14 11l0 6\"></path><path d=\"M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12\"></path><path d=\"M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3\"></path></svg>",
-        "tooltip": "Delete every measurement",
-        "keys": "ALT 723"
-      },
       {
         "section": "Config",
         "label": "Decimals −",
@@ -337,6 +311,20 @@
         "section": "Config",
         "label": "Sphere colour",
         "tooltip": "Colour of the 3D point spheres."
+      },
+      {
+        "section": "Measurements",
+        "label": "",
+        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-fold-up \"><path d=\"M12 13v-8l-3 3m6 0l-3 -3\"></path><path d=\"M9 17l1 0\"></path><path d=\"M14 17l1 0\"></path><path d=\"M19 17l1 0\"></path><path d=\"M4 17l1 0\"></path></svg>",
+        "tooltip": "Collapse all: close every measurement's row",
+        "keys": ""
+      },
+      {
+        "section": "Measurements",
+        "label": "",
+        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-fold-down \"><path d=\"M12 11v8l3 -3m-6 0l3 3\"></path><path d=\"M9 7l1 0\"></path><path d=\"M14 7l1 0\"></path><path d=\"M19 7l1 0\"></path><path d=\"M4 7l1 0\"></path></svg>",
+        "tooltip": "Expand all: open every measurement's row",
+        "keys": ""
       },
       {
         "icon": "",
@@ -449,8 +437,50 @@
         "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-angle -scale-x-100\"><path d=\"M21 19h-18l9 -15\"></path><path d=\"M20.615 15.171h.015\"></path><path d=\"M19.515 11.771h.015\"></path><path d=\"M17.715 8.671h.015\"></path><path d=\"M15.415 5.971h.015\"></path></svg>",
         "tooltip": "Flip to the reflex angle (360° − θ)",
         "keys": ""
+      },
+      {
+        "section": "",
+        "label": "",
+        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-x \"><path d=\"M18 6l-12 12\"></path><path d=\"M6 6l12 12\"></path></svg>",
+        "tooltip": "The name of the saved file. The date and time are added: {FILENAME}_YYYY_MM_DD_HHMM",
+        "keys": ""
+      },
+      {
+        "section": "",
+        "label": "",
+        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-folder-down \"><path d=\"M12 19h-7a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2h4l3 3h7a2 2 0 0 1 2 2v3.5\"></path><path d=\"M19 16v6\"></path><path d=\"M22 19l-3 3l-3 -3\"></path></svg>",
+        "tooltip": "Save as is off: Save downloads to the browser's download folder. Turn it on to choose the folder in a save dialog",
+        "keys": ""
+      },
+      {
+        "section": "",
+        "label": "Save…",
+        "icon": "",
+        "tooltip": "Save all measurements to a JSON file named as in Filename, with the date and time added",
+        "keys": "ALT 721"
+      },
+      {
+        "section": "",
+        "label": "Load…",
+        "icon": "",
+        "tooltip": "Load measurements from a JSON file",
+        "keys": "ALT 722"
+      },
+      {
+        "section": "",
+        "label": "Mute all",
+        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-eye-off \"><path d=\"M10.585 10.587a2 2 0 0 0 2.829 2.828\"></path><path d=\"M16.681 16.673a8.717 8.717 0 0 1 -4.681 1.327c-3.6 0 -6.6 -2 -9 -6c1.272 -2.12 2.712 -3.678 4.32 -4.674m2.86 -1.146a9.055 9.055 0 0 1 1.82 -.18c3.6 0 6.6 2 9 6c-.666 1.11 -1.379 2.067 -2.138 2.87\"></path><path d=\"M3 3l18 18\"></path></svg>",
+        "tooltip": "Hide/show all measurements in the viewport",
+        "keys": "ALT 720"
+      },
+      {
+        "section": "",
+        "label": "Delete all",
+        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-trash \"><path d=\"M4 7l16 0\"></path><path d=\"M10 11l0 6\"></path><path d=\"M14 11l0 6\"></path><path d=\"M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12\"></path><path d=\"M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3\"></path></svg>",
+        "tooltip": "Delete every measurement",
+        "keys": "ALT 723"
       }
     ]
   },
-  "appVersion": "0.26.3"
+  "appVersion": "0.26.12"
 }

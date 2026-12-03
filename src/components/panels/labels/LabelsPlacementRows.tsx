@@ -60,15 +60,6 @@ export function LabelsPlacementRows() {
         >
           Mute sel.
         </Button>
-        <Button
-          icon={<IconTrash size={14} />}
-          disabled={s.items.length === 0}
-          tooltip="Delete every label"
-          shortcut="labels.clear"
-          onClick={act.clearAll}
-        >
-          Delete all
-        </Button>
       </div>
       <div className="flex flex-wrap items-center gap-1.5">
         <Button

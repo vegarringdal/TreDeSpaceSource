@@ -191,7 +191,7 @@
             <li>The arrows <span class="mk">3</span> <span class="mk">4</span> in each row header (picture above) move the viewpoint up or down. The order is the order of the Viewpoint Viewer.</li>
             <li><span class="mk">2</span> inserts a <b>new</b> viewpoint (current camera and clipping, otherwise empty) <i>above</i> this one. Unlike <b>Add viewpoint</b>, it does not activate it.</li>
             <li><b>Delete</b> <span class="mk">7</span> removes one viewpoint straight away, without asking, and it cannot be undone. If it was active, your own labels and measurements come back.</li>
-            <li><b>Delete all</b> in the top row removes every viewpoint, after asking.</li>
+            <li><b>Delete all</b> at the bottom of the editor removes every viewpoint, after asking.</li>
           </ul>
 
           <h3 id="task-present">Present viewpoints</h3>
@@ -216,7 +216,7 @@
 
           <h3 id="task-file">Save viewpoints to a file and load them again</h3>
           <ul class="plain">
-            <li><b>Save</b> (<kbd>ALT 1130</kbd>) in the Viewpoint Editor downloads every viewpoint, with all its content, as <code class="inline">viewpoints.json</code>.</li>
+            <li>Type a name in <b>Filename</b> at the bottom of the Viewpoint Editor, then press <b>Save</b> (<kbd>ALT 1130</kbd>). It downloads every viewpoint, with all its content, as that name plus the date and time, for example <code class="inline">Viewpoints_2026_12_03_1412.json</code>.</li>
             <li><b>Load</b> — in the editor or in the Viewpoint Viewer — reads such a file. It <b>replaces</b> all the viewpoints you have, without asking. No viewpoint is active after loading; click one to start.</li>
             <li>The file only makes sense with the same model loaded: items are found by name, and positions are in model coordinates.</li>
           </ul>
@@ -230,7 +230,7 @@
             <b>— active</b> after its name. Only one row is open at a time; opening a row does not activate it.
           </p>
           <p>
-            The buttons stay on top while the list scrolls under them, and the list is built for long sets: it
+            <b>Add viewpoint</b> stays on top and the file footer at the bottom while the list scrolls between them, and the list is built for long sets: it
             scrolls just as quickly with thousands of viewpoints. A name too long for its row is cut with
             <b>…</b>; open the row to read it in full in <b>Name</b>. When a viewpoint is activated from elsewhere
             (the Viewpoint Viewer's arrows, for example), the editor scrolls to it and opens its row.
@@ -238,15 +238,16 @@
           <figure class="shot" data-shot="f11-editor"></figure>
           <ol class="legend-list">
             <li><b>Add viewpoint</b> (<kbd>ALT 1126</kbd>) — a new viewpoint from the current camera and clipping, made active straight away.</li>
-            <li><b>Save</b> (<kbd>ALT 1130</kbd>) — downloads all viewpoints as a file.</li>
-            <li><b>Load</b> — replaces all viewpoints with the ones in a file.</li>
-            <li><b>Delete all</b> (<kbd>ALT 1228</kbd>) — removes every viewpoint, after asking.</li>
             <li><b>A viewpoint</b> — click the name to open its row.</li>
             <li><b>The active viewpoint</b>.</li>
+            <li><b>Filename</b> — the name the next save uses, <code class="inline">Viewpoints</code> by default. The date and time are added, so it saves as <code class="inline">Viewpoints_2026_12_03_1412.json</code>. The name is remembered; ✕ puts the default back. The folder button next to it, <b>Save as</b>, is off at first, and Save downloads to your download folder. Switch it on and Save opens a save dialog instead, so you choose the folder. It is greyed out in browsers without that dialog. After a load, a <b>Loaded:</b> line above it shows the name of the file (without the extension).</li>
+            <li><b>Save</b> (<kbd>ALT 1130</kbd>) — downloads all viewpoints under that name.</li>
+            <li><b>Load</b> — replaces all viewpoints with the ones in a file.</li>
+            <li><b>Delete all</b> (<kbd>ALT 1228</kbd>) — removes every viewpoint, after asking.</li>
           </ol>
           <p>
-            A host application that embeds the viewer can add one more button to this row, for example to store the
-            viewpoints as a bookmark in that application.
+            A host application that embeds the viewer can add one more button next to <b>Add viewpoint</b>, for
+            example to store the viewpoints as a bookmark in that application.
           </p>
 
           <h3 id="editor-row">A viewpoint row</h3>

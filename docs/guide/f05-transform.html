@@ -176,10 +176,8 @@
             <figcaption>A container object with one sub-object. The sub-object is the current object, so its row is outlined and open.</figcaption>
           </figure>
           <ol class="legend-list">
-            <li><b>Objects &amp; files</b> — <b>New Object</b> (the same as on the ribbon), <b>Save…</b> (<kbd>ALT 135</kbd>) and
-              <b>Load…</b> (<kbd>ALT 136</kbd>) for the whole list as a file, and <b>Delete all</b> (<kbd>ALT 137</kbd>). The two
-              arrow buttons close (<kbd>ALT 138</kbd>) or open (<kbd>ALT 139</kbd>) every row of the list at once. This section
-              stays in view; the list under it scrolls on its own.</li>
+            <li><b>The top row</b> — <b>New Object</b> (the same as on the ribbon). The two arrow buttons close
+              (<kbd>ALT 138</kbd>) or open (<kbd>ALT 139</kbd>) every row of the list at once.</li>
             <li><b>A row</b> — the object's name and, in orange, how far it stands from its place in the model: the
               distance moved, the angle turned and the scale. <i>at rest</i> means it has not been moved.</li>
             <li><b>A sub-object</b> — indented under its container. Its numbers are counted from the container, so they
@@ -199,7 +197,15 @@
               object holds; see <a href="#task-fix">Fix what an object holds</a>. <b>To animation</b> copies the object
               into the animation; see <a href="#task-animation">Use an object in an animation</a>. On a container, the two arrow buttons at the
               right end of this line close (<kbd>ALT 145</kbd>) or open (<kbd>ALT 146</kbd>) the rows of all its
-              sub-objects, like the pair in the top section does for the whole list.</li>
+              sub-objects, like the pair in the top row does for the whole list.</li>
+            <li><b>The footer</b> — <b>Filename</b>, the name the next save uses (<code class="inline">Transform_Objects</code>
+              by default; the date and time are added, so it saves as
+              <code class="inline">Transform_Objects_2026_12_03_1412.json</code>). The folder button next to it,
+              <b>Save as</b>, makes Save open a save dialog so you choose the folder; it is off at first, and greyed out
+              in browsers without that dialog. Under it <b>Save…</b> (<kbd>ALT 135</kbd>) and
+              <b>Load…</b> (<kbd>ALT 136</kbd>) for the whole list as a file, and <b>Delete all</b> (<kbd>ALT 137</kbd>). After a
+              load, a <b>Loaded:</b> line shows the name of the file (without the extension). The footer stays at the bottom; the list scrolls
+              above it.</li>
           </ol>
           <p class="note">
             Deleting an object puts its items back where the model has them. Its sub-objects stay where they are and

@@ -1,8 +1,14 @@
 import { Collapsible, EmptyState } from '@treDeSpaceUI/widgets';
 import { measurementsState } from '../../../state/viewer/measurements.state';
+import { FoldAllButtons } from '../../shared/FoldAllButtons';
 import { MeasurementRow } from './MeasurementRow';
+import { measurementsUiActions as ui } from './measurementsUi.actions';
 
-/** The Measurements list: one editable row per placed measurement. */
+/** Height floor of the list: below it the panel scrolls instead of the list. */
+const LIST_MIN_H = 'min-h-40';
+
+/** The Measurements list: one editable row per placed measurement. Fills the
+ *  rest of the panel and scrolls on its own, so Config above stays in view. */
 export function MeasurementsListSection() {
   const { items, precision } = measurementsState.use();
 
@@ -10,6 +16,10 @@ export function MeasurementsListSection() {
     <Collapsible
       title="Measurements"
       aside={items.length}
+      fill
+      fillMinClass={LIST_MIN_H}
+      bodyClassName="p-0"
+      actions={<FoldAllButtons rowNoun="measurement" disabled={items.length === 0} onSetAllOpen={ui.setAllOpen} />}
       info={
         <>
           Pick a tool in the <b>Measurements</b> ribbon, then click surfaces to place points. Line/Diameter finish
@@ -18,15 +28,12 @@ export function MeasurementsListSection() {
         </>
       }
     >
-      {items.length === 0 ? (
-        <EmptyState layout="center">No measurements yet.</EmptyState>
-      ) : (
-        <div className="flex flex-col gap-1.5">
-          {items.map((m) => (
-            <MeasurementRow key={m.id} m={m} precision={precision} />
-          ))}
-        </div>
-      )}
+      <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto p-2">
+        {items.length === 0 && <EmptyState layout="center">No measurements yet.</EmptyState>}
+        {items.map((m) => (
+          <MeasurementRow key={m.id} m={m} precision={precision} />
+        ))}
+      </div>
     </Collapsible>
   );
 }

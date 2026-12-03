@@ -1,10 +1,10 @@
 // Guide scene: F5 Transform (f05-transform.html) — the layout, the Transform
 // ribbon group by group, the Transform Objects panel and the tasks.
-import { flyTo, layout, SAMPLES, select, stack } from './_lib.mjs';
+import { fileFooter, flyTo, layout, SAMPLES, select, stack } from './_lib.mjs';
 
 const RB = { panel: 'ribbonSelectionTransform' };
 const TO = { panel: 'transformObjects' };
-const FILES = { ...TO, section: 'Objects & files' };
+const FILES = fileFooter('transformObjects');
 const GROUP = '/HA-TELE-PA';
 const GROUP_NAME = 'HA-TELE-PA';
 const SPEAKER = '/SX-HA86-011A';
@@ -119,7 +119,7 @@ async function capturePanel(ctx) {
   await ctx.shot('f05-panel', {
     crop: { ...TO, fit: true },
     marks: [
-      { n: 1, el: FILES },
+      { n: 1, el: { ...TO, text: 'New Object' } },
       { n: 2, el: header(GROUP_NAME) },
       { n: 3, el: header(SPEAKER_NAME) },
       { n: 4, el: { ...row, tooltip: 'Select this object' } },
@@ -127,6 +127,7 @@ async function capturePanel(ctx) {
       { n: 6, el: { ...row, tooltip: 'What Move, Rotate and Scale are about' } },
       { n: 7, el: { ...row, tooltip: 'The object this one rides on' } },
       { n: 8, el: { ...row, text: 'Add selection' }, at: 'bl' },
+      { n: 9, el: FILES },
     ],
   });
 }

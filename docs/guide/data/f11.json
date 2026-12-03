@@ -2,7 +2,7 @@
   "shots": {
     "f11-edit-locked": {
       "w": 410,
-      "h": 331,
+      "h": 301,
       "gpu": false,
       "marks": [
         {
@@ -23,7 +23,7 @@
     },
     "f11-edit-dirty": {
       "w": 410,
-      "h": 331,
+      "h": 301,
       "gpu": false,
       "marks": [
         {
@@ -108,7 +108,7 @@
     },
     "f11-editor": {
       "w": 420,
-      "h": 193,
+      "h": 758,
       "gpu": false,
       "marks": [
         {
@@ -120,38 +120,45 @@
         },
         {
           "n": 2,
-          "x": 138.296875,
-          "y": 54,
-          "w": 67.46875,
-          "h": 24
-        },
-        {
-          "n": 3,
-          "x": 211.765625,
-          "y": 54,
-          "w": 66.796875,
-          "h": 24
-        },
-        {
-          "n": 4,
-          "x": 284.5625,
-          "y": 54,
-          "w": 95.265625,
-          "h": 24
-        },
-        {
-          "n": 5,
           "x": 18,
           "y": 91,
           "w": 235.421875,
           "h": 16
         },
         {
-          "n": 6,
+          "n": 3,
           "x": 18,
           "y": 127,
           "w": 235.421875,
           "h": 16
+        },
+        {
+          "n": 4,
+          "x": 79,
+          "y": 693,
+          "w": 304,
+          "h": 24
+        },
+        {
+          "n": 5,
+          "x": 87.234375,
+          "y": 723,
+          "w": 67.46875,
+          "h": 24
+        },
+        {
+          "n": 6,
+          "x": 162.703125,
+          "y": 723,
+          "w": 66.796875,
+          "h": 24
+        },
+        {
+          "n": 7,
+          "x": 237.5,
+          "y": 723,
+          "w": 95.265625,
+          "h": 24
         }
       ]
     },
@@ -448,27 +455,6 @@
         "keys": "ALT 1126"
       },
       {
-        "section": "Top",
-        "label": "Save",
-        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-download \"><path d=\"M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2\"></path><path d=\"M7 11l5 5l5 -5\"></path><path d=\"M12 4l0 12\"></path></svg>",
-        "tooltip": "Save every viewpoint to a JSON file",
-        "keys": "ALT 1130"
-      },
-      {
-        "section": "Top",
-        "label": "Load",
-        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-upload \"><path d=\"M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2\"></path><path d=\"M7 9l5 -5l5 5\"></path><path d=\"M12 4l0 12\"></path></svg>",
-        "tooltip": "Load viewpoints from a JSON file (replaces the current set)",
-        "keys": "ALT 1131"
-      },
-      {
-        "section": "Top",
-        "label": "Delete all",
-        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-trash \"><path d=\"M4 7l16 0\"></path><path d=\"M10 11l0 6\"></path><path d=\"M14 11l0 6\"></path><path d=\"M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12\"></path><path d=\"M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3\"></path></svg>",
-        "tooltip": "Delete every viewpoint — a live viewpoint's content goes back to the scene first",
-        "keys": "ALT 1228"
-      },
-      {
         "section": "Each viewpoint",
         "label": "Content badge",
         "icon": "",
@@ -607,6 +593,41 @@
         "section": "Each viewpoint",
         "label": "Selected on activation",
         "tooltip": "Item names, one per line, that are selected when the viewpoint is activated. Empty = nothing selected."
+      },
+      {
+        "section": "Top",
+        "label": "",
+        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-x \"><path d=\"M18 6l-12 12\"></path><path d=\"M6 6l12 12\"></path></svg>",
+        "tooltip": "The name of the saved file. The date and time are added: {FILENAME}_YYYY_MM_DD_HHMM",
+        "keys": ""
+      },
+      {
+        "section": "Top",
+        "label": "",
+        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-folder-down \"><path d=\"M12 19h-7a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2h4l3 3h7a2 2 0 0 1 2 2v3.5\"></path><path d=\"M19 16v6\"></path><path d=\"M22 19l-3 3l-3 -3\"></path></svg>",
+        "tooltip": "Save as is off: Save downloads to the browser's download folder. Turn it on to choose the folder in a save dialog",
+        "keys": ""
+      },
+      {
+        "section": "Top",
+        "label": "Save",
+        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-download \"><path d=\"M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2\"></path><path d=\"M7 11l5 5l5 -5\"></path><path d=\"M12 4l0 12\"></path></svg>",
+        "tooltip": "Save every viewpoint to a JSON file named as in Filename, with the date and time added",
+        "keys": "ALT 1130"
+      },
+      {
+        "section": "Top",
+        "label": "Load",
+        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-upload \"><path d=\"M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2\"></path><path d=\"M7 9l5 -5l5 5\"></path><path d=\"M12 4l0 12\"></path></svg>",
+        "tooltip": "Load viewpoints from a JSON file (replaces the current set)",
+        "keys": "ALT 1131"
+      },
+      {
+        "section": "Top",
+        "label": "Delete all",
+        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-trash \"><path d=\"M4 7l16 0\"></path><path d=\"M10 11l0 6\"></path><path d=\"M14 11l0 6\"></path><path d=\"M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12\"></path><path d=\"M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3\"></path></svg>",
+        "tooltip": "Delete every viewpoint — a live viewpoint's content goes back to the scene first",
+        "keys": "ALT 1228"
       }
     ],
     "viewpointViewer": [
@@ -668,5 +689,5 @@
       }
     ]
   },
-  "appVersion": "0.26.4"
+  "appVersion": "0.26.12"
 }

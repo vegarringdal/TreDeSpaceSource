@@ -1,11 +1,11 @@
 // Guide scene: the Measurement List panel (panel-measurements.html). The
 // measurements are placed through the measuring actions (see
 // f06-measurements.mjs) — picking does not work headless.
-import { flyTo, layout, PANEL_W, SAMPLES } from './_lib.mjs';
+import { fileFooter, flyTo, layout, PANEL_W, SAMPLES } from './_lib.mjs';
 import { measurementId, placeMeasurements } from './f06-measurements.mjs';
 
 const ML = { panel: 'measurements' };
-const FILES = { ...ML, section: 'Load & save' };
+const FILES = fileFooter('measurements');
 const CONFIG = { ...ML, section: 'Config' };
 const LINE = { ...ML, section: 'Speaker spacing' };
 const ANGLE = { ...ML, section: 'Angle 1' };
@@ -18,20 +18,21 @@ async function captureOverview(ctx) {
   await ctx.shot('measurements-overview', {
     crop: { ...ML, fit: true },
     marks: [
-      { n: 1, el: FILES },
-      { n: 2, el: CONFIG },
-      { n: 3, el: { ...ML, css: 'button[aria-expanded]', nth: 2 } },
-      { n: 4, el: { ...LINE, css: ':scope > div', nth: 0 } },
-      { n: 5, el: { ...LINE, css: ':scope > div', nth: 1 } },
+      { n: 1, el: CONFIG },
+      { n: 2, el: { ...ML, css: 'button[aria-expanded]', nth: 1 } },
+      { n: 3, el: { ...LINE, css: ':scope > div', nth: 0 } },
+      { n: 4, el: { ...LINE, css: ':scope > div', nth: 1 } },
+      { n: 5, el: FILES },
     ],
   });
   await ctx.shot('measurements-files', {
     crop: { el: FILES },
     marks: [
-      { n: 1, el: { ...FILES, text: 'Save…' } },
-      { n: 2, el: { ...FILES, text: 'Load…' } },
-      { n: 3, el: { ...FILES, text: 'Mute all' } },
-      { n: 4, el: { ...FILES, text: 'Delete all' } },
+      { n: 1, el: { ...FILES, css: 'input' } },
+      { n: 2, el: { ...FILES, text: 'Save…' } },
+      { n: 3, el: { ...FILES, text: 'Load…' } },
+      { n: 4, el: { ...FILES, text: 'Mute all' } },
+      { n: 5, el: { ...FILES, text: 'Delete all' } },
     ],
   });
 }

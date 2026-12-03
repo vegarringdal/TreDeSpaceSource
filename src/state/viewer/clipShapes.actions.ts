@@ -1,8 +1,8 @@
 // Clip-shape actions — add/fit/edit/gizmo/save/load, mirroring the native
 // shapes_panel (ribbon/clipping.rs): default placement, fit-to-AABB, and the
 // ShapeSet JSON format (shapes + muted + helpers).
-import { downloadText } from '../../lib/download';
 import type { Quat, V3 } from '../../lib/math/quat';
+import { saveFilesActions } from '../saveFiles/saveFiles.actions';
 import {
   type ClipShape,
   type ClipShapeKind,
@@ -233,7 +233,7 @@ export const clipShapesActions = {
   },
 
   downloadJson() {
-    downloadText('clip_shapes.json', this.exportJson());
+    void saveFilesActions.saveText('clipShapes', this.exportJson());
   },
 
   /** Load a ShapeSet, replacing the current one. Returns the count. */

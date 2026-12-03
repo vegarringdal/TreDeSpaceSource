@@ -173,9 +173,6 @@
             <li><b>+ Cylinder</b> (<kbd>ALT 321</kbd>) — adds an upright cylinder, fitted the same way.</li>
             <li><b>+ Box</b> (<kbd>ALT 325</kbd>) — adds a box, fitted the same way. All three are greyed out once there
               are seven shapes.</li>
-            <li><b>Save…</b> (<kbd>ALT 326</kbd>) — downloads all shapes as <code class="inline">clip_shapes.json</code>.</li>
-            <li><b>Load…</b> (<kbd>ALT 327</kbd>) — loads a saved file. It <b>replaces</b> the shapes in the list.</li>
-            <li><b>Delete all</b> (<kbd>ALT 328</kbd>) — removes every shape.</li>
             <li><b>Hide all</b> (<kbd>ALT 322</kbd>) — stops all shapes from clipping but keeps the list. Press again to bring them back.</li>
             <li><b>Hide main box</b> (<kbd>ALT 329</kbd>) — takes the main box out of play; the shapes keep clipping.
               Use it when the shapes alone should decide what you see.</li>
@@ -185,6 +182,22 @@
             <li><b>6 Axis / 3 Axis</b> (<kbd>ALT 338</kbd>) — only with Scale, not for a sphere. <b>6 Axis</b> gives a box a
               handle on every face, and a cylinder one handle for its width plus one for each end. <b>3 Axis</b> resizes
               evenly on both sides.</li>
+          </ol>
+
+          <p>
+            Common stays at the top and the footer at the bottom; the list of shapes scrolls between them. The two
+            arrow buttons in the <b>Clip shapes</b> header close or open every shape's row at once.
+          </p>
+
+          <h3 id="shapes-footer">Save and load (the footer)</h3>
+          <figure class="shot" data-shot="f03-shapes-footer"></figure>
+          <ol class="legend-list">
+            <li><b>Filename</b> — the name the next save uses, <code class="inline">Clipping_Shapes</code> by default. The
+              date and time are added, so it saves as <code class="inline">Clipping_Shapes_2026_12_03_1412.json</code>.
+              The name is remembered; ✕ puts the default back. The folder button next to it, <b>Save as</b>, is off at first, and Save downloads to your download folder. Switch it on and Save opens a save dialog instead, so you choose the folder. It is greyed out in browsers without that dialog. After a load, a <b>Loaded:</b> line above it shows the name of the file (without the extension).</li>
+            <li><b>Save…</b> (<kbd>ALT 326</kbd>) — downloads all shapes under that name.</li>
+            <li><b>Load…</b> (<kbd>ALT 327</kbd>) — loads a saved file. It <b>replaces</b> the shapes in the list.</li>
+            <li><b>Delete all</b> (<kbd>ALT 328</kbd>) — removes every shape.</li>
           </ol>
 
           <h3 id="shape-row">One shape</h3>

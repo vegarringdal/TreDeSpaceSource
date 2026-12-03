@@ -1,40 +1,21 @@
 import { IconPlus } from '@tabler/icons-react';
-import { Button, Collapsible, readFileText, SegmentedControl, useFilePicker } from '@treDeSpaceUI/widgets';
-import { useEffect } from 'react';
+import { Button, Collapsible, SegmentedControl } from '@treDeSpaceUI/widgets';
 import { clipShapesActions as act } from '../../../state/viewer/clipShapes.actions';
 import { clipShapesState, MAX_CLIP_SHAPES, supportsRotate } from '../../../state/viewer/clipShapes.state';
-import { dialogs } from '../../dialogs/dialogs.actions';
 import { ribbonClippingBoxState } from '../ribbon-clipping-box/ribbonClippingBox.state';
 import { GIZMO_MODES } from './clipShapeOptions';
-import { registerClipShapesLoad } from './clipShapesPanel';
 import { ribbonClipShapesActions as ribbon } from './ribbonClipShapes.actions';
 
-/** Clip Shapes → Common: add shapes, save/load, global toggles, gizmo mode. */
+/** Clip Shapes → Common: add shapes, global toggles, gizmo mode. */
 export function ClipShapesCommonSection() {
   const { shapes, muted, helpers, gizmoId, gizmoMode, sixAxis } = clipShapesState.use();
   const boxOn = ribbonClippingBoxState.use().boxOn;
   const armed = shapes.find((s) => s.id === gizmoId);
-  const picker = useFilePicker('application/json,.json', (f) =>
-    readFileText(f, (text) => {
-      try {
-        const n = act.importJson(text);
-        dialogs.success(`Loaded ${n} clip shape(s).`);
-      } catch (e) {
-        dialogs.warn(`Import failed: ${e instanceof Error ? e.message : String(e)}`);
-      }
-    }),
-  );
-
-  // let the clip.shape.load hotkey pop the file picker
-  useEffect(() => {
-    registerClipShapesLoad(picker.open);
-    return () => registerClipShapesLoad(null);
-  }, [picker.open]);
 
   return (
     <Collapsible
       title="Common"
-      info="Add sphere/cylinder/box clip volumes — a new shape fits the current selection, or the whole scene when nothing is selected. Save/Load stores the set as JSON. Delete all, Hide all, Hide main box and Helpers are global toggles; the Gizmo row arms move/rotate/scale on whichever shape you've armed below."
+      info="Add sphere/cylinder/box clip volumes — a new shape fits the current selection, or the whole scene when nothing is selected. Hide all, Hide main box and Helpers are global toggles; Save, Load and Delete all sit in the footer; the Gizmo row arms move/rotate/scale on whichever shape you've armed below."
     >
       <div className="grid grid-cols-3 gap-1.5">
         <Button
@@ -69,31 +50,6 @@ export function ClipShapesCommonSection() {
         </Button>
         <Button
           className="w-full"
-          onClick={() => act.downloadJson()}
-          tooltip="Save all shapes to a JSON file"
-          shortcut="clip.shape.save"
-        >
-          Save…
-        </Button>
-        <Button
-          className="w-full"
-          onClick={picker.open}
-          tooltip="Load shapes from a JSON file"
-          shortcut="clip.shape.load"
-        >
-          Load…
-        </Button>
-        <Button
-          className="w-full"
-          disabled={shapes.length === 0}
-          onClick={() => act.clear()}
-          tooltip="Delete every shape"
-          shortcut="clip.shape.clear"
-        >
-          Delete all
-        </Button>
-        <Button
-          className="w-full"
           active={muted}
           onClick={() => act.toggleMuted()}
           tooltip="Hide all shapes (keeps the list)"
@@ -119,7 +75,6 @@ export function ClipShapesCommonSection() {
         >
           Helpers
         </Button>
-        {picker.element}
       </div>
 
       <div className="grid grid-cols-5 items-center gap-1.5">

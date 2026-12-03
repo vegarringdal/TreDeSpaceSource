@@ -1,26 +1,25 @@
 {
   "shots": {
     "labels-open": {
-      "w": 783,
+      "w": 792,
       "h": 111,
       "gpu": false,
       "marks": [
         {
           "n": 1,
-          "x": 678.671875,
+          "x": 687.203125,
           "y": 7,
           "w": 96,
           "h": 22
         },
         {
           "n": 2,
-          "x": 488.0625,
-          "y": 57.328125,
-          "w": 132.5625,
+          "x": 534.90625,
+          "y": 80.65625,
+          "w": 104.921875,
           "h": 21.328125
         }
-      ],
-      "fromGpu": true
+      ]
     },
     "labels-new": {
       "w": 414,
@@ -31,15 +30,14 @@
           "n": 1,
           "x": 15,
           "y": 39,
-          "w": 94.71875,
+          "w": 97.015625,
           "h": 24
         }
-      ],
-      "fromGpu": true
+      ]
     },
     "labels-list": {
       "w": 414,
-      "h": 116,
+      "h": 336,
       "gpu": false,
       "marks": [
         {
@@ -81,12 +79,11 @@
           "h": 24,
           "at": "bl"
         }
-      ],
-      "fromGpu": true
+      ]
     },
     "labels-import": {
       "w": 414,
-      "h": 333,
+      "h": 381,
       "gpu": false,
       "marks": [
         {
@@ -100,14 +97,14 @@
           "n": 2,
           "x": 15,
           "y": 174,
-          "w": 180.609375,
+          "w": 192.40625,
           "h": 16
         },
         {
           "n": 3,
           "x": 15,
           "y": 198,
-          "w": 174.890625,
+          "w": 185.71875,
           "h": 16
         },
         {
@@ -121,71 +118,69 @@
           "n": 5,
           "x": 15,
           "y": 254,
-          "w": 62.421875,
+          "w": 64.0625,
           "h": 24
         },
         {
           "n": 6,
-          "x": 83.421875,
+          "x": 85.0625,
           "y": 254,
-          "w": 63.796875,
+          "w": 65.46875,
           "h": 24
         }
-      ],
-      "fromGpu": true
+      ]
     },
     "labels-import-notfound": {
-      "w": 388,
+      "w": 400,
       "h": 143,
       "gpu": false,
-      "marks": [],
-      "fromGpu": true
+      "marks": []
     },
     "labels-overview": {
       "w": 420,
-      "h": 738,
+      "h": 758,
       "gpu": false,
       "marks": [
         {
           "n": 1,
           "x": 18,
           "y": 65,
-          "w": 94.71875,
+          "w": 97.015625,
           "h": 24
         },
         {
           "n": 2,
-          "x": 118.71875,
+          "x": 121.015625,
           "y": 65,
-          "w": 83.46875,
+          "w": 85.890625,
           "h": 24
         },
         {
           "n": 3,
           "x": 18,
           "y": 97,
-          "w": 112.515625,
+          "w": 116.78125,
           "h": 24
         },
         {
           "n": 4,
           "x": 18,
           "y": 159,
-          "w": 90.328125,
+          "w": 92.859375,
           "h": 24
         },
         {
           "n": 5,
           "x": 18,
           "y": 221,
-          "w": 83.78125,
+          "w": 85.984375,
           "h": 24
         },
         {
           "n": 6,
           "x": 18,
           "y": 253,
-          "w": 76.140625,
+          "w": 69.359375,
           "h": 24
         },
         {
@@ -205,58 +200,63 @@
         {
           "n": 9,
           "x": 18,
-          "y": 459,
+          "y": 479,
           "w": 384,
-          "h": 62
+          "h": 82
+        },
+        {
+          "n": 10,
+          "x": 9,
+          "y": 686,
+          "w": 402,
+          "h": 63
         }
-      ],
-      "fromGpu": true
+      ]
     },
     "labels-style": {
-      "w": 402,
-      "h": 366,
+      "w": 414,
+      "h": 398,
       "gpu": false,
       "marks": [
         {
           "n": 1,
           "x": 15,
           "y": 39,
-          "w": 372,
+          "w": 384,
           "h": 16
         },
         {
           "n": 2,
           "x": 15,
           "y": 63,
-          "w": 372,
+          "w": 384,
           "h": 24
         },
         {
           "n": 3,
           "x": 15,
           "y": 95,
-          "w": 372,
+          "w": 384,
           "h": 24
         },
         {
           "n": 4,
           "x": 15,
-          "y": 191,
-          "w": 157.84375,
+          "y": 223,
+          "w": 167.234375,
           "h": 16
         },
         {
           "n": 5,
           "x": 15,
-          "y": 335,
-          "w": 234.875,
+          "y": 367,
+          "w": 248.203125,
           "h": 16
         }
-      ],
-      "fromGpu": true
+      ]
     },
     "labels-explode": {
-      "w": 285,
+      "w": 292,
       "h": 40,
       "gpu": false,
       "marks": [
@@ -264,25 +264,24 @@
           "n": 1,
           "x": 8,
           "y": 8,
-          "w": 83.78125,
+          "w": 85.984375,
           "h": 24
         },
         {
           "n": 2,
-          "x": 97.78125,
+          "x": 99.984375,
           "y": 8,
-          "w": 83.75,
+          "w": 86.53125,
           "h": 24
         },
         {
           "n": 3,
-          "x": 187.53125,
+          "x": 192.515625,
           "y": 8,
-          "w": 50.984375,
+          "w": 51.703125,
           "h": 24
         }
-      ],
-      "fromGpu": true
+      ]
     },
     "labels-viewpoints-button": {
       "w": 414,
@@ -293,25 +292,23 @@
           "n": 1,
           "x": 15,
           "y": 133,
-          "w": 90.328125,
+          "w": 92.859375,
           "h": 24
         },
         {
           "n": 2,
           "x": 15,
           "y": 101,
-          "w": 166.515625,
+          "w": 174.1875,
           "h": 24
         }
-      ],
-      "fromGpu": true
+      ]
     },
     "labels-viewpoints-viewer": {
       "w": 284,
-      "h": 278,
+      "h": 758,
       "gpu": false,
-      "marks": [],
-      "fromGpu": true
+      "marks": []
     },
     "labels-new-viewport": {
       "w": 713,
@@ -348,7 +345,7 @@
         "section": "Common",
         "label": "New label",
         "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-map-pin-plus \"><path d=\"M9 11a3 3 0 1 0 6 0a3 3 0 0 0 -6 0\"></path><path d=\"M12.794 21.322a2 2 0 0 1 -2.207 -.422l-4.244 -4.243a8 8 0 1 1 13.59 -4.616\"></path><path d=\"M16 19h6\"></path><path d=\"M19 16v6\"></path></svg>",
-        "tooltip": "Arm placement \u2014 the next click in the viewport creates a label there",
+        "tooltip": "Arm placement — the next click in the viewport creates a label there",
         "keys": "ALT 1032"
       },
       {
@@ -364,13 +361,6 @@
         "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-eye-off \"><path d=\"M10.585 10.587a2 2 0 0 0 2.829 2.828\"></path><path d=\"M16.681 16.673a8.717 8.717 0 0 1 -4.681 1.327c-3.6 0 -6.6 -2 -9 -6c1.272 -2.12 2.712 -3.678 4.32 -4.674m2.86 -1.146a9.055 9.055 0 0 1 1.82 -.18c3.6 0 6.6 2 9 6c-.666 1.11 -1.379 2.067 -2.138 2.87\"></path><path d=\"M3 3l18 18\"></path></svg>",
         "tooltip": "Hide the selected labels in the viewport (items are kept). Press again on an all-muted selection to show them",
         "keys": "ALT 1202"
-      },
-      {
-        "section": "Common",
-        "label": "Delete all",
-        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-trash \"><path d=\"M4 7l16 0\"></path><path d=\"M10 11l0 6\"></path><path d=\"M14 11l0 6\"></path><path d=\"M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12\"></path><path d=\"M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3\"></path></svg>",
-        "tooltip": "Delete every label",
-        "keys": "ALT 1037"
       },
       {
         "section": "Common",
@@ -411,7 +401,7 @@
         "section": "Common",
         "label": "Select bbox",
         "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-box \"><path d=\"M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5\"></path><path d=\"M12 12l8 -4.5\"></path><path d=\"M12 12l0 9\"></path><path d=\"M12 12l-8 -4.5\"></path></svg>",
-        "tooltip": "Select every label inside the clipping box or an enabled clip shape (geometric inside \u2014 invert is ignored)",
+        "tooltip": "Select every label inside the clipping box or an enabled clip shape (geometric inside — invert is ignored)",
         "keys": "ALT 1205"
       },
       {
@@ -465,17 +455,10 @@
       },
       {
         "section": "Common",
-        "label": "Save\u2026",
-        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-download \"><path d=\"M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2\"></path><path d=\"M7 11l5 5l5 -5\"></path><path d=\"M12 4l0 12\"></path></svg>",
-        "tooltip": "Save all labels to a JSON file",
-        "keys": "ALT 1045"
-      },
-      {
-        "section": "Common",
-        "label": "Load\u2026",
-        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-upload \"><path d=\"M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2\"></path><path d=\"M7 9l5 -5l5 5\"></path><path d=\"M12 4l0 12\"></path></svg>",
-        "tooltip": "Load labels from a JSON file (replaces the current labels)",
-        "keys": "ALT 1046"
+        "label": "Lock drag",
+        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-lock-open \"><path d=\"M5 13a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v6a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -6\"></path><path d=\"M11 16a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"></path><path d=\"M8 11v-5a4 4 0 0 1 8 0\"></path></svg>",
+        "tooltip": "Lock the labels in place: dragging them in the viewport does nothing while on. Ctrl+click still selects and Alt+click still moves the anchor",
+        "keys": "ALT 1066"
       },
       {
         "section": "Common",
@@ -493,14 +476,35 @@
       },
       {
         "section": "Style",
+        "label": "−+",
+        "icon": "",
+        "tooltip": "Size of the label text — the box grows to fit it",
+        "keys": ""
+      },
+      {
+        "section": "Style",
+        "label": "−",
+        "icon": "",
+        "tooltip": "Smaller text on the selected / next labels",
+        "keys": "ALT 1065"
+      },
+      {
+        "section": "Style",
+        "label": "+",
+        "icon": "",
+        "tooltip": "Bigger text on the selected / next labels",
+        "keys": "ALT 1064"
+      },
+      {
+        "section": "Style",
         "label": "3D sphere at the anchor",
         "icon": "",
-        "tooltip": "Draw a wireframe sphere IN the scene at the anchor \u2014 depth tested, so the point reads at its true depth",
+        "tooltip": "Draw a wireframe sphere IN the scene at the anchor — depth tested, so the point reads at its true depth",
         "keys": "ALT 1055"
       },
       {
         "section": "Style",
-        "label": "Sphere size \u2212",
+        "label": "Sphere size −",
         "icon": "",
         "tooltip": "Smaller label sphere markers",
         "keys": "ALT 1057"
@@ -521,7 +525,7 @@
       },
       {
         "section": "Style",
-        "label": "Sphere opacity \u2212",
+        "label": "Sphere opacity −",
         "icon": "",
         "tooltip": "More translucent label spheres",
         "keys": "ALT 1060"
@@ -538,34 +542,34 @@
         "keys": "",
         "section": "Style",
         "label": "Label color / Text color / Leader line",
-        "tooltip": "Colours for the selected labels \u2014 or, with nothing selected, for the next labels you create."
+        "tooltip": "Colours for the selected labels — or, with nothing selected, for the next labels you create."
       },
       {
         "icon": "",
         "keys": "",
         "section": "Style",
         "label": "Opacity",
-        "tooltip": "Label background opacity, 0.1\u20131."
+        "tooltip": "Label background opacity, 0.1–1."
       },
       {
         "section": "Import tags",
         "label": "Snap anchor to nearest item",
         "icon": "",
-        "tooltip": "A tag with children anchors at its bounding-box center \u2014 on a bent pipe run that point hangs in empty air. This snaps the anchor to the nearest child item instead.",
+        "tooltip": "A tag with children anchors at its bounding-box center — on a bent pipe run that point hangs in empty air. This snaps the anchor to the nearest child item instead.",
         "keys": "ALT 1197"
       },
       {
         "section": "Import tags",
         "label": "Label text without leading /",
         "icon": "",
-        "tooltip": "Show the tag without the model's leading \u201c/\u201d in the label itself. The label stays linked to the full name, so selection, colouring and viewpoints still match.",
+        "tooltip": "Show the tag without the model's leading “/” in the label itself. The label stays linked to the full name, so selection, colouring and viewpoints still match.",
         "keys": "ALT 1290"
       },
       {
         "section": "Import tags",
         "label": "Store",
         "icon": "",
-        "tooltip": "Resolve tags only among models loaded from one store \u2014 All stores searches every loaded model",
+        "tooltip": "Resolve tags only among models loaded from one store — All stores searches every loaded model",
         "keys": ""
       },
       {
@@ -611,6 +615,41 @@
         "keys": ""
       },
       {
+        "section": "Label list",
+        "label": "X 78.373 mY 292.538 mZ 27.175 m",
+        "icon": "",
+        "tooltip": "Anchor point — where the leader line ends — in world coordinates",
+        "keys": ""
+      },
+      {
+        "section": "Label list",
+        "label": "X 87.909 mY 291.312 mZ 27.335 m",
+        "icon": "",
+        "tooltip": "Anchor point — where the leader line ends — in world coordinates",
+        "keys": ""
+      },
+      {
+        "section": "Label list",
+        "label": "X 76.889 mY 311.306 mZ 27.342 m",
+        "icon": "",
+        "tooltip": "Anchor point — where the leader line ends — in world coordinates",
+        "keys": ""
+      },
+      {
+        "section": "Label list",
+        "label": "X 75.430 mY 303.375 mZ 27.099 m",
+        "icon": "",
+        "tooltip": "Anchor point — where the leader line ends — in world coordinates",
+        "keys": ""
+      },
+      {
+        "section": "Label list",
+        "label": "X 74.808 mY 302.788 mZ 27.301 m",
+        "icon": "",
+        "tooltip": "Anchor point — where the leader line ends — in world coordinates",
+        "keys": ""
+      },
+      {
         "icon": "",
         "keys": "",
         "section": "Label list",
@@ -623,8 +662,43 @@
         "section": "Label list",
         "label": "Linked fullname",
         "tooltip": "The model item the label belongs to. Highlight, viewpoints and duplicate checks use it."
+      },
+      {
+        "section": "",
+        "label": "",
+        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-x \"><path d=\"M18 6l-12 12\"></path><path d=\"M6 6l12 12\"></path></svg>",
+        "tooltip": "The name of the saved file. The date and time are added: {FILENAME}_YYYY_MM_DD_HHMM",
+        "keys": ""
+      },
+      {
+        "section": "",
+        "label": "",
+        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-folder-down \"><path d=\"M12 19h-7a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2h4l3 3h7a2 2 0 0 1 2 2v3.5\"></path><path d=\"M19 16v6\"></path><path d=\"M22 19l-3 3l-3 -3\"></path></svg>",
+        "tooltip": "Save as is off: Save downloads to the browser's download folder. Turn it on to choose the folder in a save dialog",
+        "keys": ""
+      },
+      {
+        "section": "",
+        "label": "Save…",
+        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-download \"><path d=\"M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2\"></path><path d=\"M7 11l5 5l5 -5\"></path><path d=\"M12 4l0 12\"></path></svg>",
+        "tooltip": "Save all labels to a JSON file named as in Filename, with the date and time added",
+        "keys": "ALT 1045"
+      },
+      {
+        "section": "",
+        "label": "Load…",
+        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-upload \"><path d=\"M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2 -2v-2\"></path><path d=\"M7 9l5 -5l5 5\"></path><path d=\"M12 4l0 12\"></path></svg>",
+        "tooltip": "Load labels from a JSON file (replaces the current labels)",
+        "keys": "ALT 1046"
+      },
+      {
+        "section": "",
+        "label": "Delete all",
+        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-trash \"><path d=\"M4 7l16 0\"></path><path d=\"M10 11l0 6\"></path><path d=\"M14 11l0 6\"></path><path d=\"M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2 -2l1 -12\"></path><path d=\"M9 7v-3a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v3\"></path></svg>",
+        "tooltip": "Delete every label",
+        "keys": "ALT 1037"
       }
     ]
   },
-  "appVersion": "0.0.140"
+  "appVersion": "0.26.12"
 }
