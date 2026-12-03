@@ -1,17 +1,17 @@
 import { IconMapPinOff, IconRulerOff, IconUpload } from '@tabler/icons-react';
-import { Button, readFileText, useFilePicker } from '@treDeSpaceUI/widgets';
+import { Button } from '@treDeSpaceUI/widgets';
 import { labelsActions } from '../../../state/viewer/labels.actions';
 import { labelsState } from '../../../state/viewer/labels.state';
 import { measurementsActions } from '../../../state/viewer/measurements.actions';
 import { measurementsState } from '../../../state/viewer/measurements.state';
-import { viewpointsActions as act } from '../../../state/viewer/viewpoints.actions';
+import { useViewpointsFilePicker } from './useViewpointsFilePicker';
 
 /** The Viewpoint Viewer's bottom row, fixed under the list: load a viewpoint
  *  file, and the quick mute toggles for labels / measurements. */
 export function ViewpointViewerFooter() {
   const labelsMuted = labelsState.use().muted;
   const measureMuted = measurementsState.use().muted;
-  const picker = useFilePicker('.json', (f) => readFileText(f, act.loadFromText));
+  const picker = useViewpointsFilePicker();
 
   return (
     <div className="flex shrink-0 flex-wrap justify-center gap-1.5 border-slate-800 border-t pt-1.5">

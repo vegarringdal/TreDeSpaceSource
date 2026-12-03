@@ -249,65 +249,72 @@
     },
     "f05-panel": {
       "w": 340,
-      "h": 614,
+      "h": 758,
       "gpu": false,
       "marks": [
         {
           "n": 1,
           "x": 9,
           "y": 32,
-          "w": 322,
-          "h": 98
+          "w": 107.078125,
+          "h": 24
         },
         {
           "n": 2,
           "x": 19,
-          "y": 172,
+          "y": 98,
           "w": 302,
           "h": 32
         },
         {
           "n": 3,
           "x": 33,
-          "y": 212,
+          "y": 138,
           "w": 288,
           "h": 32
         },
         {
           "n": 4,
           "x": 211,
-          "y": 216,
+          "y": 142,
           "w": 24,
           "h": 24
         },
         {
           "n": 5,
           "x": 41,
-          "y": 303.390625,
+          "y": 229.390625,
           "w": 88,
           "h": 24
         },
         {
           "n": 6,
           "x": 103,
-          "y": 434.171875,
+          "y": 360.171875,
           "w": 210,
           "h": 24
         },
         {
           "n": 7,
           "x": 103,
-          "y": 513.5625,
+          "y": 439.5625,
           "w": 210,
           "h": 24
         },
         {
           "n": 8,
           "x": 41,
-          "y": 545.5625,
+          "y": 471.5625,
           "w": 118.984375,
           "h": 24,
           "at": "bl"
+        },
+        {
+          "n": 9,
+          "x": 9,
+          "y": 686,
+          "w": 322,
+          "h": 63
         }
       ]
     }
@@ -358,14 +365,14 @@
       },
       {
         "icon": "",
-        "keys": "",
+        "keys": "ALT 127",
         "section": "Pivot",
         "label": "Lock",
         "tooltip": "Shown while placing the pivot: keep this position — it becomes the object's pivot."
       },
       {
         "icon": "",
-        "keys": "",
+        "keys": "ALT 128",
         "section": "Pivot",
         "label": "Cancel",
         "tooltip": "Shown while placing the pivot: discard this placement — the pivot stays where it was."
@@ -561,5 +568,5 @@
       }
     ]
   },
-  "appVersion": "0.0.155"
+  "appVersion": "0.26.12"
 }

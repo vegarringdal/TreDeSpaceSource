@@ -967,7 +967,8 @@ response: { removed: 1 }
 
 ### viewpoints.get
 The whole viewpoint set as ONE opaque JSON blob — the exact shape the panel's
-Save button writes to `viewpoints.json` ({ version, viewpoints }). Persist it
+Save button writes to its file (`Viewpoints_YYYY_MM_DD_HHMM.json` by default:
+{ version, viewpoints }). Persist it
 host-side (per user, per project…) and restore it later with `viewpoints.set`.
 Viewpoints carry model-relative content (fullnames, positions, color rules),
 so a blob belongs with the models it was made against.

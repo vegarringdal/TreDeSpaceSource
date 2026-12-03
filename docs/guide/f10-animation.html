@@ -83,7 +83,7 @@
           <figure class="shot" data-shot="f10-ribbon"></figure>
           <ol class="legend-list">
             <li><b>Animate</b> (<kbd>ALT 901</kbd>) — starts animating. Press it again to stop (<kbd>ALT 903</kbd> also leaves playback); every animated item goes back to where it was. <b>Present</b> next to it (<kbd>ALT 1573</kbd>) shows the 3D view alone with the play bar; its <b>Close</b> brings back the panels, ribbon and mode you had.</li>
-            <li><b>New</b> (<kbd>ALT 960</kbd>), <b>Open</b> (<kbd>ALT 925</kbd>) an animation file (<code class="inline">*.tdanim.json</code>) and <b>Save</b> (<kbd>ALT 926</kbd>) — downloads the animation as a file, including the look of its cards and callouts. It reads <b>Save*</b> when there are unsaved changes.</li>
+            <li><b>Load/Save</b> — <b>Filename</b> is the name the next save uses, <code class="inline">Animations</code> by default; the date and time are added, so it saves as <code class="inline">Animations_2026_12_03_1412.tdanim.json</code>. The name is remembered; ✕ puts the default back. The folder button next to it, <b>Save as</b>, is off at first, and Save downloads to your download folder. Switch it on and Save opens a save dialog instead, so you choose the folder. It is greyed out in browsers without that dialog. Under it: <b>New</b> (<kbd>ALT 960</kbd>), <b>Open</b> (<kbd>ALT 925</kbd>) an animation file (<code class="inline">*.tdanim.json</code>) and <b>Save</b> (<kbd>ALT 926</kbd>) — downloads the animation under that name, including the look of its cards and callouts. It reads <b>Save*</b> when there are unsaved changes. After Open, a <b>Loaded:</b> line above Filename shows the name of the file (without the extension).</li>
             <li><b>Export</b> — <b>Video</b> (<kbd>ALT 1410</kbd>), <b>Step stills</b> as a PDF (<kbd>ALT 1494</kbd>), and <b>Brief for AI</b> (<kbd>ALT 1549</kbd>): the brief Claude Code writes an animation from (see <a href="#task-claude">Build an animation with Claude Code</a>, which also shows the shortcuts that make the item lists it needs).</li>
             <li><b>Panels</b> — shows or hides the Timeline (<kbd>ALT 692</kbd>), Key (<kbd>ALT 691</kbd>), Set Color (<kbd>CTRL+C</kbd>), Overlay Editor (<kbd>ALT 695</kbd>) and Overlay Preview (<kbd>ALT 696</kbd>); a highlighted one is open. Drag one to place it where you want it.</li>
             <li><b>Motion paths</b> (<kbd>ALT 956</kbd>) — draws the path each moving object takes in the 3D view, with a tick at each key. The picked key is a big yellow cross.</li>
@@ -518,7 +518,7 @@
 
           <h3 id="task-save">Save and share an animation</h3>
           <ol class="steps">
-            <li>Press <b>Save</b> (<kbd>ALT 926</kbd>). The animation is downloaded as a <code class="inline">.tdanim.json</code> file.</li>
+            <li>Type a name in <b>Filename</b> in the ribbon's <b>Load/Save</b> section and press <b>Save</b> (<kbd>ALT 926</kbd>). The animation is downloaded as that name plus the date and time, <code class="inline">.tdanim.json</code>.</li>
             <li>Anyone with the same models loaded can open it with <b>Open…</b> (<kbd>ALT 925</kbd>) and play it.</li>
           </ol>
 

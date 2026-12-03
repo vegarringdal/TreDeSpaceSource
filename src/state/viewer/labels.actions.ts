@@ -1,9 +1,9 @@
 import { dialogs } from '../../components/dialogs/dialogs.actions';
 import { consoleActions } from '../../components/panels/console/console.actions';
 import { ribbonClippingBoxState } from '../../components/panels/ribbon-clipping-box/ribbonClippingBox.state';
-import { downloadText } from '../../lib/download';
 import { projectToScreen } from '../../lib/math/project';
 import { quatAxes } from '../../lib/math/quat';
+import { saveFilesActions } from '../saveFiles/saveFiles.actions';
 import { readLabelsFile } from './annotationInput';
 import { clipShapesState } from './clipShapes.state';
 import { db } from './db';
@@ -618,7 +618,7 @@ export const labelsActions = {
 
   /** Save all labels (+ the shared style) to a downloaded JSON file. */
   downloadJson() {
-    downloadText('labels.json', labelsActions.exportJson());
+    void saveFilesActions.saveText('labels', labelsActions.exportJson());
   },
 
   /** Serialize the label set for sharing/backup. */

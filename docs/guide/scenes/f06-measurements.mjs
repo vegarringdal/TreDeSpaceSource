@@ -176,7 +176,6 @@ async function f06Scene(ctx) {
   await ctx.widen('measurements', PANEL_W);
   await flyTo(ctx, '/HA-TELE-PA');
   await placeMeasurements(ctx);
-  await ctx.section('measurements', 'Load & save', false);
   await captureLayout(ctx);
   await captureGroups(ctx);
   await captureTasks(ctx);

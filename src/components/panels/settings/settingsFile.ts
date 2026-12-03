@@ -4,8 +4,8 @@
 // External apps are user content, not preferences — they stay out, exactly as
 // they do for Reset all.
 import { hotkeysActions, KEYMAP_VERSION } from '@treDeSpaceUI/hotkeys';
-import { downloadText } from '../../../lib/download';
 import { DEFAULT_PICKER_SWATCHES, pickerSwatchesState } from '../../../state/pickerSwatches.state';
+import { saveFilesActions } from '../../../state/saveFiles/saveFiles.actions';
 import { gizmoLabelsActions, gizmoLabelsState, mergeGizmoLabels } from '../../../state/viewer/gizmoLabels.state';
 import { NAV_DEFAULTS, type NavState, navState } from '../../../state/viewer/nav.state';
 import { initialViewerState, type ViewerState, viewerState } from '../../../state/viewer/viewer.state';
@@ -22,7 +22,6 @@ type ErrorResult = Readonly<{ err: unknown; msg: string }>;
 type Result<T> = Readonly<{ data?: T; error?: ErrorResult }>;
 
 const FILE_VERSION = 1;
-const FILE_NAME = 'tredespace-settings.json';
 /** Per-session view state and worker-reported flags — never part of a file. */
 const VIEWER_TRANSIENT: readonly (keyof ViewerState)[] = [
   'hasTransparency',
@@ -74,9 +73,11 @@ export function settingsToJson(): string {
   );
 }
 
-export function saveSettingsFile(): void {
-  downloadText(FILE_NAME, settingsToJson());
-  consoleActions.log('info', `Settings → saved ${FILE_NAME}`);
+export async function saveSettingsFile(): Promise<void> {
+  const r = await saveFilesActions.saveText('settings', settingsToJson());
+  if (r.data?.saved) {
+    consoleActions.log('info', `Settings → saved ${r.data.fileName}`);
+  }
 }
 
 // -----------------------------------------------------------------------------
@@ -177,6 +178,8 @@ export function loadSettingsFile(): void {
         dialogs.error(r.error.msg, 'Load settings');
         return;
       }
+
+      saveFilesActions.markLoaded('settings', file.name);
       consoleActions.log('info', `Settings → loaded ${file.name} (${r.data?.applied.join(', ') || 'nothing'})`);
     });
   };

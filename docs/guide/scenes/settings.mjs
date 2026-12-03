@@ -1,14 +1,21 @@
 // Guide scene: the Settings panel (panel-settings.html) — one picture per
 // vertical tab plus a reference table per tab (harvest `key`). Settings →
 // Layouts reuses the start page's layout-settings-tab picture.
-import { layout, PANEL_W, SAMPLES } from './_lib.mjs';
+import { layout, PANEL_W, SAMPLES, fileFooter } from './_lib.mjs';
 
 const ST = { panel: 'settings' };
 const SETTINGS_STATE = '/src/components/panels/settings/settings.state.ts';
 
-/** The panel's own Save… / Load… / Reset all buttons — on every tab, so they
- *  are left out of the per-tab tables (the page lists them once). */
-const PANEL_BUTTONS = ['Save every setting', 'Load a settings JSON', 'Reset Rendering, Lighting'];
+/** The panel's own Filename field, Save as toggle and Save… / Load… / Reset
+ *  all buttons — on every tab, so they are left out of the per-tab tables
+ *  (the page lists them once). */
+const PANEL_BUTTONS = [
+  'The name of the saved file',
+  'Save as is',
+  'Save every setting',
+  'Load a settings JSON',
+  'Reset Rendering, Lighting',
+];
 
 // -----------------------------------------------------------------------------
 // local helpers
@@ -116,9 +123,10 @@ async function captureOverview(ctx) {
       { n: 2, el: { ...ST, css: 'button[aria-expanded]', nth: 0 } },
       { n: 3, el: { ...ST, tooltip: 'More info', nth: 0 }, at: 'bl' },
       { n: 4, el: { ...ST, tooltip: 'Antialiasing is at its defaults' }, at: 'tr' },
-      { n: 5, el: { ...ST, text: 'Save…' } },
-      { n: 6, el: { ...ST, text: 'Load…' } },
-      { n: 7, el: { ...ST, text: 'Reset all settings' } },
+      { n: 5, el: { ...fileFooter('settings'), css: 'input' } },
+      { n: 6, el: { ...ST, text: 'Save…' } },
+      { n: 7, el: { ...ST, text: 'Load…' } },
+      { n: 8, el: { ...ST, text: 'Reset all settings' } },
     ],
   });
 }

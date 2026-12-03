@@ -70,8 +70,9 @@
             <li><b>Run mode</b> — what happens to the model before the rules run (see <a href="#set-color-modes">Run modes</a>).</li>
             <li><b>A rule, folded.</b> Click its title to open it. The header shows how many items the last run changed, and has buttons to insert a rule above, move it up or down, and switch it On / Off.</li>
             <li><b>A filter row</b> — decides which names the rule picks up. A rule can have several.</li>
-            <li><b>Save</b> — downloads the whole rule set (mode and rules) as a <code class="inline">.json</code> file.</li>
-            <li><b>Load</b> — replaces the rules with a saved file.</li>
+            <li><b>Filename</b> — the name the next save uses, <code class="inline">Set_Color</code> by default. The date and time are added, so it saves as <code class="inline">Set_Color_2026_12_03_1412.json</code>. The name is remembered; ✕ puts the default back. The folder button next to it, <b>Save as</b>, is off at first, and Save downloads to your download folder. Switch it on and Save opens a save dialog instead, so you choose the folder. It is greyed out in browsers without that dialog.</li>
+            <li><b>Save</b> — downloads the whole rule set (mode and rules) under that name.</li>
+            <li><b>Load</b> — replaces the rules with a saved file. A <b>Loaded:</b> line above Filename then shows the name of the file (without the extension).</li>
             <li><b>Delete all</b> — removes every rule. The run mode is kept.</li>
             <li><b>Reset all</b> — puts the model back to normal: every colour and opacity change is undone and hidden items come back. Your rules are kept.</li>
           </ol>
@@ -234,7 +235,7 @@
 
           <h3 id="set-color-save">Save and reuse a rule set</h3>
           <ol class="steps">
-            <li>Press <b>Save</b> at the bottom of the panel (<kbd>ALT 1024</kbd>). The browser downloads <code class="inline">set-color-rules.json</code>.</li>
+            <li>Type a name in <b>Filename</b> at the bottom of the panel, for example <code class="inline">Safety_check</code>, and press <b>Save</b> (<kbd>ALT 1024</kbd>). The browser downloads <code class="inline">Safety_check_</code> plus the date and time, <code class="inline">.json</code>.</li>
             <li>Later, or on another computer, open Set Color and press <b>Load</b> (<kbd>ALT 1025</kbd>) to pick the file. It replaces the current rules.</li>
             <li>Press <b>Run</b>.</li>
           </ol>

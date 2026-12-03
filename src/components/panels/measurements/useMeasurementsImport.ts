@@ -1,5 +1,6 @@
 import { readFileText, useFilePicker } from '@treDeSpaceUI/widgets';
 import { type ReactNode, useEffect } from 'react';
+import { saveFilesActions } from '../../../state/saveFiles/saveFiles.actions';
 import { measurementsActions as act } from '../../../state/viewer/measurements.actions';
 import { dialogs } from '../../dialogs/dialogs.actions';
 import { registerMeasurementsLoad } from './measurementsPanel';
@@ -12,6 +13,7 @@ export function useMeasurementsImport(): { openPicker: () => void; pickerElement
     readFileText(f, (text) => {
       try {
         const n = act.importJson(text);
+        saveFilesActions.markLoaded('measurements', f.name);
         dialogs.success(`Loaded ${n} measurement(s).`);
       } catch (e) {
         dialogs.warn(`Import failed: ${e instanceof Error ? e.message : String(e)}`);

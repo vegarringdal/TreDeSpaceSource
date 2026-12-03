@@ -2,6 +2,7 @@ import type { Store } from '@treDeSpaceUI/lib/createStore';
 import { parseColor } from '../../../lib/color/hexColor';
 import { parseMultiColumn } from '../../../lib/color/multiColorParse';
 import type { ColorRuleSpec } from '../../../lib/modeldb/modeldbWorker';
+import { saveFilesActions } from '../../../state/saveFiles/saveFiles.actions';
 import {
   insertFilterCollapsed,
   moveFilterCollapsed,
@@ -302,17 +303,11 @@ export function makeMultiColorActions(store: Store<MultiColorState>) {
     /** Download the whole rule set (mode + rules) as a JSON file. */
     saveToFile() {
       const { mode, rules } = store.get();
-      const blob = new Blob([JSON.stringify({ version: 1, mode, rules }, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'set-color-rules.json';
-      a.click();
-      URL.revokeObjectURL(url);
+      void saveFilesActions.saveText('setColor', JSON.stringify({ version: 1, mode, rules }, null, 2));
     },
 
-    /** Replace the current rule set from a saved JSON file. */
-    loadFromText(text: string) {
+    /** Replace the current rule set from a saved JSON file; true when it loaded. */
+    loadFromText(text: string): boolean {
       try {
         const data = JSON.parse(text) as { mode?: ColorRulesMode; rules?: unknown };
         const rules = normalizeRules(data.rules);
@@ -326,8 +321,10 @@ export function makeMultiColorActions(store: Store<MultiColorState>) {
           collapsed: [],
         });
         consoleActions.log('info', `Set Color → loaded ${rules.length} rule${rules.length === 1 ? '' : 's'} from file`);
+        return true;
       } catch (e) {
         dialogs.error(`Could not load the rules file: ${e}`, 'Set Color');
+        return false;
       }
     },
   };

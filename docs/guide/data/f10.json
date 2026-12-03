@@ -52,53 +52,52 @@
           "n": 1,
           "x": 28.5625,
           "y": 135.296875,
-          "w": 29.515625,
+          "w": 30.78125,
           "h": 15.390625
         },
         {
           "n": 2,
           "x": 28.5625,
           "y": 158.296875,
-          "w": 40.59375,
+          "w": 43.171875,
           "h": 15.390625
         },
         {
           "n": 3,
           "x": 28.5625,
           "y": 204.296875,
-          "w": 63.578125,
+          "w": 66.25,
           "h": 15.390625
         },
         {
           "n": 4,
           "x": 28.5625,
           "y": 273.296875,
-          "w": 46.140625,
+          "w": 48.5,
           "h": 15.390625
         },
         {
           "n": 5,
           "x": 28.5625,
           "y": 319.296875,
-          "w": 57.71875,
+          "w": 60.640625,
           "h": 15.390625
         },
         {
           "n": 6,
           "x": 40.5625,
           "y": 342.296875,
-          "w": 77.078125,
+          "w": 80.234375,
           "h": 15.390625
         },
         {
           "n": 7,
           "x": 155.5625,
           "y": 366,
-          "w": 33.84375,
+          "w": 35.484375,
           "h": 14
         }
-      ],
-      "fromGpu": true
+      ]
     },
     "f10-overlay-editor": {
       "w": 1208,
@@ -116,14 +115,14 @@
           "n": 2,
           "x": 879,
           "y": 223,
-          "w": 300,
+          "w": 312,
           "h": 226
         },
         {
           "n": 3,
           "x": 837,
           "y": 36,
-          "w": 79.25,
+          "w": 80.828125,
           "h": 20
         },
         {
@@ -133,8 +132,7 @@
           "w": 769.4375,
           "h": 455
         }
-      ],
-      "fromGpu": true
+      ]
     },
     "f10-ribbon": {
       "w": 1428,
@@ -145,60 +143,59 @@
           "n": 1,
           "x": 11,
           "y": 28,
-          "w": 64,
+          "w": 64.28125,
           "h": 68
         },
         {
           "n": 2,
-          "x": 143,
+          "x": 148.28125,
           "y": 28,
-          "w": 72.609375,
-          "h": 21.328125
+          "w": 269,
+          "h": 91
         },
         {
           "n": 3,
-          "x": 228.609375,
+          "x": 423.28125,
           "y": 28,
-          "w": 102.890625,
+          "w": 105.984375,
           "h": 21.328125
         },
         {
           "n": 4,
-          "x": 344.5,
+          "x": 542.265625,
           "y": 28,
-          "w": 94.8125,
+          "w": 96.859375,
           "h": 21.328125
         },
         {
           "n": 5,
-          "x": 588.6875,
+          "x": 793.3125,
           "y": 28,
-          "w": 116.09375,
+          "w": 120.171875,
           "h": 21.328125
         },
         {
           "n": 6,
-          "x": 588.6875,
+          "x": 793.3125,
           "y": 51.328125,
-          "w": 116.09375,
+          "w": 120.171875,
           "h": 21.328125
         },
         {
           "n": 7,
-          "x": 588.6875,
+          "x": 793.3125,
           "y": 74.65625,
-          "w": 116.09375,
+          "w": 120.171875,
           "h": 21.328125
         },
         {
           "n": 8,
-          "x": 717.78125,
+          "x": 926.484375,
           "y": 39.671875,
-          "w": 72.5625,
+          "w": 73.359375,
           "h": 21.328125
         }
-      ],
-      "fromGpu": true
+      ]
     },
     "f10-toolbar": {
       "w": 832,
@@ -209,96 +206,96 @@
           "n": 1,
           "x": 10.5625,
           "y": 12,
-          "w": 89.78125,
+          "w": 93.578125,
           "h": 20
         },
         {
           "n": 2,
-          "x": 113.34375,
+          "x": 117.140625,
           "y": 12,
-          "w": 72.109375,
+          "w": 73.828125,
           "h": 20
         },
         {
           "n": 3,
-          "x": 208.453125,
+          "x": 213.96875,
           "y": 12,
           "w": 20,
           "h": 20
         },
         {
           "n": 4,
-          "x": 280.453125,
+          "x": 285.96875,
           "y": 12,
-          "w": 57.34375,
+          "w": 57.953125,
           "h": 20
         },
         {
           "n": 5,
-          "x": 341.796875,
+          "x": 347.921875,
           "y": 12,
           "w": 20,
           "h": 20
         },
         {
           "n": 6,
-          "x": 365.796875,
+          "x": 371.921875,
           "y": 12,
           "w": 20,
           "h": 20
         },
         {
           "n": 7,
-          "x": 413.796875,
+          "x": 419.921875,
           "y": 12,
           "w": 20,
           "h": 20
         },
         {
           "n": 8,
-          "x": 532.796875,
+          "x": 538.921875,
           "y": 12,
-          "w": 72.75,
+          "w": 73.703125,
           "h": 20
         },
         {
           "n": 9,
-          "x": 628.546875,
+          "x": 635.625,
           "y": 12,
-          "w": 66.671875,
+          "w": 67.6875,
           "h": 20
         },
         {
           "n": 10,
-          "x": 718.21875,
+          "x": 726.3125,
           "y": 12,
-          "w": 86.953125,
+          "w": 89.796875,
           "h": 20
         },
         {
           "n": 11,
           "x": 10.5625,
           "y": 40,
-          "w": 78.59375,
+          "w": 81.171875,
           "h": 20
         },
         {
           "n": 12,
-          "x": 358.765625,
+          "x": 363.921875,
           "y": 40,
           "w": 20,
           "h": 20
         },
         {
           "n": 13,
-          "x": 574.765625,
+          "x": 579.921875,
           "y": 40,
           "w": 20,
           "h": 20
         },
         {
           "n": 14,
-          "x": 631.765625,
+          "x": 636.921875,
           "y": 40,
           "w": 20,
           "h": 20
@@ -310,8 +307,7 @@
           "w": 43.53125,
           "h": 20
         }
-      ],
-      "fromGpu": true
+      ]
     },
     "f10-next-key": {
       "w": 420,
@@ -320,62 +316,61 @@
       "marks": [
         {
           "n": 1,
-          "x": 313.65625,
+          "x": 325.046875,
           "y": 30,
-          "w": 57.34375,
+          "w": 57.953125,
           "h": 20
         },
         {
           "n": 2,
           "x": 9,
           "y": 65,
-          "w": 390,
+          "w": 402,
           "h": 24
         },
         {
           "n": 3,
           "x": 9,
           "y": 217.296875,
-          "w": 37.015625,
+          "w": 38.453125,
           "h": 15.390625
         },
         {
           "n": 4,
-          "x": 332.921875,
+          "x": 343.390625,
           "y": 243,
-          "w": 66.078125,
+          "w": 67.609375,
           "h": 16
         },
         {
           "n": 5,
           "x": 9,
           "y": 265,
-          "w": 390,
+          "w": 402,
           "h": 15.390625
         },
         {
           "n": 6,
           "x": 2,
           "y": 341.390625,
-          "w": 404,
+          "w": 416,
           "h": 24
         },
         {
           "n": 7,
           "x": 10,
           "y": 403.390625,
-          "w": 388,
+          "w": 400,
           "h": 98
         },
         {
           "n": 8,
           "x": 10,
           "y": 593.390625,
-          "w": 388,
+          "w": 400,
           "h": 146
         }
-      ],
-      "fromGpu": true
+      ]
     },
     "f10-key": {
       "w": 420,
@@ -386,7 +381,7 @@
           "n": 1,
           "x": 9,
           "y": 65,
-          "w": 390,
+          "w": 402,
           "h": 24
         },
         {
@@ -400,14 +395,14 @@
           "n": 3,
           "x": 9,
           "y": 217.296875,
-          "w": 37.015625,
+          "w": 38.453125,
           "h": 15.390625
         },
         {
           "n": 4,
           "x": 9,
           "y": 243,
-          "w": 117.265625,
+          "w": 124.515625,
           "h": 16
         },
         {
@@ -419,7 +414,7 @@
         },
         {
           "n": 6,
-          "x": 351,
+          "x": 363,
           "y": 30,
           "w": 20,
           "h": 20,
@@ -432,8 +427,7 @@
           "w": 56,
           "h": 15.390625
         }
-      ],
-      "fromGpu": true
+      ]
     },
     "f10-step": {
       "w": 420,
@@ -458,7 +452,7 @@
           "n": 3,
           "x": 9,
           "y": 219.5,
-          "w": 116.078125,
+          "w": 122.09375,
           "h": 16
         },
         {
@@ -468,65 +462,61 @@
           "w": 56,
           "h": 16
         }
-      ],
-      "fromGpu": true
+      ]
     },
     "f10-rules": {
       "w": 420,
       "h": 758,
       "gpu": false,
-      "marks": [],
-      "fromGpu": true
+      "marks": []
     },
     "f10-scene": {
       "w": 420,
       "h": 758,
       "gpu": false,
-      "marks": [],
-      "fromGpu": true
+      "marks": []
     },
     "f10-playbar": {
-      "w": 578,
+      "w": 589,
       "h": 50,
       "gpu": false,
       "marks": [
         {
           "n": 1,
-          "x": 15.40625,
+          "x": 15.859375,
           "y": 17,
-          "w": 79.875,
+          "w": 83.421875,
           "h": 16
         },
         {
           "n": 2,
-          "x": 103.28125,
+          "x": 107.28125,
           "y": 13,
           "w": 24,
           "h": 24
         },
         {
           "n": 3,
-          "x": 256.359375,
+          "x": 263.25,
           "y": 17,
           "w": 128,
           "h": 16
         },
         {
           "n": 4,
-          "x": 392.359375,
+          "x": 399.25,
           "y": 13,
-          "w": 111.8125,
+          "w": 116.171875,
           "h": 24
         },
         {
           "n": 5,
-          "x": 512.171875,
+          "x": 523.421875,
           "y": 13,
-          "w": 50.421875,
+          "w": 50.703125,
           "h": 24
         }
-      ],
-      "fromGpu": true
+      ]
     }
   },
   "reference": {
@@ -2631,24 +2621,38 @@
         "keys": "ALT 1573"
       },
       {
-        "section": "Animation",
+        "section": "Load/Save",
+        "label": "",
+        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-x \"><path d=\"M18 6l-12 12\"></path><path d=\"M6 6l12 12\"></path></svg>",
+        "tooltip": "The name of the saved file. The date and time are added: {FILENAME}_YYYY_MM_DD_HHMM",
+        "keys": ""
+      },
+      {
+        "section": "Load/Save",
+        "label": "",
+        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-folder-down \"><path d=\"M12 19h-7a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2h4l3 3h7a2 2 0 0 1 2 2v3.5\"></path><path d=\"M19 16v6\"></path><path d=\"M22 19l-3 3l-3 -3\"></path></svg>",
+        "tooltip": "Save as is off: Save downloads to the browser's download folder. Turn it on to choose the folder in a save dialog",
+        "keys": ""
+      },
+      {
+        "section": "Load/Save",
         "label": "New",
         "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-file-plus \"><path d=\"M14 3v4a1 1 0 0 0 1 1h4\"></path><path d=\"M17 21h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2\"></path><path d=\"M12 11l0 6\"></path><path d=\"M9 14l6 0\"></path></svg>",
         "tooltip": "Start a new, empty animation",
         "keys": "ALT 960"
       },
       {
-        "section": "Animation",
+        "section": "Load/Save",
         "label": "Open",
         "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-folder-open \"><path d=\"M5 19l2.757 -7.351a1 1 0 0 1 .936 -.649h12.307a1 1 0 0 1 .986 1.164l-.996 5.211a2 2 0 0 1 -1.964 1.625h-14.026a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2h4l3 3h7a2 2 0 0 1 2 2v2\"></path></svg>",
         "tooltip": "Open an animation file (*.tdanim.json)",
         "keys": "ALT 925"
       },
       {
-        "section": "Animation",
+        "section": "Load/Save",
         "label": "Save*",
         "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-device-floppy \"><path d=\"M6 4h10l4 4v10a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2\"></path><path d=\"M10 14a2 2 0 1 0 4 0a2 2 0 1 0 -4 0\"></path><path d=\"M14 4l0 4l-6 0l0 -4\"></path></svg>",
-        "tooltip": "Download the animation (overlay styles included) — the * means it has unsaved changes",
+        "tooltip": "Download the animation (overlay styles included) as a .tdanim.json named as in Filename, with the date and time added — the * means it has unsaved changes",
         "keys": "ALT 926"
       },
       {
@@ -2744,5 +2748,5 @@
       }
     ]
   },
-  "appVersion": "0.26.3"
+  "appVersion": "0.26.12"
 }

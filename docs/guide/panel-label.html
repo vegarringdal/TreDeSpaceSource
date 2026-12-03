@@ -65,10 +65,11 @@
             <li><b>Highlight</b> — selects in the model the items that the selected labels (or all labels) belong to.</li>
             <li><b>Select / deselect / invert</b> the labels, or select the ones inside the clipping box.</li>
             <li><b>Explode / Implode</b> — spreads crowded labels out, and puts them back.</li>
-            <li><b>Save… / Load… / Undo / Redo</b>.</li>
+            <li><b>Undo / Redo</b>.</li>
             <li><b>Style</b> — colours, opacity and the 3D marker sphere.</li>
             <li><b>Import tags</b> — creates labels from a pasted list of names.</li>
             <li><b>The list</b> — one row per label: select, edit the text, move or delete it.</li>
+            <li><b>The footer</b> — <b>Filename</b>, then <b>Save…</b>, <b>Load…</b> and <b>Delete all</b>. It stays at the bottom while the rest scrolls.</li>
           </ol>
 
           <div class="concept">
@@ -209,7 +210,8 @@
 
           <h3 id="label-save">Save, load and undo</h3>
           <ul class="plain">
-            <li><b>Save…</b> downloads all labels and their style as <code class="inline">labels.json</code>. <b>Load…</b> replaces the current labels with a saved file.</li>
+            <li><b>Filename</b> at the bottom of the panel is the name the next save uses, <code class="inline">Labels</code> by default. The date and time are added, so it saves as <code class="inline">Labels_2026_12_03_1412.json</code>. The name is remembered; ✕ puts the default back. The folder button next to it, <b>Save as</b>, is off at first, and Save downloads to your download folder. Switch it on and Save opens a save dialog instead, so you choose the folder. It is greyed out in browsers without that dialog.</li>
+            <li><b>Save…</b> downloads all labels and their style under that name. <b>Load…</b> replaces the current labels with a saved file, and a <b>Loaded:</b> line above Filename shows the name of the file (without the extension).</li>
             <li><b>Undo</b> / <b>Redo</b> step through label changes: placing, moving, deleting, importing and styling.</li>
             <li><b>Delete all</b> removes every label. You can still undo it.</li>
           </ul>

@@ -1,22 +1,34 @@
 import { IconDownload, IconEraser, IconTrash, IconUpload } from '@tabler/icons-react';
 import { Button, readFileText, useFilePicker } from '@treDeSpaceUI/widgets';
 import { useContext } from 'react';
+import { saveFilesActions } from '../../../state/saveFiles/saveFiles.actions';
 import { viewerActions } from '../../../state/viewer/viewer.actions';
+import { PanelFileFooter } from '../../shared/save-file/PanelFileFooter';
 import { MultiColorCtx } from './multiColorContext';
 
-/** Set Color's footer: Save / Load / Delete all, Reset all — at the bottom
- *  like the Settings panel's, out of the way of the rules. Wraps onto a
- *  second line in a narrow panel. */
+const DEFAULT_LOADED_SLOT = 'setColor';
+
+/** Set Color's footer: the file name, then Save / Load / Delete all, Reset
+ *  all — at the bottom like the Settings panel's, out of the way of the
+ *  rules. The buttons wrap onto a second line in a narrow panel. */
 export function RuleSetActions() {
-  const { store, act } = useContext(MultiColorCtx);
+  const { store, act, loadedSlot = DEFAULT_LOADED_SLOT } = useContext(MultiColorCtx);
   const s = store.use();
-  const picker = useFilePicker('.json', (f) => readFileText(f, act.loadFromText));
+  const picker = useFilePicker('.json', handleFile);
+
+  function handleFile(file: File): void {
+    readFileText(file, (text) => {
+      if (act.loadFromText(text)) {
+        saveFilesActions.markLoaded(loadedSlot, file.name);
+      }
+    });
+  }
 
   return (
-    <div className="flex shrink-0 flex-wrap justify-center gap-2 border-slate-800 border-t pt-1.5 pb-0.5">
+    <PanelFileFooter kind="setColor" loadedSlot={loadedSlot}>
       <Button
         icon={<IconDownload size={14} />}
-        tooltip="Save the rule set (mode + rules) to a JSON file"
+        tooltip="Save the rule set (mode + rules) to a JSON file named as in Filename, with the date and time added"
         shortcut="multiColor.save"
         onClick={act.saveToFile}
       >
@@ -48,6 +60,6 @@ export function RuleSetActions() {
         Reset all
       </Button>
       {picker.element}
-    </div>
+    </PanelFileFooter>
   );
 }

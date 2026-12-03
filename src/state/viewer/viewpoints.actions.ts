@@ -12,12 +12,12 @@ import {
 import { ribbonClippingBoxState } from '../../components/panels/ribbon-clipping-box/ribbonClippingBox.state';
 import { ribbonClippingPlaneState } from '../../components/panels/ribbon-clipping-plane/ribbonClippingPlane.state';
 import { openViewpointViewerPanel } from '../../components/panels/viewpoints/viewpointsPanel';
-import { downloadText } from '../../lib/download';
 import { framingDistanceFromPoint } from '../../lib/math/frameFromPoint';
 // transport directly (not the messageApi index) — the index imports the
 // handlers, which import this module: going through it would be a cycle
 import { emitApiEvent } from '../../lib/messageApi/transport';
 import { firstLine } from '../../lib/richText';
+import { saveFilesActions } from '../saveFiles/saveFiles.actions';
 import { readLabels, readMeasurements } from './annotationInput';
 import { clipShapesActions } from './clipShapes.actions';
 import { clipShapesState } from './clipShapes.state';
@@ -795,7 +795,7 @@ export const viewpointsActions = {
 
   /** Save every viewpoint to a JSON file. */
   saveToFile() {
-    downloadText('viewpoints.json', JSON.stringify(viewpointsActions.configJson(), null, 2));
+    void saveFilesActions.saveText('viewpoints', JSON.stringify(viewpointsActions.configJson(), null, 2));
   },
 
   /** The whole viewpoint set as one JSON-safe blob — the SAME shape the Save
@@ -805,12 +805,14 @@ export const viewpointsActions = {
   },
 
   /** Load viewpoints from a JSON file — REPLACES the current set. */
-  loadFromText(text: string) {
+  loadFromText(text: string): boolean {
     try {
       const n = viewpointsActions.replaceAll(JSON.parse(text));
       consoleActions.log('info', `Viewpoints: loaded ${n} viewpoint(s) from file`);
+      return true;
     } catch (e) {
       dialogs.error(`Could not load the viewpoints file: ${e}`, 'Viewpoints');
+      return false;
     }
   },
 

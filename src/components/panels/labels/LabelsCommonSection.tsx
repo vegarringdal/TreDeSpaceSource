@@ -1,9 +1,9 @@
 import { Collapsible } from '@treDeSpaceUI/widgets';
 import { MAX_LABELS } from '../../../state/viewer/labels.state';
-import { LabelsFileRows } from './LabelsFileRows';
+import { LabelsLayoutRows } from './LabelsLayoutRows';
 import { LabelsPlacementRows } from './LabelsPlacementRows';
 
-/** Labels → Common: place, mute, select, delete, explode/implode, save/load, undo. */
+/** Labels → Common: place, mute, select, delete, explode/implode, undo. */
 export function LabelsCommonSection() {
   return (
     <Collapsible
@@ -17,7 +17,7 @@ export function LabelsCommonSection() {
       }
     >
       <LabelsPlacementRows />
-      <LabelsFileRows />
+      <LabelsLayoutRows />
     </Collapsible>
   );
 }

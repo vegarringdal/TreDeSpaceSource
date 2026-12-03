@@ -1,6 +1,7 @@
 import { PanelBody, useMinSize } from '@treDeSpaceUI/dockable';
 import { Button, VerticalTabs } from '@treDeSpaceUI/widgets';
 import { dialogs } from '../../dialogs/dialogs.actions';
+import { PanelFileFooter } from '../../shared/save-file/PanelFileFooter';
 import { AboutTab } from './about/AboutTab';
 import { AoTab } from './ao/AoTab';
 import { EdgesTab } from './edges/EdgesTab';
@@ -47,11 +48,11 @@ export function Settings() {
           { id: 'about', label: 'About', content: <AboutTab /> },
         ]}
       />
-      <div className="flex shrink-0 justify-center gap-2 border-slate-800 border-t pt-1.5 pb-0.5">
+      <PanelFileFooter kind="settings">
         <Button
-          tooltip="Save every setting Reset all covers, plus the colour swatches and custom Shortcuts, to a JSON file"
+          tooltip="Save every setting Reset all covers, plus the colour swatches and custom Shortcuts, to a JSON file named as in Filename, with the date and time added"
           shortcut="settings.save"
-          onClick={saveSettingsFile}
+          onClick={() => void saveSettingsFile()}
         >
           Save…
         </Button>
@@ -78,7 +79,7 @@ export function Settings() {
         >
           Reset all settings
         </Button>
-      </div>
+      </PanelFileFooter>
     </PanelBody>
   );
 }

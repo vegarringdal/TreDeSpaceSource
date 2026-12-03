@@ -1,5 +1,6 @@
 import { readFileText, useFilePicker } from '@treDeSpaceUI/widgets';
 import { type ReactNode, useEffect } from 'react';
+import { saveFilesActions } from '../../../state/saveFiles/saveFiles.actions';
 import { transformActions as act } from '../../../state/transform/transform.actions';
 import { dialogs } from '../../dialogs/dialogs.actions';
 import { registerTransformObjectsLoad } from './transformObjectsPanel';
@@ -16,6 +17,7 @@ export function useTransformObjectsImport(): { openPicker: () => void; pickerEle
         return;
       }
 
+      saveFilesActions.markLoaded('transformObjects', f.name);
       dialogs.success(`Loaded ${result.data ?? 0} transform object(s).`);
     }),
   );

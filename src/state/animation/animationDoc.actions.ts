@@ -8,11 +8,11 @@ import { toast } from '@treDeSpaceUI/widgets';
 import { dialogs } from '../../components/dialogs/dialogs.actions';
 import { emptyDoc, parseAnimationDoc, serializeAnimationDoc, validateAnimationDoc } from '../../lib/animation/io';
 import type { AnimationDoc } from '../../lib/animation/types';
-import { downloadText } from '../../lib/download';
 import { ANIMATION_DRAFT_FILE, deleteFile, readJson, rootDir, writeJson } from '../../lib/opfs/opfs';
 import type { OverlayComponent } from '../../lib/overlay/overlayTypes';
 import { overlayLibraryActions } from '../overlayComponents/overlayComponents.actions';
 import { overlayLibraryState } from '../overlayComponents/overlayComponents.state';
+import { saveFilesActions } from '../saveFiles/saveFiles.actions';
 import { animationDocState } from './animationDoc.state';
 
 // -----------------------------------------------------------------------------
@@ -153,10 +153,8 @@ function embedOverlays(doc: AnimationDoc): AnimationDoc {
   };
 }
 
-function safeFileName(name: string): string {
-  const base = name.replace(/[^\w\-. ]+/g, '_').trim() || 'animation';
-  return base.endsWith('.tdanim.json') ? base : `${base}.tdanim.json`;
-}
+/** Animation files keep their own extension; the Filename field names the rest. */
+const ANIMATION_FILE_EXT = '.tdanim.json';
 
 // -----------------------------------------------------------------------------
 // actions
@@ -301,12 +299,14 @@ export const animationDocActions = {
   },
 
   /** Download the doc (the designs and themes it uses embedded). */
-  saveToFile(): void {
-    const s = animationDocState.get();
-    const doc = embedOverlays(s.doc);
-    const name = safeFileName(s.fileName ?? doc.name);
-    downloadText(name, serializeAnimationDoc(doc));
-    animationDocState.set({ dirty: false, fileName: name });
+  async saveToFile(): Promise<void> {
+    const doc = embedOverlays(animationDocState.get().doc);
+    const r = await saveFilesActions.saveText('animations', serializeAnimationDoc(doc), ANIMATION_FILE_EXT);
+    if (!r.data?.saved) {
+      return;
+    }
+
+    animationDocState.set({ dirty: false, fileName: r.data.fileName });
     void clearDraft();
   },
 

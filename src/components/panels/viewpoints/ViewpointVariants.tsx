@@ -14,6 +14,13 @@ import { MultiColor, MultiColorProvider } from '../multi-color/MultiColor';
 import { ViewpointEditBar } from './ViewpointEditBar';
 import { ViewpointShell } from './ViewpointShell';
 
+/** Set Color bound to the active viewpoint's rules, with its own "Loaded: …". */
+const VIEWPOINT_RULES = {
+  store: viewpointRulesState,
+  act: viewpointRulesActions,
+  loadedSlot: 'setColor.viewpoint',
+};
+
 export function LabelsViewpoint() {
   return (
     <ViewpointShell what="labels">
@@ -56,7 +63,7 @@ export function MultiColorViewpoint() {
       />
       {/* locked (view mode) until Edit: inert blocks clicks AND focus */}
       <div className={cn('min-h-0 flex-1', !s.editing && 'pointer-events-none opacity-60')} inert={!s.editing}>
-        <MultiColorProvider value={{ store: viewpointRulesState, act: viewpointRulesActions }}>
+        <MultiColorProvider value={VIEWPOINT_RULES}>
           <MultiColor />
         </MultiColorProvider>
       </div>
