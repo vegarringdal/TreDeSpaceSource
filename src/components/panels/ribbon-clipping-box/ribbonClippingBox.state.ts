@@ -29,7 +29,9 @@ export interface RibbonClippingBoxState {
   inverted: boolean;
 }
 
-export const ribbonClippingBoxState = createStore<RibbonClippingBoxState>({
+/** The box as the app starts. While center, size and rotation still match
+ *  this it has never been placed, so the first Enable places it. */
+export const defaultClippingBox = (): RibbonClippingBoxState => ({
   enabled: false,
   boxOn: true,
   helper: true,
@@ -45,3 +47,5 @@ export const ribbonClippingBoxState = createStore<RibbonClippingBoxState>({
   rotation: [0, 0, 0, 1],
   inverted: false,
 });
+
+export const ribbonClippingBoxState = createStore<RibbonClippingBoxState>(defaultClippingBox());

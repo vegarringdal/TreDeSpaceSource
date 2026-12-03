@@ -6,6 +6,24 @@ version at release time. See CLAUDE.md for the rule.
 
 Entries from before the stable pilot (0.26.1) have been removed.
 
+- **2026.12.03** (>0.26.11):
+  Measurement snapping now respects clipping (planes, the clip box and clip
+  shapes). The snap ray-cast used to hit geometry that was clipped away, so it
+  found edges and corners on parts the user could not see; now the sight line
+  passes through clipped parts to the first visible surface, and corners,
+  edge points and seams on the clipped side of a visible triangle are never
+  offered.
+  The X clipping plane now starts square to its axis (°el 0) instead of tilted
+  5°, both at startup and after Reset all; the reset now reuses the startup
+  defaults so the two cannot drift apart again.
+  Clipping box: switching clipping off and on again with Z keeps the box where
+  and how big the user left it. Before, every Enable after any click on the
+  model reset it to a 5 m cube around that click; now only the first Enable
+  places the box (around the last click, else covering the scene).
+  Clipping planes: the Position Step can now be typed down to 0.001 m (it was
+  clamped to 0.1 m and rounded to 2 decimals); its − / + still move it by
+  0.1 m. The Position field shows and keeps 3 decimals, so a 1 mm step really
+  moves the plane instead of being rounded away.
 - **2026.11.30** (>0.26.10):
   U / P tree navigation now walks past the model root into its import
   folders: U keeps going up folder by folder (each step selects that folder,

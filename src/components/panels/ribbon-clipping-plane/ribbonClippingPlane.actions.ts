@@ -1,7 +1,12 @@
 import { sph } from '../../../lib/math/clipPlane';
 import { getRenderer } from '../../../state/viewer/viewer.actions';
 import { consoleActions } from '../console/console.actions';
-import { type PlaneAxis, type PlaneState, ribbonClippingPlaneState } from './ribbonClippingPlane.state';
+import {
+  defaultClippingPlanes,
+  type PlaneAxis,
+  type PlaneState,
+  ribbonClippingPlaneState,
+} from './ribbonClippingPlane.state';
 
 const log = (label: string) => consoleActions.log('info', `ClippingPlane → ${label}`);
 
@@ -13,6 +18,13 @@ const lastClick = (): [number, number, number] | null => getRenderer()?.lastClic
 const AXIS_INDEX: Record<PlaneAxis, 0 | 1 | 2> = { x: 0, y: 1, z: 2 };
 /** Below this the plane's normal has no component along its own axis. */
 const AXIS_EPS = 1e-6;
+
+/** What − / + (and their hotkeys) add to the position step (m). */
+export const POSITION_STEP_BUMP = 0.1;
+/** Smallest position step — typed, below what − / + reach in one go (1 mm). */
+export const MIN_POSITION_STEP = 0.001;
+/** Decimals the position and its step keep: enough for a 1 mm step. */
+export const POSITION_DECIMALS = 3;
 
 /** The plane's reference point — its anchor, else the scene center (the same
  *  fallback clipPack uses). */
@@ -75,12 +87,15 @@ export const ribbonClippingPlaneActions = {
   bump(axis: PlaneAxis, field: 'position' | 'step' | 'el' | 'az', delta: number) {
     const cur = ribbonClippingPlaneState.get()[axis];
     if (field === 'position') {
-      ribbonClippingPlaneActions.setAxisPosition(axis, +(planeAxisPosition(axis, cur) + delta * cur.step).toFixed(3));
+      ribbonClippingPlaneActions.setAxisPosition(
+        axis,
+        +(planeAxisPosition(axis, cur) + delta * cur.step).toFixed(POSITION_DECIMALS),
+      );
       return;
     }
-    const step = field === 'step' ? 0.1 : 5;
-    const next = +(cur[field] + delta * step).toFixed(3);
-    patch(axis, { [field]: field === 'step' ? Math.max(0.1, next) : next });
+    const step = field === 'step' ? POSITION_STEP_BUMP : 5;
+    const next = +(cur[field] + delta * step).toFixed(POSITION_DECIMALS);
+    patch(axis, { [field]: field === 'step' ? Math.max(MIN_POSITION_STEP, next) : next });
   },
   setAnchor: (axis: PlaneAxis, anchor: [number, number, number]) => patch(axis, { anchor }),
   setStep: (axis: PlaneAxis, step: number) => patch(axis, { step }),
@@ -96,44 +111,7 @@ export const ribbonClippingPlaneActions = {
   setEl: (axis: PlaneAxis, el: number) => patch(axis, { el }),
   setAz: (axis: PlaneAxis, az: number) => patch(axis, { az }),
   resetAll() {
-    ribbonClippingPlaneState.set({
-      x: {
-        enabled: false,
-        helper: true,
-        gizmo: true,
-        position: 0,
-        step: 0.1,
-        el: 5,
-        az: 0,
-        flipped: false,
-        anchor: null,
-        rotateMode: false,
-      },
-      y: {
-        enabled: false,
-        helper: true,
-        gizmo: true,
-        position: 0,
-        step: 0.1,
-        el: 0,
-        az: 90,
-        flipped: false,
-        anchor: null,
-        rotateMode: false,
-      },
-      z: {
-        enabled: false,
-        helper: true,
-        gizmo: true,
-        position: 0,
-        step: 0.1,
-        el: 90,
-        az: 0,
-        flipped: false,
-        anchor: null,
-        rotateMode: false,
-      },
-    });
+    ribbonClippingPlaneState.set(defaultClippingPlanes());
     log('Reset all planes');
   },
 };
