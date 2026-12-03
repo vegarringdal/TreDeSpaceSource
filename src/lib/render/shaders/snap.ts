@@ -1,4 +1,5 @@
 import type { IndexWidth } from '../drawLayout';
+import { clipWgsl } from './scene';
 
 // Measurement snap compute — port of the native measure_snap.slang.
 //
@@ -77,6 +78,7 @@ struct SnapParams {
 @group(0) @binding(7) var<uniform> sp: SnapParams;
 // ModelUni.info (scene.ts): x = this model's global item id base
 @group(0) @binding(8) var<uniform> model_info: vec4u;
+${clipWgsl(9)}
 
 fn geo_center(mi: u32) -> vec3f {
   let o = mi * SNAP_MESHLET_WORDS;
@@ -209,7 +211,7 @@ fn snapMin(@builtin(global_invocation_id) gid: vec3u) {
     let sane = !(outside_sphere(A, c, r) || outside_sphere(B, c, r) || outside_sphere(C, c, r));
     if (sane) {
       let h = ray_tri(o, d, A, B, C);
-      if (h.w > 0.0) {
+      if (h.w > 0.0 && !clip_discard(o + h.x * d)) {
         atomicMin(&result[0], bitcast<u32>(h.x));
       }
     }
@@ -248,7 +250,7 @@ fn snapWrite(@builtin(global_invocation_id) gid: vec3u) {
     if (sane) {
       let h = ray_tri(o, d, A, B, C);
       // tolerance absorbs fp reassociation between the two passes
-      if (h.w > 0.0 && h.x <= best_t * 1.0001) {
+      if (h.w > 0.0 && h.x <= best_t * 1.0001 && !clip_discard(o + h.x * d)) {
         atomicStore(&result[1], 1u);
         atomicStore(&result[2], bitcast<u32>(h.y));
         atomicStore(&result[3], bitcast<u32>(h.z));

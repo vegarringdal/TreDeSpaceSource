@@ -25,6 +25,13 @@ export interface MeasureSnap {
 
 type V3 = [number, number, number];
 
+/** Whether a world point is clipped away (clipCull.ts clipDiscardsPoint). A
+ *  snap candidate there — a corner, an edge foot or a seam point on the
+ *  hidden part of a visible triangle — is never offered. */
+export type IsClipped = (p: V3) => boolean;
+
+const NEVER_CLIPPED: IsClipped = () => false;
+
 /** One closest-hit result of the snap compute (result words decoded). */
 export interface SnapHit {
   /** distance along the sight line */
@@ -136,7 +143,8 @@ function edgePlaneCrossing(P: V3, Q: V3, n: V3, d: number): V3 | null {
  * hidden behind `a` cannot fake it — the point on the line nearest the sight
  * line is an edge snap, and where the line crosses a triangle edge of either
  * hit within the corner radius, a corner. `footprint(t)` is the world size of
- * one pixel at sight-line distance t (the containment tolerance).
+ * one pixel at sight-line distance t (the containment tolerance). Candidates
+ * that `isClipped` are skipped.
  */
 export function seamProbe(
   a: SnapHit,
@@ -147,6 +155,7 @@ export function seamProbe(
   snap: MeasureSnap,
   worldToPixel: WorldToPixel,
   footprint: (t: number) => number,
+  isClipped: IsClipped = NEVER_CLIPPED,
 ): MeasureProbe | null {
   const nA = unitNormal(a.A, a.B, a.C);
   const nB = unitNormal(b.A, b.B, b.C);
@@ -199,7 +208,7 @@ export function seamProbe(
         [R, P],
       ] as [V3, V3][]) {
         const c = edgePlaneCrossing(e0, e1, n, d);
-        if (c) {
+        if (c && !isClipped(c)) {
           const dPx = distPx(c);
           if (dPx <= bestPx) {
             bestPx = dPx;
@@ -212,7 +221,7 @@ export function seamProbe(
       return { point: best, normal, edgeDir: u, kind: 'corner' };
     }
   }
-  if (snap.edge && distPx(point) <= snap.edgePx) {
+  if (snap.edge && distPx(point) <= snap.edgePx && !isClipped(point)) {
     return { point, normal, edgeDir: u, kind: 'edge' };
   }
   return null;
@@ -224,7 +233,9 @@ export type WorldToPixel = (p: [number, number, number]) => [number, number] | n
 // Barycentric + screen-space classification (port of the native
 // compute_measure_probe tail): corner wins inside its small pixel radius, then
 // edges (cursor→edge-foot distance), else face — so sensitivity is
-// triangle-size- and zoom-independent.
+// triangle-size- and zoom-independent. A clipped vertex or edge foot is no
+// candidate: the hit itself is visible, but its triangle can reach past a
+// clip plane.
 export function classifySnap(
   A: [number, number, number],
   B: [number, number, number],
@@ -236,6 +247,7 @@ export function classifySnap(
   py: number,
   snap: MeasureSnap,
   worldToPixel: WorldToPixel,
+  isClipped: IsClipped = NEVER_CLIPPED,
 ): MeasureProbe {
   const wa = 1 - u - v;
   const hit: [number, number, number] = [
@@ -278,7 +290,7 @@ export function classifySnap(
     let best = Infinity;
     let bv: [number, number, number] | null = null;
     for (const w of verts) {
-      const d = distPx(w);
+      const d = isClipped(w) ? Infinity : distPx(w);
       if (d < best) {
         best = d;
         bv = w;
@@ -306,7 +318,7 @@ export function classifySnap(
             )
           : 0;
       const foot: [number, number, number] = [a[0] + ab[0] * t, a[1] + ab[1] * t, a[2] + ab[2] * t];
-      const d = distPx(foot);
+      const d = isClipped(foot) ? Infinity : distPx(foot);
       if (d < best) {
         best = d;
         bp = foot;

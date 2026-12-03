@@ -5,7 +5,7 @@
 // zones, so the semantics are pinned here.
 import { describe, expect, it } from 'vitest';
 import { boxFullyInFrustum, boxInFrustum } from '../src/lib/math/frustum';
-import { clipCulledSphere } from '../src/lib/render/clipCull';
+import { clipCulledSphere, clipDiscardsPoint } from '../src/lib/render/clipCull';
 
 // -----------------------------------------------------------------------------
 // a simple perspective view-projection looking down -Z from the origin
@@ -245,5 +245,36 @@ describe('clipCulledSphere — combined', () => {
     const c = makeClip();
     setBoxShape(c, 0, [-5, -5, -5], [5, 5, 5], true); // small hole
     expect(clipCulledSphere(c.f, c.u, [0, 0, 0], 1000)).toBe(false);
+  });
+});
+
+describe('clipDiscardsPoint — the measure snap mirror of clip_discard', () => {
+  it('keeps every point when nothing clips', () => {
+    expect(clipDiscardsPoint(makeClip().f, makeClip().u, [123, -4, 5])).toBe(false);
+  });
+
+  it('discards points behind an enabled plane only', () => {
+    const c = makeClip();
+    setPlane(c, 0, [1, 0, 0], -2); // keep x ≥ 2
+    expect(clipDiscardsPoint(c.f, c.u, [1.99, 0, 0])).toBe(true);
+    expect(clipDiscardsPoint(c.f, c.u, [2.01, 0, 0])).toBe(false);
+  });
+
+  it('discards points outside every keep box, inside none', () => {
+    const c = makeClip();
+    setBoxShape(c, 0, [-1, -1, -1], [1, 1, 1], false);
+    setBoxShape(c, 1, [4, -1, -1], [6, 1, 1], false);
+    expect(clipDiscardsPoint(c.f, c.u, [0.9, 0, 0])).toBe(false);
+    expect(clipDiscardsPoint(c.f, c.u, [5, 0, 0])).toBe(false);
+    expect(clipDiscardsPoint(c.f, c.u, [2.5, 0, 0])).toBe(true);
+  });
+
+  it('discards points inside a hole, box or sphere', () => {
+    const c = makeClip();
+    setBoxShape(c, 0, [-1, -1, -1], [1, 1, 1], true);
+    setSphereShape(c, 1, [10, 0, 0], 2, true);
+    expect(clipDiscardsPoint(c.f, c.u, [0.5, 0, 0])).toBe(true);
+    expect(clipDiscardsPoint(c.f, c.u, [11, 0, 0])).toBe(true);
+    expect(clipDiscardsPoint(c.f, c.u, [5, 0, 0])).toBe(false);
   });
 });

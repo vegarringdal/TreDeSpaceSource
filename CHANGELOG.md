@@ -6,6 +6,13 @@ version at release time. See CLAUDE.md for the rule.
 
 Entries from before the stable pilot (0.26.1) have been removed.
 
+- **2026.12.03** (>0.26.11):
+  Measurement snapping now respects clipping (planes, the clip box and clip
+  shapes). The snap ray-cast used to hit geometry that was clipped away, so it
+  found edges and corners on parts the user could not see; now the sight line
+  passes through clipped parts to the first visible surface, and corners,
+  edge points and seams on the clipped side of a visible triangle are never
+  offered.
 - **2026.11.30** (>0.26.10):
   U / P tree navigation now walks past the model root into its import
   folders: U keeps going up folder by folder (each step selects that folder,
