@@ -1,15 +1,21 @@
 import { IconFocusCentered } from '@tabler/icons-react';
 import { RibbonButton, RibbonNumber, RibbonSection } from '@treDeSpaceUI/widgets';
 import { AXES } from './clippingPlaneAxes';
-import { ribbonClippingPlaneActions as act, planeAxisPosition } from './ribbonClippingPlane.actions';
+import {
+  ribbonClippingPlaneActions as act,
+  MIN_POSITION_STEP,
+  POSITION_DECIMALS,
+  POSITION_STEP_BUMP,
+  planeAxisPosition,
+} from './ribbonClippingPlane.actions';
 import { ribbonClippingPlaneState } from './ribbonClippingPlane.state';
 
-// room for "-999999.9 m" plus the − / + steppers
-const POSITION_FIELD_WIDTH = 144;
+// room for "-999999.999 m" plus the − / + steppers
+const POSITION_FIELD_WIDTH = 160;
 
 /** Per-axis plane position — the plane's WORLD coordinate along its axis, so
  *  a value can be typed straight from a drawing — with Center, and the
- *  position step size. */
+ *  position step size: − / + change it by 0.1 m, typing goes down to 1 mm. */
 export function ClipPlanePositionGroups() {
   const s = ribbonClippingPlaneState.use();
 
@@ -35,7 +41,7 @@ export function ClipPlanePositionGroups() {
             unit="m"
             fieldWidth={POSITION_FIELD_WIDTH}
             step={s[axis].step}
-            precision={1}
+            precision={POSITION_DECIMALS}
             value={planeAxisPosition(axis, s[axis])}
             decShortcut={`clip.plane.${axis}.position.dec`}
             incShortcut={`clip.plane.${axis}.position.inc`}
@@ -50,9 +56,9 @@ export function ClipPlanePositionGroups() {
             key={axis}
             size="mini"
             unit="m"
-            min={0.1}
-            step={0.1}
-            precision={2}
+            min={MIN_POSITION_STEP}
+            step={POSITION_STEP_BUMP}
+            precision={POSITION_DECIMALS}
             value={s[axis].step}
             decShortcut={`clip.plane.${axis}.step.dec`}
             incShortcut={`clip.plane.${axis}.step.inc`}

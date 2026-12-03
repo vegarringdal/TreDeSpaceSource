@@ -19,6 +19,13 @@ const AXIS_INDEX: Record<PlaneAxis, 0 | 1 | 2> = { x: 0, y: 1, z: 2 };
 /** Below this the plane's normal has no component along its own axis. */
 const AXIS_EPS = 1e-6;
 
+/** What − / + (and their hotkeys) add to the position step (m). */
+export const POSITION_STEP_BUMP = 0.1;
+/** Smallest position step — typed, below what − / + reach in one go (1 mm). */
+export const MIN_POSITION_STEP = 0.001;
+/** Decimals the position and its step keep: enough for a 1 mm step. */
+export const POSITION_DECIMALS = 3;
+
 /** The plane's reference point — its anchor, else the scene center (the same
  *  fallback clipPack uses). */
 function planeBase(pl: PlaneState): [number, number, number] {
@@ -80,12 +87,15 @@ export const ribbonClippingPlaneActions = {
   bump(axis: PlaneAxis, field: 'position' | 'step' | 'el' | 'az', delta: number) {
     const cur = ribbonClippingPlaneState.get()[axis];
     if (field === 'position') {
-      ribbonClippingPlaneActions.setAxisPosition(axis, +(planeAxisPosition(axis, cur) + delta * cur.step).toFixed(3));
+      ribbonClippingPlaneActions.setAxisPosition(
+        axis,
+        +(planeAxisPosition(axis, cur) + delta * cur.step).toFixed(POSITION_DECIMALS),
+      );
       return;
     }
-    const step = field === 'step' ? 0.1 : 5;
-    const next = +(cur[field] + delta * step).toFixed(3);
-    patch(axis, { [field]: field === 'step' ? Math.max(0.1, next) : next });
+    const step = field === 'step' ? POSITION_STEP_BUMP : 5;
+    const next = +(cur[field] + delta * step).toFixed(POSITION_DECIMALS);
+    patch(axis, { [field]: field === 'step' ? Math.max(MIN_POSITION_STEP, next) : next });
   },
   setAnchor: (axis: PlaneAxis, anchor: [number, number, number]) => patch(axis, { anchor }),
   setStep: (axis: PlaneAxis, step: number) => patch(axis, { step }),
