@@ -2211,11 +2211,12 @@ export class Renderer {
    *  outside their model's box, so the model-level cull skip pauses. */
   private liveDrag = false;
 
-  /** The clip state unpacked for the model skip, rebuilt only when the clip
-   *  changes (`clipDataVersion`). */
+  /** The clip state unpacked for the box clip test (model skip, and the VRAM
+   *  budget when `vramBoxClip` is on), rebuilt only when the clip changes
+   *  (`clipDataVersion`). */
   private skipClip: { version: number; clip: PreparedClip | null } = { version: -1, clip: null };
 
-  private preparedClip(): PreparedClip | null {
+  preparedClip(): PreparedClip | null {
     if (this.skipClip.version !== this.clipDataVersion) {
       const clip = this.clipData && this.clipDataU32 ? prepareClip(this.clipData, this.clipDataU32) : null;
       this.skipClip = { version: this.clipDataVersion, clip };

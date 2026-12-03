@@ -53,6 +53,7 @@ export const VIEWER_SECTION_KEYS = {
     'vramCutSizeM',
     'vramCutDistM',
     'vramDropHidden',
+    'vramBoxClip',
     'vramActivityHud',
     'vramHoldAccum',
   ),

@@ -202,6 +202,11 @@ export interface ViewerState {
   /** Budget cut: drop hidden items from budget packs (frees their VRAM for
    *  visible detail; they re-pack in on unhide). */
   vramDropHidden: boolean;
+  /** Clip test for "is this zone seen": the zone's box itself with the clip
+   *  shapes combined (as the model-level cull skip does) instead of the
+   *  sphere around it, so long zones that miss a slice box lose detail too.
+   *  Off by default (the sphere test is the long-standing behaviour). */
+  vramBoxClip: boolean;
   /** Small top-right viewport chip showing what the VRAM budget is doing
    *  (optimizing / settled / waiting) while a budget is active. */
   vramActivityHud: boolean;
@@ -334,6 +339,7 @@ export const initialViewerState: ViewerState = {
   vramCutSizeM: 0.5,
   vramCutDistM: 200,
   vramDropHidden: true,
+  vramBoxClip: false,
   vramActivityHud: true,
   // on: a budget is only ever set on GPUs where a 32-sample re-convergence
   // per commit is the expensive part of "optimizing"

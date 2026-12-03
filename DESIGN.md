@@ -294,7 +294,10 @@ own. Key facts, kept here so the port history isn't lost:
   keep's world AABB and tested against the planes and holes on its own — so
   a slice box plus planes, or several boxes, drop models no single shape
   covers. The shapes are unpacked once per clip change (`prepareClip`) and
-  the per-model test allocates nothing: ~0.05 ms for 1028 models. A model with any transformed item (a
+  the per-model test allocates nothing: ~0.05 ms for 1028 models. The VRAM
+  budget's "seen" / clip-culled test (`residency.ts` `isClipCulled`) can use
+  it too (`vramBoxClip`, Settings → VRAM budget → Exact clip test, off by
+  default — the sphere test stays the long-standing behaviour). A model with any transformed item (a
   non-zero transform index in its item state) and every model during a live
   gizmo drag are never skipped — their geometry can sit outside the box. A
   model entering the skip has its visibility words cleared once (what pass 2

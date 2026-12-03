@@ -79,7 +79,7 @@
     },
     "settings-rendering-vram": {
       "w": 312,
-      "h": 362,
+      "h": 386,
       "gpu": false,
       "marks": []
     },
@@ -544,6 +544,13 @@
         "icon": "",
         "tooltip": "Hidden items are dropped from budget packs entirely — their VRAM goes to visible detail instead; they re-pack in when unhidden",
         "keys": "ALT 444"
+      },
+      {
+        "section": "VRAM budget",
+        "label": "Exact clip test",
+        "icon": "",
+        "tooltip": "Decide whether a model is cut away by clipping from its box itself, with the clip box, planes and multi-box combined — instead of the sphere around it. A long model that misses a slice box then counts as unseen and gives its VRAM to what you look at. The same test Culling → Skip models outside view and clipping uses. Off = the sphere test",
+        "keys": "ALT 993"
       },
       {
         "section": "VRAM budget",

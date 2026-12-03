@@ -642,6 +642,8 @@ export interface RenderingSettings {
   vramCutDistM: number;
   /** budget cut: drop hidden items from budget packs */
   vramDropHidden: boolean;
+  /** "seen" clip test on the zone's box with the shapes combined, not its sphere (default off) */
+  vramBoxClip: boolean;
   /** the small viewport chip showing what the budget is doing */
   vramActivityHud: boolean;
   /** single-sample frames while a swap burst lands, converge once at the end */

@@ -919,6 +919,15 @@ export const HOTKEYS: HotkeyDef[] = [
     run: () => viewerState.set((p) => ({ vramDropHidden: !p.vramDropHidden })),
   },
   {
+    id: 'render.vramBoxClip',
+    category: 'View',
+    label: 'VRAM budget: exact clip test',
+    defaultKeys: 'ALT 993',
+    description:
+      "Test clipping on each zone's box (shapes combined) instead of the sphere around it, so zones clipped away lose detail",
+    run: () => viewerState.set((p) => ({ vramBoxClip: !p.vramBoxClip })),
+  },
+  {
     id: 'render.vramHoldAccum',
     category: 'View',
     label: 'VRAM budget: pause AO / TAA while optimizing',

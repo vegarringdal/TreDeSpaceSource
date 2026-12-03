@@ -19,7 +19,10 @@ Entries from before the stable pilot (0.26.1) have been removed.
   The clip test uses the model's box itself, not a sphere around it, and
   combines the shapes: a model that is only partly inside a slice box, with
   that part cut away by a clip plane, is skipped too, and so is a model
-  outside every box of a multi-box clip.
+  outside every box of a multi-box clip. The VRAM budget can use the same
+  test through *Exact clip test* (Settings → VRAM budget, off by default,
+  ALT 993): models wholly clipped away then count as unseen and lose detail
+  even when the sphere around them touches the clip box.
   Models with moved or animated items, and all models during a gizmo drag, are
   always culled. Stats gains a *models skipped* row; both settings have hotkeys
   (ALT 991, ALT 992), save with the settings file and are in the SDK's
