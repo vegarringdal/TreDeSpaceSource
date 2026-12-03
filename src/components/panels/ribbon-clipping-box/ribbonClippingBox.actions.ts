@@ -5,7 +5,7 @@ import { db } from '../../../state/viewer/db';
 import { getRenderer } from '../../../state/viewer/viewer.actions';
 import { consoleActions } from '../console/console.actions';
 import { togglePanelById } from '../ribbon-panels/panelToggle';
-import { type RibbonClippingBoxState, ribbonClippingBoxState } from './ribbonClippingBox.state';
+import { defaultClippingBox, type RibbonClippingBoxState, ribbonClippingBoxState } from './ribbonClippingBox.state';
 
 const log = (label: string) => consoleActions.log('info', `ClippingBox → ${label}`);
 
@@ -19,19 +19,35 @@ const FACE: Record<string, { axis: 0 | 1 | 2; dir: 1 | -1 }> = {
   T: { axis: 2, dir: 1 },
 };
 
+/** Edge of the cube the first Enable puts around the last clicked point (m). */
+const FIRST_BOX_SIZE_M = 5;
+
 const get = () => ribbonClippingBoxState.get();
 
+const sameVec = (a: readonly number[], b: readonly number[]): boolean => a.every((v, i) => v === b[i]);
+
+/** True while the box still has its startup center, size and rotation. */
+function isUnplaced(s: RibbonClippingBoxState): boolean {
+  const d = defaultClippingBox();
+  return sameVec(s.center, d.center) && sameVec(s.size, d.size) && sameVec(s.rotation, d.rotation);
+}
+
 export const ribbonClippingBoxActions = {
+  /** Z: clipping on / off. Only the first Enable places the box (a cube
+   *  around the last clicked point, else the whole scene); after that the box
+   *  keeps where and how big the user left it. */
   toggleEnabled() {
     const enabled = !get().enabled;
     ribbonClippingBoxState.set({ enabled });
-    if (enabled) {
+    if (enabled && isUnplaced(get())) {
       const click = getRenderer()?.lastClickWorld;
       if (click) {
-        // start as a 5 m cube around the last clicked point (like the planes)
-        ribbonClippingBoxState.set({ center: [...click], size: [5, 5, 5] });
-      } else if (get().size.every((v) => v === 10) && get().center.every((v) => v === 0)) {
-        ribbonClippingBoxActions.fitScene(); // nothing clicked yet: cover the scene
+        ribbonClippingBoxState.set({
+          center: [...click],
+          size: [FIRST_BOX_SIZE_M, FIRST_BOX_SIZE_M, FIRST_BOX_SIZE_M],
+        });
+      } else {
+        ribbonClippingBoxActions.fitScene();
       }
     }
     log(enabled ? 'Enabled' : 'Disabled');
