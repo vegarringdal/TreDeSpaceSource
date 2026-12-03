@@ -7,6 +7,10 @@ version at release time. See CLAUDE.md for the rule.
 Entries from before the stable pilot (0.26.1) have been removed.
 
 - **2026.12.03** (>0.26.13):
+  Noted a suspected GPU-hang path in `plans/outline_potential_issue.md`: the
+  hidden part of the selection outline draws every in-view meshlet of the
+  selection in one pass, without the per-frame meshlet cap. Not confirmed and
+  nothing changed yet; the note lists how to test it and possible fixes.
   Two opt-in culling settings for large models, both off by default
   (Settings → Rendering → Culling). With one frame on the GPU at a time the
   frame rate drops in vsync steps: a 1028-model scene with 1.9 ms CPU and
