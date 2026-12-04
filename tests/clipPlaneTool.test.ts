@@ -139,6 +139,26 @@ describe('plane tool actions', () => {
     close(planeToolPoint() ?? [], [2, 7, 4]);
   });
 
+  it('keeps every plane on the tool point when one cut moves', () => {
+    enable({ x: [2, 9, 9], y: [9, 3, 9], z: [9, 9, 4] });
+    act.setAxisPosition('x', 5);
+    for (const a of ['x', 'y', 'z'] as const) {
+      close(planeAt(planes.get()[a]).point, [5, 3, 4]);
+    }
+  });
+
+  it('starts the first plane at the last click, the next ones at the tool point', () => {
+    renderer.lastClickWorld = [1, 2, 3];
+    act.toggleEnabled('x');
+    close(planeAt(planes.get().x).point, [1, 2, 3]);
+    renderer.lastClickWorld = [7, 8, 9];
+    act.toggleEnabled('z');
+    close(planeAt(planes.get().z).point, [1, 2, 3]);
+    act.center('z');
+    close([planeAt(planes.get().z).point[2]], [9]);
+    renderer.lastClickWorld = null;
+  });
+
   it('slides the tool along the planes without moving any cut', () => {
     enable({ x: [2, 9, 9], y: [9, 3, 9], z: [9, 9, 4] });
     const s0 = planes.get();

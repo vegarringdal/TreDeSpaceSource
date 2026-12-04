@@ -355,7 +355,11 @@ own. Key facts, kept here so the port history isn't lost:
   crosses (`freeDirections`: two, one or none) get solid grey arrows that
   slide the tool: every enabled plane's anchor moves to the spot on it
   nearest the new point (`slideTool`), so helpers and rotation pivots move
-  and no cut does. Rotate is one plane at a time (on for one = off for the
+  and no cut does. The planes follow the tool all the time: every plane
+  change (`patch` → `followTool`) re-anchors the enabled planes on the new
+  meeting point, so moving one cut takes the others' helpers along. The
+  first plane switched on starts at the last click; one switched on beside
+  others starts at the tool's point (Center moves it to a click). Rotate is one plane at a time (on for one = off for the
   others, a second click = off); turning it on re-pivots that plane on the
   tool's point (anchor = the point, position 0 — the point is on the plane,
   so the cut stays), and the tool then shows only that plane's world-axis

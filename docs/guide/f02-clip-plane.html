@@ -88,8 +88,9 @@
           <ol class="legend-list">
             <li><b>The plane's name and colour</b> — the same colour is used for its marker and handles in the 3D view.</li>
             <li><b>Enable</b> (<kbd>ALT 301</kbd> for X, <kbd>ALT 304</kbd> for Y, <kbd>ALT 307</kbd> for Z) — switches the plane on or off.
-              When you switch it on, the plane starts at the point you last clicked on the model. If you have not clicked
-              the model yet, it starts at the centre of everything loaded.</li>
+              The first plane you switch on starts at the point you last clicked on the model (or, before any click,
+              at the centre of everything loaded). A plane switched on while another is on joins it at the
+              <a href="#viewport">plane tool</a>'s point; use <b>Center</b> to move it to a click instead.</li>
             <li><b>Helper</b> — shows a small 3 × 3 m square with diagonals on the plane, in the plane's colour, so you can see
               where it is. The cut itself is visible on the model either way.</li>
             <li><b>Gizmo</b> — shows the plane on the <a href="#viewport">plane tool</a> in the 3D view: its dotted arrow to
@@ -139,7 +140,9 @@
           <h2>Moving a plane in the 3D view</h2>
           <p>
             All the planes share one <b>plane tool</b>. It sits where the enabled planes meet: on the corner of the
-            cut with all three on, on the line where they cross with two, on the plane with one.
+            cut with all three on, on the line where they cross with two, on the plane with one. The planes'
+            helper squares stay with it: however a plane is moved — arrow, Position, Center — the others' squares
+            follow to the new corner.
           </p>
           <ul>
             <li><b>Dotted arrows</b> — one per enabled plane with <b>Gizmo</b> on, in the plane's colour, pointing out of
@@ -204,7 +207,8 @@
           <h3 id="task-off">Switch clipping off again</h3>
           <p>
             Press <b>Enable</b> on the plane's row to switch it off. Its angles, step and flip are kept for the next time,
-            but when you switch it on again it starts at the point you last clicked. <b>Reset All</b> switches every
+            but when you switch it on again it starts at the point you last clicked — or at the plane tool's point
+            while another plane is on. <b>Reset All</b> switches every
             plane off and forgets all their settings.
           </p>
 

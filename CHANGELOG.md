@@ -7,6 +7,10 @@ version at release time. See CLAUDE.md for the rule.
 Entries from before the stable pilot (0.26.1) have been removed.
 
 - **2026.12.04** (>0.26.14):
+  Clipping planes follow the plane tool all the time: moving one plane's cut
+  (arrow, Position, Center) takes the other planes' helper squares along to
+  the new corner. A plane switched on while another is on now starts at the
+  tool's point instead of the last click; Center still moves it to a click.
   Clipping planes share one plane tool instead of a gizmo each. It sits where
   the enabled planes meet (the corner of the cut with all three on): a dotted
   arrow per plane, in its colour, moves that plane's cut, and solid grey

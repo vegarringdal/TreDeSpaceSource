@@ -7,13 +7,18 @@ import {
   defaultClippingPlanes,
   type PlaneAxis,
   type PlaneState,
+  type RibbonClippingPlaneState,
   ribbonClippingPlaneState,
 } from './ribbonClippingPlane.state';
 
 const log = (label: string) => consoleActions.log('info', `ClippingPlane → ${label}`);
 
-const patch = (axis: PlaneAxis, p: Partial<PlaneState>) =>
-  ribbonClippingPlaneState.set({ [axis]: { ...ribbonClippingPlaneState.get()[axis], ...p } });
+/** Change one plane; the enabled planes then follow the plane tool (see
+ *  followTool), so a moved cut takes the others' helpers along. */
+const patch = (axis: PlaneAxis, p: Partial<PlaneState>) => {
+  const s = ribbonClippingPlaneState.get();
+  ribbonClippingPlaneState.set(followTool({ ...s, [axis]: { ...s[axis], ...p } }));
+};
 
 const lastClick = (): [number, number, number] | null => getRenderer()?.lastClickWorld ?? null;
 
@@ -61,12 +66,39 @@ export function planeAxisPosition(axis: PlaneAxis, pl: PlaneState = ribbonClippi
   return planeBase(pl)[i] + sph(pl.el, pl.az)[i] * pl.position;
 }
 
+/** Every enabled plane re-anchored on the spot of it nearest `point`,
+ *  keeping its position, so no cut moves. */
+function anchorAllAt(s: RibbonClippingPlaneState, point: V3): RibbonClippingPlaneState {
+  const next = { ...s };
+  for (const a of PLANE_AXES) {
+    if (!s[a].enabled) {
+      continue;
+    }
+    const at = planeAt(s[a]);
+    const onPlane = projectOntoPlane(point, at);
+    const n = at.normal;
+    const p = s[a].position;
+    next[a] = { ...s[a], anchor: [onPlane[0] - n[0] * p, onPlane[1] - n[1] * p, onPlane[2] - n[2] * p] };
+  }
+  return next;
+}
+
+/** The enabled planes anchored on the plane tool's point: the helper
+ *  squares and rotation pivots sit with the tool wherever a plane moves. */
+function followTool(s: RibbonClippingPlaneState): RibbonClippingPlaneState {
+  const point = planeToolPoint(s);
+  return point ? anchorAllAt(s, point) : s;
+}
+
 export const ribbonClippingPlaneActions = {
   toggleEnabled(axis: PlaneAxis) {
-    const on = !ribbonClippingPlaneState.get()[axis].enabled;
-    // enabling starts the plane at the last clicked point (native behavior);
-    // the click point is also the rotation pivot
-    patch(axis, on ? { enabled: on, anchor: lastClick(), position: 0 } : { enabled: on });
+    const s = ribbonClippingPlaneState.get();
+    const on = !s[axis].enabled;
+    // the first plane starts at the last clicked point (native behavior);
+    // one switched on beside others joins them at the plane tool's point —
+    // Center moves it to a click
+    const start = on ? (planeToolPoint(s) ?? lastClick()) : null;
+    patch(axis, on ? { enabled: on, anchor: start, position: 0 } : { enabled: on });
     log(`${axis.toUpperCase()} plane ${on ? 'enabled' : 'disabled'}`);
   },
   toggleHelper(axis: PlaneAxis) {
@@ -153,19 +185,7 @@ export const ribbonClippingPlaneActions = {
    *  it nearest `point`, so the tool, the helper squares and the rotation
    *  pivot move while no cut does. */
   slideTool(point: V3) {
-    const s = ribbonClippingPlaneState.get();
-    const next = { ...s };
-    for (const a of PLANE_AXES) {
-      if (!s[a].enabled) {
-        continue;
-      }
-      const at = planeAt(s[a]);
-      const onPlane = projectOntoPlane(point, at);
-      const n = at.normal;
-      const p = s[a].position;
-      next[a] = { ...s[a], anchor: [onPlane[0] - n[0] * p, onPlane[1] - n[1] * p, onPlane[2] - n[2] * p] };
-    }
-    ribbonClippingPlaneState.set(next);
+    ribbonClippingPlaneState.set(anchorAllAt(ribbonClippingPlaneState.get(), point));
   },
   setEl: (axis: PlaneAxis, el: number) => patch(axis, { el }),
   setAz: (axis: PlaneAxis, az: number) => patch(axis, { az }),
