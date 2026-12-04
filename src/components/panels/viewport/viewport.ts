@@ -1,4 +1,3 @@
-import { sph } from '../../../lib/math/clipPlane';
 import { projectToScreen } from '../../../lib/math/project';
 import { ClipGizmo, type GizmoTargets } from '../../../lib/overlay/ClipGizmo';
 import { LabelOverlay } from '../../../lib/overlay/LabelOverlay';
@@ -14,6 +13,7 @@ import { attachMeasureAim, type MeasureAim } from './measureAim';
 import { attachMeasureBar } from './measureBar';
 import { traceMeasureProbe } from './measureTrace';
 import { attachNavGizmo, type NavGizmo } from './navGizmo';
+import { planeToolTarget } from './planeToolTarget';
 import { createSelectionGizmo } from './selectionGizmo';
 import { shapeGizmoTarget } from './shapeGizmo';
 import { attachSpaceCrosshair, type SpaceCrosshair } from './spaceCrosshair';
@@ -74,7 +74,6 @@ import { vramBudgetMb } from '../../../state/viewer/vramBudget';
 import { mountPlayBar } from '../animation-playbar/mountPlayBar';
 import { consoleActions } from '../console/console.actions';
 import { ribbonClippingBoxState } from '../ribbon-clipping-box/ribbonClippingBox.state';
-import { ribbonClippingPlaneActions } from '../ribbon-clipping-plane/ribbonClippingPlane.actions';
 import { ribbonClippingPlaneState } from '../ribbon-clipping-plane/ribbonClippingPlane.state';
 import { ribbonSelectionTransformActions } from '../ribbon-selection-transform/ribbonSelectionTransform.actions';
 import { ribbonSelectionTransformState } from '../ribbon-selection-transform/ribbonSelectionTransform.state';
@@ -262,43 +261,6 @@ export const viewport: PanelDefinition = {
 
     const gizmoTargets = (): GizmoTargets => {
       const box = ribbonClippingBoxState.get();
-      const planes = ribbonClippingPlaneState.get();
-      const { min, max } = renderer.sceneBounds;
-      const center: [number, number, number] = Number.isFinite(min[0])
-        ? [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2]
-        : [0, 0, 0];
-      // first enabled plane in rotate mode gets the normal handle
-      const AXES = ['x', 'y', 'z'] as const;
-      const COLORS = ['#ef4444', '#16a34a', '#3b82f6'];
-      // every enabled plane whose Gizmo toggle is on gets its own handles:
-      // move arrows normally, rotation rings when rotate mode is active
-      const planeTargets: GizmoTargets['planes'] = [];
-      AXES.forEach((axis, i) => {
-        const pl = planes[axis];
-        if (!pl.enabled || !pl.gizmo) {
-          return;
-        }
-        const base = pl.anchor ?? center;
-        const n = sph(pl.el, pl.az);
-        planeTargets.push({
-          mode: pl.rotateMode ? 'rotate' : 'move',
-          anchor: [base[0] + n[0] * pl.position, base[1] + n[1] * pl.position, base[2] + n[2] * pl.position],
-          normal: n,
-          color: COLORS[i],
-          onRotate: (el, az) => {
-            ribbonClippingPlaneActions.setEl(axis, el);
-            ribbonClippingPlaneActions.setAz(axis, az);
-          },
-          onMove: (p) => {
-            // new plane point -> back out the anchor (point = anchor + n*position)
-            ribbonClippingPlaneActions.setAnchor(axis, [
-              p[0] - n[0] * pl.position,
-              p[1] - n[1] * pl.position,
-              p[2] - n[2] * pl.position,
-            ]);
-          },
-        });
-      });
       // armed clip SHAPE takes the box-gizmo slot; the default box is fallback
       const shapeTarget = shapeGizmoTarget();
       return {
@@ -317,7 +279,7 @@ export const viewport: PanelDefinition = {
                 onRotate: (q) => ribbonClippingBoxState.set({ rotation: q }),
               }
             : null),
-        planes: planeTargets,
+        planeTool: planeToolTarget(),
       };
     };
 
@@ -358,6 +320,7 @@ export const viewport: PanelDefinition = {
       );
       navGizmo?.applyOptions(); // style, ball letters, snap dots, north marker
       clipGizmo?.setSize(s.editGizmoSize / 100); // Settings → Gizmo → Edit handles
+      clipGizmo?.setGuideColor(s.editGizmoGuideColor);
       o.fadeExp = s.sketch ? s.sketchFadeExp : s.fadeExp;
       o.depthThr = s.sketch ? s.sketchDepthThr : s.depthThr;
       o.normalThr = s.sketch ? s.sketchNormalThr : s.normalThr;
@@ -543,6 +506,7 @@ export const viewport: PanelDefinition = {
 
       clipGizmo = new ClipGizmo(host, renderer, gizmoTargets);
       clipGizmo.setSize(viewerState.get().editGizmoSize / 100);
+      clipGizmo.setGuideColor(viewerState.get().editGizmoGuideColor);
       measureOverlay = new MeasureOverlay(host, renderer);
       labelOverlay = new LabelOverlay(host, renderer);
       residencyBoxes = new ResidencyBoxOverlay(host, renderer);

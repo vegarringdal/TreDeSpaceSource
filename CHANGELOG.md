@@ -7,6 +7,17 @@ version at release time. See CLAUDE.md for the rule.
 Entries from before the stable pilot (0.26.1) have been removed.
 
 - **2026.12.04** (>0.26.14):
+  Clipping planes share one plane tool instead of a gizmo each. It sits where
+  the enabled planes meet (the corner of the cut with all three on): a dotted
+  arrow per plane, in its colour, moves that plane's cut, and solid grey
+  arrows along the directions no plane crosses slide the tool (and the helper
+  squares and rotation point) without moving any cut. Rotate is one plane at
+  a time — turning it on for one turns it off for the others, a second click
+  turns it off — and the plane turns about the tool's point. The Z plane now
+  starts flipped, keeping what is below it, so a level cut reads as a plan
+  seen from above. Hovering an arrow or square of any editing gizmo now shows
+  the dashed line it moves along, not only while dragging, and Settings →
+  Gizmo → Edit handles → Guide line sets that line's colour.
   Transform objects get their own axes. An item that is not lined up with the
   model (a nozzle at an angle) could only be scaled and tipped along the
   model's X/Y/Z, and its pivot had a position but no direction. The pivot now

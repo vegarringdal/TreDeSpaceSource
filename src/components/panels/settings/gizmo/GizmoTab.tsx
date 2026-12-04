@@ -77,7 +77,7 @@ export function GizmoTab() {
       <SettingsSection
         id="editGizmo"
         title="Edit handles"
-        info="The arrows, rings and squares you drag to move, turn and resize: the transform gizmo, the clip box and shapes, and the clip planes. They keep this size on screen whatever the zoom."
+        info="The arrows, rings and squares you drag to move, turn and resize: the transform gizmo, the clip box and shapes, and the clip planes. They keep this size on screen whatever the zoom. Hovering or dragging an arrow or square shows the dashed guide line it moves along."
       >
         <NumberInput
           label="Size"
@@ -89,6 +89,13 @@ export function GizmoTab() {
           step={EDIT_GIZMO_STEP_PCT}
           unit="%"
           onChange={(x) => act.update({ editGizmoSize: x })}
+        />
+        <ColorSelect
+          label="Guide line"
+          labelPosition="split"
+          tooltip="Colour of the dashed line an arrow or square moves along, shown while you hover or drag it"
+          value={v.editGizmoGuideColor}
+          onChange={(x) => act.update({ editGizmoGuideColor: x })}
         />
       </SettingsSection>
     </div>

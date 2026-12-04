@@ -106,7 +106,7 @@ export const VIEWER_SECTION_KEYS = {
     'gizmoBallsBgOpacity',
   ),
   cubeColors: keys('cubeFaceColor', 'cubeLineColor', 'cubeTextColor', 'cubeHoverColor'),
-  editGizmo: keys('editGizmoSize'),
+  editGizmo: keys('editGizmoSize', 'editGizmoGuideColor'),
   stats: keys('showStats', 'statsHidden', 'statsBackdrop', 'gpuTimings', 'trace'),
 };
 

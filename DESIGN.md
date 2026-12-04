@@ -331,7 +331,7 @@ own. Key facts, kept here so the port history isn't lost:
   Center, outline helpers, ShapeSet JSON save/load.
 - **Clip gizmo rules** (2026-09-04): one SVG gizmo (`ClipGizmo.ts`) serves
   the main box, the armed clip shape (which wins the box slot) and every
-  enabled plane whose Gizmo toggle is on (each plane has its own handles). `M` cycles move → rotate → scale on whatever it targets
+  clipping planes' shared plane tool (below). `M` cycles move → rotate → scale on whatever it targets
   (off → on at the last mode); `X` hides it and brings it back where it was —
   the armed shape, or the main box when that shape is gone — at its last mode,
   without touching clipping itself (Z). `6 Axis` defaults on for the main box
@@ -340,6 +340,28 @@ own. Key facts, kept here so the port history isn't lost:
   bottom handles moving one end only — `mode: 'cylinder'`). The plane's
   gizmo has its own per-axis toggle, independent of the Helper marker.
   Ribbon `Resize (Main)` / `Move (Main)` say which box they act on.
+  Hovering or dragging a handle dims the others; an arrow or square also
+  shows the dashed guide line it moves along (Settings → Gizmo → Edit
+  handles → Guide line sets its colour, next to Size).
+- **Clipping planes › Plane tool** (2026-12-04): ONE tool for all three
+  planes instead of a gizmo each (`clipPlaneTool.ts` geometry,
+  `planeToolTarget.ts`). It sits where the enabled planes meet
+  (`planesMeet`: least squares onto every plane, a tiny pull to the planes'
+  mean point fixing the directions no plane decides, refined so the corner
+  is exact): their corner with three, a point on the shared line with two.
+  A plane whose Gizmo toggle is on gets a dotted arrow along its normal in
+  its colour — it moves only that cut (`movePlaneThrough`: the position that
+  puts the plane through the dragged point). The directions no plane
+  crosses (`freeDirections`: two, one or none) get solid grey arrows that
+  slide the tool: every enabled plane's anchor moves to the spot on it
+  nearest the new point (`slideTool`), so helpers and rotation pivots move
+  and no cut does. Rotate is one plane at a time (on for one = off for the
+  others, a second click = off); turning it on re-pivots that plane on the
+  tool's point (anchor = the point, position 0 — the point is on the plane,
+  so the cut stays), and the tool then shows only that plane's world-axis
+  rings there, each drag re-pivoting on the plane point (`turnAbout`) so the
+  ring and the typed el/az turn about the same spot. The Z plane starts
+  flipped (keeps what is below), so a level cut reads as a plan from above.
 - **Transform objects**: New Object makes the selection an object with one
   pose; move/rotate/scale gizmo with custom pivot (lock/adjust/item-pivot),
   nudge/rotate-90° grids, move-to-click, sub-objects that ride on their

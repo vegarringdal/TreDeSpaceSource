@@ -36,11 +36,13 @@ const plane = (el: number, az: number): PlaneState => ({
 });
 
 /** Fresh planes as the app starts and as Reset all leaves them: each one
- *  square to its axis (X and Y vertical, Z level), off, at the scene center. */
+ *  square to its axis (X and Y vertical, Z level), off, at the scene center.
+ *  Z comes flipped: it keeps what is below it, so a level cut is seen from
+ *  above, like a plan. */
 export const defaultClippingPlanes = (): RibbonClippingPlaneState => ({
   x: plane(0, 0),
   y: plane(0, 90),
-  z: plane(90, 0),
+  z: { ...plane(90, 0), flipped: true },
 });
 
 export const ribbonClippingPlaneState = createStore<RibbonClippingPlaneState>(defaultClippingPlanes());

@@ -2999,7 +2999,7 @@ export const HOTKEYS: HotkeyDef[] = [
       category: 'Clipping',
       label: `Plane ${axis.toUpperCase()}: rotate mode`,
       defaultKeys: `ALT ${303 + i * 3}`,
-      description: `Toggle rotate mode for the ${axis.toUpperCase()} plane`,
+      description: `Toggle rotate mode for the ${axis.toUpperCase()} plane (one plane at a time: the others stop rotating)`,
       run: () => plane.rotate(axis),
     },
     {
@@ -3015,7 +3015,7 @@ export const HOTKEYS: HotkeyDef[] = [
       category: 'Clipping',
       label: `Plane ${axis.toUpperCase()}: gizmo`,
       defaultKeys: `ALT ${{ x: 314, y: 315, z: 316 }[axis]}`,
-      description: `Show the ${axis.toUpperCase()} plane's transform tool in the viewport`,
+      description: `Show the ${axis.toUpperCase()} plane's arrow (or rings, in Rotate mode) on the plane tool in the viewport`,
       run: () => plane.toggleGizmo(axis),
     },
     {
