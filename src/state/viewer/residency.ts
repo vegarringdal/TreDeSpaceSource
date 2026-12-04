@@ -18,6 +18,7 @@
 // only; a disabled budget (`vramBudgetMb(s) === 0`) makes every tick a no-op.
 import { boxFullyInFrustum, boxInFrustum } from '../../lib/math/frustum';
 import { clipCulledSphere } from '../../lib/render/clipCull';
+import { clipCulledBox } from '../../lib/render/clipCullBox';
 import type { Renderer } from '../../lib/render/renderer';
 import type { AssetEntry } from '../assets/assets.state';
 import { db } from './db';
@@ -199,10 +200,15 @@ function handleWake(now: number): void {
 /** Is this box provably outside every active clipping volume? Mirrors the
  * cull shader (clipCull.ts), conservatively: partial overlap counts as
  * visible, so a zone is only ever demoted for clipping when nothing of it
- * could draw. */
+ * could draw. Settings → VRAM budget → Exact clip test (`vramBoxClip`) tests
+ * the box itself with the shapes combined (clipCullBox.ts) instead of the
+ * sphere around it — a long zone that misses a slice box counts as unseen. */
 function isClipCulled(r: Renderer, b: readonly number[]): boolean {
   if (!r.clipData || !r.clipDataU32) {
     return false;
+  }
+  if (viewerState.get().vramBoxClip) {
+    return clipCulledBox(r.preparedClip(), b);
   }
   const center: [number, number, number] = [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2];
   return clipCulledSphere(r.clipData, r.clipDataU32, center, spanOf(b) / 2);
@@ -824,7 +830,7 @@ export const residency = {
     }
     flushReady(r, now, pacing);
     r.holdAccumulation = s.vramHoldAccum && vramBudgetMb(s) > 0 && burstActive();
-    const settingsKey = `${vramBudgetMb(s)}|${s.vramCutSizeM}|${s.vramCutDistM}|${s.vramDropHidden}|${s.vramSwapSpeed}`;
+    const settingsKey = `${vramBudgetMb(s)}|${s.vramCutSizeM}|${s.vramCutDistM}|${s.vramDropHidden}|${s.vramSwapSpeed}|${s.vramBoxClip}`;
     if (settingsKey !== lastSettingsKey) {
       lastSettingsKey = settingsKey;
       dropPlan('settings changed');
@@ -886,7 +892,7 @@ export const residency = {
     const lines: string[] = [
       `VRAM budget debug — ${new Date().toISOString()}`,
       `budget ${vramBudgetMb(s)} MB · speed ${s.vramSwapSpeed} · cut ${s.vramCutSizeM} m / ${s.vramCutDistM} m · ` +
-        `dropHidden ${s.vramDropHidden} · holdAccum ${s.vramHoldAccum}`,
+        `dropHidden ${s.vramDropHidden} · boxClip ${s.vramBoxClip} · holdAccum ${s.vramHoldAccum}`,
       r
         ? `used ${(total / MB).toFixed(0)} MB (models ${(r.modelBytesTotal / MB).toFixed(0)} + ` +
           `targets/other ${((total - r.modelBytesTotal) / MB).toFixed(0)}) · eye ${eye.map((v) => v.toFixed(1)).join(', ')}`

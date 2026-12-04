@@ -606,6 +606,10 @@ export interface RenderingSettings {
   freezeCull: boolean;
   /** moved / animated items keep the back-face and occlusion tests (rigid moves only) */
   cullMoved: boolean;
+  /** test each model's box first; off-screen / clipped-away models skip the GPU cull (default off) */
+  modelCullSkip: boolean;
+  /** let a second frame start on the GPU before the last one finished (default off) */
+  twoFramesInFlight: boolean;
   /** metres around the camera never pixel-culled */
   protectDist: number;
   /** pixel-size cut while the camera moves (px) */
@@ -638,6 +642,8 @@ export interface RenderingSettings {
   vramCutDistM: number;
   /** budget cut: drop hidden items from budget packs */
   vramDropHidden: boolean;
+  /** "seen" clip test on the zone's box with the shapes combined, not its sphere (default off) */
+  vramBoxClip: boolean;
   /** the small viewport chip showing what the budget is doing */
   vramActivityHud: boolean;
   /** single-sample frames while a swap burst lands, converge once at the end */

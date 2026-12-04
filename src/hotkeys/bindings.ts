@@ -919,6 +919,15 @@ export const HOTKEYS: HotkeyDef[] = [
     run: () => viewerState.set((p) => ({ vramDropHidden: !p.vramDropHidden })),
   },
   {
+    id: 'render.vramBoxClip',
+    category: 'View',
+    label: 'VRAM budget: exact clip test',
+    defaultKeys: 'ALT 993',
+    description:
+      "Test clipping on each zone's box (shapes combined) instead of the sphere around it, so zones clipped away lose detail",
+    run: () => viewerState.set((p) => ({ vramBoxClip: !p.vramBoxClip })),
+  },
+  {
     id: 'render.vramHoldAccum',
     category: 'View',
     label: 'VRAM budget: pause AO / TAA while optimizing',
@@ -1723,6 +1732,24 @@ export const HOTKEYS: HotkeyDef[] = [
     description:
       'Moved and animated items keep the back-face and occlusion tests (rigid moves only) instead of always being drawn',
     run: () => viewerState.set((s) => ({ cullMoved: !s.cullMoved })),
+  },
+  {
+    id: 'render.modelCullSkip',
+    category: 'View',
+    label: 'Toggle skipping models outside view and clipping',
+    defaultKeys: 'ALT 991',
+    description:
+      'Before the GPU cull, leave models that are off-screen or clipped away out of the cull passes (saves GPU time on many-model scenes)',
+    run: () => viewerState.set((s) => ({ modelCullSkip: !s.modelCullSkip })),
+  },
+  {
+    id: 'render.twoFramesInFlight',
+    category: 'View',
+    label: 'Toggle two frames in flight',
+    defaultKeys: 'ALT 992',
+    description:
+      'Let the GPU start the next frame before the last one finished: smoother when the GPU is the limit, at one frame more latency and more GPU load',
+    run: () => viewerState.set((s) => ({ twoFramesInFlight: !s.twoFramesInFlight })),
   },
   {
     id: 'render.vertexPull',

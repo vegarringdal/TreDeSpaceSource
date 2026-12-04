@@ -271,6 +271,38 @@ own. Key facts, kept here so the port history isn't lost:
   20-frame settle cost ~0.5 s per camera stop on a fast machine, seconds on a
   slow one). The reasoning sits next to each in `renderer.ts` and
   `viewer.state.ts`.
+- **Frame pacing vs. the vsync grid** (2026-12-03). One frame in flight makes
+  the rate step with the display refresh: the next frame starts only at the
+  first tick after the GPU reports done, so on 60 Hz a frame whose CPU + GPU +
+  "done" latency is just over 16.7 ms runs at 30 fps, over 33.3 ms at 20 —
+  a 1028-model, 5.8 M-meshlet scene with 1.9 ms CPU and 14.5 ms of GPU passes
+  showed 27 fps (a 30/20 mix). Two opt-in settings (Settings → Culling, both
+  off by default so nobody pays more GPU or latency by accident):
+  *Two frames in flight* (`twoFramesInFlight`: `Renderer.gpuBusy` becomes a
+  count, capped at 2 — the GPU is kept busy, one frame more latency, still no
+  growing queue) and *Skip models outside view and clipping*
+  (`modelCullSkip`, `modelCullSkip.ts`): both cull passes dispatched one
+  thread per meshlet for every model — 7.7 ms of that frame — even for models
+  wholly off-screen or clipped away, since the CPU frustum / clip tests only
+  served the residency manager. The skip tests each model's packed AABB
+  (`boxInFrustum`, then `clipCulledBox`, `clipCullBox.ts`) and leaves
+  failing models out of both passes. The clip test works on the box itself,
+  not a sphere around it (a long pipe rack's sphere overlaps any slice box):
+  planes use the corner furthest along the normal, keep boxes a 15-axis
+  separating-axis test, holes "every corner inside". Since the visible part
+  lies in the union of (model box ∩ keep), each overlap is narrowed to the
+  keep's world AABB and tested against the planes and holes on its own — so
+  a slice box plus planes, or several boxes, drop models no single shape
+  covers. The shapes are unpacked once per clip change (`prepareClip`) and
+  the per-model test allocates nothing: ~0.05 ms for 1028 models. The VRAM
+  budget's "seen" / clip-culled test (`residency.ts` `isClipCulled`) can use
+  it too (`vramBoxClip`, Settings → VRAM budget → Exact clip test, off by
+  default — the sphere test stays the long-standing behaviour). A model with any transformed item (a
+  non-zero transform index in its item state) and every model during a live
+  gizmo drag are never skipped — their geometry can sit outside the box. A
+  model entering the skip has its visibility words cleared once (what pass 2
+  would write for it), so pass 1 and the outline list never replay stale
+  "drawn" meshlets; its draw counts stay at the frame's cleared zero.
 - **The idle skip.** A frame renders only when its `key` string changes
   (`renderer.ts`, built from the camera and every image-affecting option).
   Every new renderer option that changes the picture must be added to that

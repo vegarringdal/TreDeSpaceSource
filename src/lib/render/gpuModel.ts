@@ -101,6 +101,17 @@ export interface GpuModel {
   countOffset2: number;
   countOffsetT: number;
   countOffsetO: number;
+  /** World AABB [minX, minY, minZ, maxX, maxY, maxZ] of the packed geometry —
+   *  the model-level cull skip tests it against the view and the clipping. */
+  box: readonly number[];
+  /** Some item of this model has a committed or animated transform (a
+   *  non-zero transform index in its item state), so its geometry can sit
+   *  outside `box` — such a model is never skipped. Conservative: a partial
+   *  state upload can only set it; a full upload recomputes it. */
+  hasMovedItems: boolean;
+  /** Left out of the cull passes last frame — its visibility words were
+   *  cleared on the way in, so the skip clears them only once. */
+  cullSkipped: boolean;
 }
 
 /** A draw list's MDI record buffer, its count-slot byte offset and its

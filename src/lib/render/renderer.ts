@@ -67,6 +67,7 @@ import type { GizmoFace } from '../overlay/ViewGizmo';
 import { trackDeviceAllocations } from './allocationTracker';
 import { CameraController } from './camera';
 import { clipDiscardsPoint } from './clipCull';
+import { type PreparedClip, prepareClip } from './clipCullBox';
 import { isMobileDevice } from './device';
 import {
   type DrawPath,
@@ -92,6 +93,7 @@ import {
   type SnapHit,
   seamProbe,
 } from './measureSnap';
+import { boxSkippable, hasTransformIndex } from './modelCullSkip';
 import {
   createFullList,
   createIndexBuffer,
@@ -580,6 +582,8 @@ export class Renderer {
     darkFloor: 0, // render pure-black material colours at this unlit luma (0 = off)
     freezeCull: false, // keep last cull results, camera stays live
     cullMoved: false, // rigid-transformed meshlets keep cone + HZB tests (DESIGN.md › Animation, D21)
+    modelCullSkip: false, // CPU box test per model before the cull passes (off-screen / clipped models skip them)
+    twoFramesInFlight: false, // allow a second frame on the GPU (smoother when GPU-bound, one frame more latency)
     debugBuf: 0, // 0 off, 1 normal, 2 depth, 3 item id, 4 raw edge, 5 ao
     aoMode: 0, // 0 off, 1 motion (every frame), 2 static (accumulate at rest)
     aoRadius: 0.8, // world-space sampling radius (m)
@@ -879,8 +883,14 @@ export class Renderer {
    *  window held open by budget readbacks that trailed the queue (a dozen
    *  full redraws after every camera stop). Cost: up to one vsync of GPU
    *  idle per frame, since the next frame waits for the next tick —
-   *  latency over throughput, deliberately. */
-  gpuBusy = false;
+   *  latency over throughput, deliberately. `twoFramesInFlight` raises the
+   *  cap to two: the GPU starts the next frame while the last one finishes
+   *  (throughput over one frame of latency), still never a growing queue. */
+  get gpuBusy(): boolean {
+    return this.framesInFlight >= (this.options.twoFramesInFlight ? 2 : 1);
+  }
+  /** Submitted frames the GPU has not finished yet (see `gpuBusy`). */
+  private framesInFlight = 0;
   /** the frame uniform block of the last encoded frame — a pick-only submit
    *  replays the scene from it (transparent scenes) without rebuilding it */
   private lastFrameData = new ArrayBuffer(FRAME_SIZE);
@@ -1813,6 +1823,9 @@ export class Renderer {
       countOffset2,
       countOffsetT,
       countOffsetO,
+      box: [...packed.boundsMin, ...packed.boundsMax],
+      hasMovedItems: false, // the fresh item state buffer is zeroed: no transforms
+      cullSkipped: false,
     };
     const m: GpuModel = { ...base, binds: this.bindModel(base), bytes: 0 };
     this.ensureLayout(m);
@@ -2171,6 +2184,8 @@ export class Renderer {
     }
     const words = Math.min(u.states.length, (m.itemCount - first) * 3);
     this.device.queue.writeBuffer(m.itemStateBuf, first * 12, u.states, 0, words);
+    const moved = hasTransformIndex(u.states, words);
+    m.hasMovedItems = first === 0 && words === m.itemCount * 3 ? moved : m.hasMovedItems || moved;
     if (!quiet) {
       this.stateVersion++; // re-render even when idle
     }
@@ -2179,6 +2194,7 @@ export class Renderer {
   /** Live selection transform (gizmo drag preview): one UBO write per model,
    * the shaders apply it to SELECTED items only. null = drag ended. */
   setSelectionTransform(matrix: Float32Array | null) {
+    this.liveDrag = matrix !== null;
     for (const m of this.models) {
       if (m.dead) {
         continue;
@@ -2190,6 +2206,27 @@ export class Renderer {
     }
     this.stateVersion++;
   }
+
+  /** A gizmo drag preview is live: selected items of any model may sit
+   *  outside their model's box, so the model-level cull skip pauses. */
+  private liveDrag = false;
+
+  /** The clip state unpacked for the box clip test (model skip, and the VRAM
+   *  budget when `vramBoxClip` is on), rebuilt only when the clip changes
+   *  (`clipDataVersion`). */
+  private skipClip: { version: number; clip: PreparedClip | null } = { version: -1, clip: null };
+
+  preparedClip(): PreparedClip | null {
+    if (this.skipClip.version !== this.clipDataVersion) {
+      const clip = this.clipData && this.clipDataU32 ? prepareClip(this.clipData, this.clipDataU32) : null;
+      this.skipClip = { version: this.clipDataVersion, clip };
+    }
+    return this.skipClip.clip;
+  }
+
+  /** Models the cull skip left out of the last culled frame, of the live
+   *  models it tested (0 / 0 while the skip is off or the cull did not run). */
+  cullSkipStats = { skipped: 0, tested: 0 };
 
   /** Upload the used region of the worker's transform pool (mat4 slots). The
    *  worker's snapshot never reaches the animation band, but the hook still
@@ -3065,7 +3102,7 @@ export class Renderer {
     // changes the picture belongs in it, or changing it waits for a camera move.
     const key =
       `${vpKey};${pxCut};${opt.meshletVis};${opt.protectDist};` +
-      `${opt.fastAA};${opt.msaa4x};${opt.freezeCull};${opt.cullMoved};` +
+      `${opt.fastAA};${opt.msaa4x};${opt.freezeCull};${opt.cullMoved};${opt.modelCullSkip};` +
       `${opt.geoEdges};${opt.itemEdges};${opt.sketch};${opt.edgeColor.join(',')};${opt.fadeExp};` +
       `${opt.depthThr};${opt.normalThr};${opt.whiteOnDark};${opt.darkThr};${opt.darkFloor};${opt.debugBuf};` +
       `${opt.smoothDepthThr};${opt.smoothNormalThr};${opt.smoothFadeExp};` +
@@ -3500,6 +3537,9 @@ export class Renderer {
       // (below) re-presents the accumulation; only overlays render fresh.
     } else if (cullMode !== 'full' && this.models.length > 0) {
       const vp = cullMode === 'vp';
+      // the models both cull passes dispatch (all live ones, minus what the
+      // model-level skip proved invisible)
+      const culled = cullActive ? this.modelsToCull(enc) : [];
       if (cullActive) {
         enc.clearBuffer(this.countsBuf, 0, this.models.length * COUNT_SLOT * COUNT_SLOTS);
         enc.clearBuffer(this.newBudgetBuf);
@@ -3515,10 +3555,7 @@ export class Renderer {
         const cull1 = enc.beginComputePass({ timestampWrites: this.timings.writes(0) });
         cull1.setPipeline(vp ? this.cullVp1Pipeline : this.cull1Pipeline);
         cull1.setBindGroup(1, vp ? this.cullVp1ParamsBind : this.cull1ParamsBind);
-        for (const m of this.models) {
-          if (m.dead || m.meshletCount === 0) {
-            continue;
-          }
+        for (const m of culled) {
           cull1.setBindGroup(0, m.binds.cull1);
           cull1.dispatchWorkgroups(Math.ceil(m.meshletCount / 64));
         }
@@ -3551,10 +3588,7 @@ export class Renderer {
         const cull2 = enc.beginComputePass({ timestampWrites: this.timings.writes(3) });
         cull2.setPipeline(vp ? this.cullVp2Pipeline : this.cull2Pipeline);
         cull2.setBindGroup(1, vp ? this.cullVp2ParamsBind! : this.cull2ParamsBind!);
-        for (const m of this.models) {
-          if (m.dead || m.meshletCount === 0) {
-            continue;
-          }
+        for (const m of culled) {
           cull2.setBindGroup(0, m.binds.cull2);
           cull2.dispatchWorkgroups(Math.ceil(m.meshletCount / 64));
         }
@@ -3784,13 +3818,47 @@ export class Renderer {
     }
   }
 
-  /** Hold the loop until everything submitted so far has executed — the one
-   *  frame in flight (see `gpuBusy`). A lost device rejects; the flag clears
-   *  either way so a recovering loop is never stuck. */
+  /**
+   * The live models the cull passes dispatch this frame. With
+   * `modelCullSkip` on, a model whose box is off-screen or clipped away is
+   * left out — unless it holds moved items or a gizmo drag is live (geometry
+   * may sit outside the box then). A model entering the skip gets its
+   * visibility words cleared once: exactly what cull pass 2 would have
+   * written (0 = out of view / clipped), so the outline list and the next
+   * frame's pass 1 never replay stale "drawn" meshlets. Its draw counts
+   * stay at the frame's cleared zero, so it draws nothing.
+   */
+  private modelsToCull(enc: GPUCommandEncoder): GpuModel[] {
+    const skipOn = this.options.modelCullSkip && !this.liveDrag;
+    const clip = skipOn ? this.preparedClip() : null;
+    const out: GpuModel[] = [];
+    let skipped = 0;
+    for (const m of this.models) {
+      if (m.dead || m.meshletCount === 0) {
+        continue;
+      }
+      const skip = skipOn && !m.hasMovedItems && boxSkippable(m.box, this.lastVP, clip);
+      if (skip && !m.cullSkipped) {
+        enc.clearBuffer(m.visBuf);
+      }
+      m.cullSkipped = skip;
+      if (skip) {
+        skipped++;
+        continue;
+      }
+      out.push(m);
+    }
+    this.cullSkipStats = skipOn ? { skipped, tested: out.length + skipped } : { skipped: 0, tested: 0 };
+    return out;
+  }
+
+  /** Count this frame in flight until everything submitted so far has
+   *  executed (see `gpuBusy`). A lost device rejects; the count drops either
+   *  way so a recovering loop is never stuck. */
   private awaitGpu(dev: GPUDevice) {
-    this.gpuBusy = true;
+    this.framesInFlight++;
     const clear = () => {
-      this.gpuBusy = false;
+      this.framesInFlight = Math.max(0, this.framesInFlight - 1);
     };
     dev.queue.onSubmittedWorkDone().then(clear, clear);
   }

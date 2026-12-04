@@ -97,8 +97,13 @@
           </ul>
           <figure class="shot" data-shot="settings-rendering-vram"></figure>
           <ul>
-            <li><b>VRAM budget</b> — for very large models or graphics cards with little memory. Off by default: everything loads in full detail. When <b>Enabled</b>, models far from the camera switch to a coarse version while the camera stands still, to stay under <b>Max VRAM</b>, and come back in full detail when you move close and stop. <b>Set it too low and parts you are looking at stay coarse or are missing.</b> Leave it off unless you need it. <b>Show activity indicator</b> puts a small sign in the corner of the 3D view while it works.</li>
-            <li><b>Culling</b> and <b>Debug</b> — <i>advanced</i>. <b>FPS limit</b> (default 30) caps how often the picture is redrawn; the rest tunes how the renderer skips tiny or hidden parts, or shows its internal buffers.</li>
+            <li><b>VRAM budget</b> — for very large models or graphics cards with little memory. Off by default: everything loads in full detail. When <b>Enabled</b>, models far from the camera switch to a coarse version while the camera stands still, to stay under <b>Max VRAM</b>, and come back in full detail when you move close and stop. <b>Set it too low and parts you are looking at stay coarse or are missing.</b> Leave it off unless you need it. <b>Show activity indicator</b> puts a small sign in the corner of the 3D view while it works. <b>Exact clip test</b> (off by default) helps when you work with a clip box or clip planes: a model that is cut away completely then gives its memory to what you look at, even when it is long and only passes close to the clip box.</li>
+            <li><b>Culling</b> and <b>Debug</b> — <i>advanced</i>. <b>FPS limit</b> (default 30) caps how often the picture is redrawn; the rest tunes how the renderer skips tiny or hidden parts, or shows its internal buffers. Two options help large models move more smoothly; both are off, because they cost something:
+              <ul>
+                <li><b>Two frames in flight</b> lets the graphics card start the next picture before the last one is finished. Use it when the frame rate on a large model sits at half (or a third) of the FPS limit. Movement gets smoother, but the picture follows the mouse one frame later and the graphics card works harder.</li>
+                <li><b>Skip models outside view and clipping</b> sets aside every model that is completely off-screen or completely cut away by a clip plane or clip box, before the graphics card checks its parts one by one. It helps most with many models, when you are zoomed in or clipped down to one area. <b>Stats → models skipped</b> shows how many were set aside.</li>
+              </ul>
+            </li>
           </ul>
 
           <h3 id="tab-lighting">Lighting</h3>
