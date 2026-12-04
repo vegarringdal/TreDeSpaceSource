@@ -146,6 +146,13 @@ describe('fully collapsed split', () => {
     expect(collapsedStripAxis('row')).toBe('column');
     expect(collapsedStripAxis('column')).toBe('row');
   });
+
+  it('is one strip wide, whatever its own direction', () => {
+    const env = { headerHeight: 22, splitterSize: 6, panelMin: () => ({ width: 100, height: 60 }) };
+    const pair = split('row', [tabs(['a'], { collapsed: true }), tabs(['b'], { collapsed: true })]);
+    expect(measureMin(split('column', [pair, tabs(['c'], { collapsed: true })]), env).width).toBe(22);
+    expect(measureMin(pair, env).width).toBe(22);
+  });
 });
 
 describe('collapsed group size', () => {

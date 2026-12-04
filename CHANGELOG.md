@@ -10,7 +10,9 @@ Entries from before the stable pilot (0.26.1) have been removed.
   A column whose groups are all collapsed turns into one thin rail with
   every panel's label stacked on it. Groups that sat side by side inside it
   (Set Color beside the Console, above the Label panel) were laid out side by
-  side in the narrow rail too, so one of them got squeezed out of sight.
+  side in the narrow rail too, so one of them got squeezed out of sight, and
+  the rail still reserved their side-by-side width, clipping their labels and
+  ▸ buttons.
   Panel groups get a right-click menu on their tabs and headers: close the
   tab, the others, the group or every panel stacked in its column; float it;
   collapse the group, the others in its column or the whole column; expand
