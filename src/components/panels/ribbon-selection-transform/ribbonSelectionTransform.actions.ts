@@ -7,7 +7,7 @@ import { currentFrameWorld, NEED_OBJECT, transformActions } from '../../../state
 import { selectionState } from '../../../state/viewer/selection.state';
 import { viewerActions } from '../../../state/viewer/viewer.actions';
 import { consoleActions } from '../console/console.actions';
-import { togglePanelById } from '../ribbon-panels/panelToggle';
+import { ensurePanelOpen, togglePanelById } from '../ribbon-panels/panelToggle';
 import { type RibbonSelectionTransformState, ribbonSelectionTransformState } from './ribbonSelectionTransform.state';
 
 const log = (label: string) => consoleActions.log('info', `SelectionTransform → ${label}`);
@@ -329,8 +329,15 @@ export const ribbonSelectionTransformActions = {
   },
   undo: () => transformActions.undo(),
   redo: () => transformActions.redo(),
-  /** The selection as a new transform object (what the ribbon then moves). */
-  newObject: () => void transformActions.newFromSelection(),
+  /** The selection as a new transform object (what the ribbon then moves);
+   *  the Transform Objects panel opens when it was closed, so the new row
+   *  shows. */
+  newObject: () =>
+    void transformActions.newFromSelection().then((id) => {
+      if (id) {
+        ensurePanelOpen('transformObjects');
+      }
+    }),
   /** The current object back where the model has it. */
   resetSel: () => transformActions.resetCurrent(),
   resetAll: () => void transformActions.resetAll(),

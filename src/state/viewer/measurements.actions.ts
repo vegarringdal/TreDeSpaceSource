@@ -1,5 +1,7 @@
 // Measurement actions — point placement, finishing, and the list/save/load, all
 // mirroring the native `MeasurementSet` + `Ui::measure_*` methods.
+
+import { ensurePanelOpen } from '../../components/panels/ribbon-panels/panelToggle';
 import type { V3 } from '../../lib/math/quat';
 import { saveFilesActions } from '../saveFiles/saveFiles.actions';
 import { readMeasurementsFile } from './annotationInput';
@@ -85,7 +87,8 @@ export const measurementsActions = {
     }
   },
 
-  /** Commit the in-progress measurement if it has enough points. */
+  /** Commit the in-progress measurement if it has enough points; the
+   *  Measurement List opens when it was closed, so the new one shows. */
   finish() {
     const s = measurementsState.get();
     const kind = s.activeKind;
@@ -115,6 +118,7 @@ export const measurementsActions = {
       slopeInLabel: false,
     };
     measurementsState.set({ items: [...s.items, item], inProgress: [], nextId: s.nextId + 1 });
+    ensurePanelOpen('measurements');
   },
 
   /** Discard the in-progress points (Esc). */

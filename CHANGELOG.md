@@ -29,6 +29,10 @@ Entries from before the stable pilot (0.26.1) have been removed.
   Fixed on the way: a scale drag along an axis that is not one of the model's
   added a small false turn (the turn of the drag matrix was read from its
   columns; now a polar decomposition).
+  New Object (ribbon or ALT 131) opens the Transform Objects panel when it is
+  closed, and finishing a measurement opens the Measurement List when it is
+  closed, so the new row is seen. An open panel is not brought to the front,
+  and nothing opens in kiosk mode (`ensurePanelOpen`, panelToggle.ts).
 
 - **2026.12.03** (>0.26.13):
   Noted a suspected GPU-hang path in `plans/outline_potential_issue.md`: the
