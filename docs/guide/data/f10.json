@@ -365,10 +365,10 @@
         },
         {
           "n": 8,
-          "x": 10,
-          "y": 593.390625,
-          "w": 400,
-          "h": 146
+          "x": 11,
+          "y": 624.390625,
+          "w": 398,
+          "h": 24
         }
       ]
     },
@@ -1008,6 +1008,27 @@
       },
       {
         "section": "Object",
+        "label": "−+",
+        "icon": "",
+        "tooltip": "Rotate about X (°)",
+        "keys": ""
+      },
+      {
+        "section": "Object",
+        "label": "−+",
+        "icon": "",
+        "tooltip": "Rotate about Y (°)",
+        "keys": ""
+      },
+      {
+        "section": "Object",
+        "label": "−+",
+        "icon": "",
+        "tooltip": "Rotate about Z (°)",
+        "keys": ""
+      },
+      {
+        "section": "Object",
         "label": "Straight",
         "icon": "",
         "tooltip": "Straight lines between its keys",
@@ -1315,6 +1336,27 @@
         "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-crosshair \"><path d=\"M4 8v-2a2 2 0 0 1 2 -2h2\"></path><path d=\"M4 16v2a2 2 0 0 0 2 2h2\"></path><path d=\"M16 4h2a2 2 0 0 1 2 2v2\"></path><path d=\"M16 20h2a2 2 0 0 0 2 -2v-2\"></path><path d=\"M9 12l6 0\"></path><path d=\"M12 9l0 6\"></path></svg>",
         "tooltip": "Pivot = the point of the object under the gizmo's pivot (move that with the Transform ribbon's Set pivot); nothing moves",
         "keys": "ALT 1352"
+      },
+      {
+        "section": "Object",
+        "label": "−+",
+        "icon": "",
+        "tooltip": "Rotate about X (°)",
+        "keys": ""
+      },
+      {
+        "section": "Object",
+        "label": "−+",
+        "icon": "",
+        "tooltip": "Rotate about Y (°)",
+        "keys": ""
+      },
+      {
+        "section": "Object",
+        "label": "−+",
+        "icon": "",
+        "tooltip": "Rotate about Z (°)",
+        "keys": ""
       },
       {
         "section": "Object",
@@ -2748,5 +2790,5 @@
       }
     ]
   },
-  "appVersion": "0.26.12"
+  "appVersion": "0.26.14"
 }

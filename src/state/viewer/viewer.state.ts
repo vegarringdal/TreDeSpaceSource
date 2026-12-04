@@ -101,6 +101,13 @@ export interface ViewerState {
   gizmoBallsBgColor: string;
   /** …and its opacity in percent (0 = no sphere). */
   gizmoBallsBgOpacity: number;
+  /** Size of the editing gizmos' handles (transform, clip box / shape, clip
+   *  planes) in percent of the default; they keep this size on screen at
+   *  every zoom. */
+  editGizmoSize: number;
+  /** Colour of the dashed guide line an editing arrow or square shows while
+   *  hovered or dragged — the line it moves along ('#rrggbb'). */
+  editGizmoGuideColor: string;
   edgeColor: string; // hex, e.g. "#000000"
   fadeExp: number;
   depthThr: number;
@@ -281,6 +288,8 @@ export const initialViewerState: ViewerState = {
   topViewHeading: 'keep',
   northAngle: 0, // plant convention: +Y is north (RVM keeps its axes)
   gizmoNorthMarker: false, // opt-in per project: north means nothing on a boat
+  editGizmoSize: 100,
+  editGizmoGuideColor: '#9ca3af',
   gizmoBallsBgColor: '#ffffff', // a faint whitish sphere behind the axis balls
   gizmoBallsBgOpacity: 15,
   edgeColor: '#000000',

@@ -148,6 +148,21 @@ describe('animation file v2', () => {
     expect(bad.error).toContain('scenes[0].objects[0].exclude');
   });
 
+  it("reads an object's own axes (quaternion or axis-angle) and keeps them through a round trip", () => {
+    const r = validateAnimationDoc({
+      format: 'tredespace.animation',
+      version: 2,
+      scenes: [{ objects: [{ items: ['/a'], axes: { axis: [0, 0, 1], degrees: 90 } }, { items: ['/b'] }] }],
+    });
+    expect(r.error).toBeUndefined();
+    const [turned, plain] = r.doc?.scenes[0].objects ?? [];
+    expect(turned?.axes?.[2]).toBeCloseTo(Math.SQRT1_2, 6);
+    expect(plain && 'axes' in plain).toBe(false);
+    expect(parseAnimationDoc(serializeAnimationDoc(r.doc ?? emptyDoc())).doc).toEqual(r.doc);
+    const bad = validateAnimationDoc({ format: 'tredespace.animation', version: 2, scenes: [{ objects: [{ items: ['/a'], axes: [1, 2] }] }] });
+    expect(bad.error).toContain('scenes[0].objects[0].axes');
+  });
+
   it('refuses overlapping steps and duplicate ids', () => {
     const overlap = validateAnimationDoc({
       format: 'tredespace.animation',

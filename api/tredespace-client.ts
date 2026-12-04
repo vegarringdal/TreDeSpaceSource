@@ -777,6 +777,14 @@ export interface GizmoSettings {
   gizmoBallsBgColor: string;
   /** Opacity of that sphere in percent, 0–100 (default 15; 0 hides it). */
   gizmoBallsBgOpacity: number;
+  /** Size of the editing gizmos' handles (transform, clip box / shape, clip
+   *  planes) in percent, 50–300 (default 100). They keep this size on screen
+   *  at every zoom. */
+  editGizmoSize: number;
+  /** Colour of the dashed guide line an editing arrow or square shows while
+   *  hovered or dragged — the line it moves along ('#rrggbb', default
+   *  '#9ca3af'). */
+  editGizmoGuideColor: string;
   cubeFaceColor: string;
   cubeLineColor: string;
   cubeTextColor: string;

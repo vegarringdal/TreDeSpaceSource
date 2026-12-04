@@ -67,3 +67,18 @@ export function registerPanelToggler(fn: ((id: string) => void) | null): void {
 export function togglePanelById(id: string): void {
   toggler?.(id);
 }
+
+let ensurer: ((id: string) => void) | null = null;
+
+export function registerPanelEnsurer(fn: ((id: string) => void) | null): void {
+  ensurer = fn;
+}
+
+/** Open a dock panel by id when it is closed — after the user made something
+ *  that panel lists (a transform object, a measurement), so it shows up. An
+ *  open panel is left as it is (not brought to the front, so it never covers
+ *  what the user is reading), and nothing opens in kiosk mode. A no-op until
+ *  the manager is registered. */
+export function ensurePanelOpen(id: string): void {
+  ensurer?.(id);
+}

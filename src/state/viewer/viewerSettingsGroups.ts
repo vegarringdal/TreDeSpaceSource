@@ -106,6 +106,7 @@ export const VIEWER_SECTION_KEYS = {
     'gizmoBallsBgOpacity',
   ),
   cubeColors: keys('cubeFaceColor', 'cubeLineColor', 'cubeTextColor', 'cubeHoverColor'),
+  editGizmo: keys('editGizmoSize', 'editGizmoGuideColor'),
   stats: keys('showStats', 'statsHidden', 'statsBackdrop', 'gpuTimings', 'trace'),
 };
 
@@ -131,7 +132,7 @@ export const SETTINGS_TAB_KEYS = {
   edges: [...S.edgesCommon, ...S.edgesFlat, ...S.edgesSmooth, ...S.sketchEdges],
   ao: [...S.ao],
   /** the Gizmo tab's viewer-state part; its face names live in gizmoLabels.state */
-  gizmo: [...S.navGizmo, ...S.cubeColors],
+  gizmo: [...S.navGizmo, ...S.cubeColors, ...S.editGizmo],
 };
 
 // -----------------------------------------------------------------------------

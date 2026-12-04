@@ -30,6 +30,7 @@ export function ClipPlaneRotationGroups() {
             size="mini"
             icon={<IconRotate />}
             label="Rotate"
+            tooltip={`Turn the ${axis.toUpperCase()} plane: unlocks its angles and shows its rings on the plane tool, turning about the tool's point. One plane at a time — click again to stop.`}
             selected={s[axis].rotateMode}
             shortcut={`clip.plane.${axis}.rotate`}
             onClick={() => act.rotate(axis)}

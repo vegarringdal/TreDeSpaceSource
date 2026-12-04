@@ -123,6 +123,7 @@ export const SETTINGS_SECTIONS = {
   // section inserted earlier would shift every later default key. Each late
   // section gets a fixed key in bindings.ts › LATE_SECTION_KEYS.
   navGizmo: viewerSection('Navigation gizmo', VIEWER_SECTION_KEYS.navGizmo),
+  editGizmo: viewerSection('Edit handles', VIEWER_SECTION_KEYS.editGizmo),
 } satisfies Record<string, SectionDef>;
 
 export type SettingsSectionId = keyof typeof SETTINGS_SECTIONS;

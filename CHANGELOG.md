@@ -6,6 +6,67 @@ version at release time. See CLAUDE.md for the rule.
 
 Entries from before the stable pilot (0.26.1) have been removed.
 
+- **2026.12.04** (>0.26.14):
+  Clipping planes follow the plane tool all the time: moving one plane's cut
+  (arrow, Position, Center) takes the other planes' helper squares along to
+  the new corner. A plane switched on while another is on now starts at the
+  tool's point instead of the last click; Center still moves it to a click.
+  Clipping planes share one plane tool instead of a gizmo each. It sits where
+  the enabled planes meet (the corner of the cut with all three on): a dotted
+  arrow per plane, in its colour, moves that plane's cut, and solid grey
+  arrows along the directions no plane crosses slide the tool (and the helper
+  squares and rotation point) without moving any cut. Rotate is one plane at
+  a time — turning it on for one turns it off for the others, a second click
+  turns it off — and the plane turns about the tool's point. The Z plane now
+  starts flipped, keeping what is below it, so a level cut reads as a plan
+  seen from above. Hovering an arrow or square of any editing gizmo now shows
+  the dashed line it moves along, not only while dragging, and Settings →
+  Gizmo → Edit handles → Guide line sets that line's colour.
+  Transform objects get their own axes. An item that is not lined up with the
+  model (a nozzle at an angle) could only be scaled and tipped along the
+  model's X/Y/Z, and its pivot had a position but no direction. The pivot now
+  has optional **axes** (`pivot.axes` in the file; absent = the model's, so
+  existing objects and files are unchanged): the scale runs along them and the
+  gizmo follows them. Set them while placing the pivot — new rings next to the
+  arrows, or **Align** (ALT 123: click a face to line the nearest axis up with
+  its normal, then an edge to twist the other two) — or type them as
+  **Pivot axes** in the Transform Objects list. Reset drops them with the
+  offset.
+  New **Local** toggle in the Transform ribbon's On/Off group (ALT 113, on by
+  default, remembered): the move / rotate / scale handles, the arrow steps and
+  the 90° turns follow the object's own axes, so a turned box can be tipped
+  about its own edge. Off = the model's axes, as before.
+  Gizmo handles now react to the pointer: hovering (or dragging) a ring, arrow
+  or square dims the others — for the selection, clip box / shape and plane
+  gizmos alike.
+  The Transform Objects list has a new axes button per row: it shows that
+  object's axes in the view at its pivot, following every typed number.
+  Fixed on the way: a scale drag along an axis that is not one of the model's
+  added a small false turn (the turn of the drag matrix was read from its
+  columns; now a polar decomposition).
+  New Object (ribbon or ALT 131) opens the Transform Objects panel when it is
+  closed, and finishing a measurement opens the Measurement List when it is
+  closed, so the new row is seen. An open panel is not brought to the front,
+  and nothing opens in kiosk mode (`ensurePanelOpen`, panelToggle.ts).
+  Animation objects get own axes too (Key panel › Object › **Axes**; `axes`
+  on the object in the file — older builds ignore it). Animation is rigid, so
+  they move nothing: a key's Rotate (and the next key's) is then shown and
+  typed about the object's own axes — Rotate Z alone opens a valve on a
+  slanted stem — and the gizmo follows them with Local on (it used to stay
+  on the model's axes while animating). The Transform ribbon's pivot rings
+  and Align now work while authoring and set them on Lock; To animation
+  carries a transform object's pivot axes along, and the AI brief lists them.
+  The Transform Objects list's Rotate is likewise about the object's pivot
+  axes when it has some (the caption says so). Only the fields change: files
+  keep rotations in model axes.
+  Editing gizmos keep one size on screen: the transform gizmo's handles grew
+  and shrank with camera distance (0.7–1.5×), the clip box / shape arrows and
+  rings and the clip plane handles were sized in metres, so they all changed
+  with zoom. Now every arrow, ring and square is 80 px long on screen at any
+  zoom (face and cylinder handles still sit on the shape they resize). New
+  Settings → Gizmo → **Edit handles** → Size (`editGizmoSize`, 50–300 %,
+  default 100) scales them; its section reset is ALT 1266.
+
 - **2026.12.03** (>0.26.13):
   Noted a suspected GPU-hang path in `plans/outline_potential_issue.md`: the
   hidden part of the selection outline draws every in-view meshlet of the

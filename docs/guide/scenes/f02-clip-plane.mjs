@@ -105,7 +105,7 @@ async function captureGroups(ctx) {
       { n: 1, el: { ...RB, section: 'On/Off', text: 'X' } },
       { n: 2, el: enableBtn(0) },
       { n: 3, el: { ...RB, tooltip: 'Show the X plane helper' } },
-      { n: 4, el: { ...RB, tooltip: "Show the X plane's transform tool" } },
+      { n: 4, el: { ...RB, tooltip: 'Show the X plane on the plane tool' } },
     ],
   });
   await ctx.shot('f02-position', {
@@ -133,8 +133,8 @@ async function captureGroups(ctx) {
 
 /** Task pictures that only make sense with the 3D view. */
 async function captureTasks(ctx) {
-  // floor plan: Z plane on (at the scene centre: nothing clicked yet), flipped,
-  // seen from straight above
+  // floor plan: Z plane on (at the scene centre: nothing clicked yet; it
+  // starts flipped, keeping what is below), seen from straight above
   await view(ctx, 90, -89);
   await ctx.shot('f02-task-plan-viewport', { crop: 'viewport', gpu: true });
 
@@ -156,7 +156,6 @@ async function f02Scene(ctx) {
   await ctx.loadSamples(SAMPLES);
   await layout(ctx, 2);
   await ctx.click(enableBtn(2));
-  await ctx.click(flipBtn(2));
   await view(ctx, 135, -35);
   await captureLayout(ctx);
   await captureGroups(ctx);

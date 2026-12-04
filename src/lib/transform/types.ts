@@ -12,8 +12,14 @@ import type { ModelRef } from '../modeldb/itemSets';
 
 export type { KeyPivot, ModelRef, Quat, V3 };
 
-/** A side of the object's rest box or a point of it, plus an offset (m). */
-export type TransformPivot = KeyPivot;
+/** A side of the object's rest box or a point of it, plus an offset (m, in
+ *  the model's axes), and optionally the object's own axes. */
+export interface TransformPivot extends KeyPivot {
+  /** The object's own axes where the model has it (rest coordinates): the
+   *  scale runs along them and the gizmo shows them in Local. Absent = the
+   *  model's axes (an item that is not lined up with them gets its own). */
+  axes?: Quat;
+}
 
 /** One transform object. */
 export interface TransformObject {

@@ -51,6 +51,8 @@ export interface BriefObject {
   /** id of the prepared object it rides on */
   parent?: string;
   pivot: 'center' | 'bottom' | 'top' | 'front' | 'back' | 'left' | 'right' | readonly number[];
+  /** its own axes (quaternion x y z w) when it is not lined up with the model */
+  axes?: readonly number[];
   /** where the user has placed it: its offset from the model (metres) */
   move: readonly number[];
   /** quaternion x y z w */
@@ -342,6 +344,7 @@ export function preparedObjectsJson(objects: readonly BriefObject[]): string {
       ...(o.exclude?.length ? { exclude: o.exclude } : {}),
       ...(o.parent ? { parent: o.parent } : {}),
       pivot: typeof o.pivot === 'string' ? o.pivot : o.pivot.map(round),
+      ...(o.axes ? { axes: o.axes.map((v) => Math.round(v * 1e6) / 1e6) } : {}),
       keys: [key],
     });
   });
@@ -443,6 +446,9 @@ Do not guess; ask for what you do not have yet:
 - \`visible\`, \`opacity\` and \`color\` on a key are **instant**: they hold from that key on, until a later key sets
   them again; a key without them changes nothing. Hiding is \`visible: false\`, not opacity 0.
 - \`spin\` adds whole turns on the way to a key (a wheel, a fan): \`rotate\` is still where it ends up.
+- \`axes\` on an object (a quaternion) are its own axes, for a part that is not lined up with the model (a slanted
+  valve stem). They move nothing: \`rotate\` and \`spin.axis\` stay in model axes, so to turn it about its own Z use
+  that axis as the model sees it — the \`axes\` quaternion applied to [0, 0, 1].
 - \`pivot\` on a key says what its \`move\` and \`rotate\` are about, and the object turns about it on the way to the
   key: a side of the object's box (\`"bottom"\`, \`"top"\`, \`"front"\` = −Y, \`"back"\`, \`"left"\` = −X, \`"right"\`,
   \`"center"\`) or a point \`[x, y, z]\` (a hinge), as \`{ "at": …, "offset": [x, y, z] }\` or just the side / point. A
@@ -554,6 +560,7 @@ anchor's \`object\`).
 | \`parent\` | the \`id\` or \`name\` of the object it rides on (a sub-object: its keys are counted from that object's pose) | none |
 | \`id\` / \`name\` | id (letters, digits, \`_ : . -\`) / its row's name | made up / "" |
 | \`pivot\` | a side of its box (\`center\`, \`bottom\`, \`top\`, \`front\`, \`back\`, \`left\`, \`right\`) or \`[x, y, z]\` | \`center\` |
+| \`axes\` | its own axes, for a part not lined up with the model: a quaternion or \`{ axis, degrees }\` — moves nothing; keys stay in model axes | the model's |
 | \`path\` | \`straight\` / \`smooth\` | \`straight\` |
 | \`keys\` | keys (below), any order | [] |
 | \`muted\` | true = not animated (its items stand where they are in the model) | false |

@@ -75,7 +75,8 @@
             <li><b>New Object</b> (<kbd>ALT 131</kbd>) — makes the selected items a transform object, named after the
               selected node. While the selection is an object the button is greyed out: that object is the
               <b>current object</b>, the one the rest of the ribbon moves. Its row is outlined in the list. A selection <i>inside</i> another
-              object becomes its <b>sub-object</b>; see <a href="#task-sub">Move a part of something you have moved</a>.</li>
+              object becomes its <b>sub-object</b>; see <a href="#task-sub">Move a part of something you have moved</a>.
+              If the <a href="#panel">Transform Objects panel</a> is closed, it opens so you see the new row.</li>
           </ol>
           <p class="note">
             You can select something large in the tree and then deselect a few parts of it before pressing
@@ -98,32 +99,46 @@
               <kbd>Shift</kbd> to turn in 15° steps.</li>
             <li><b>Scale</b> (<kbd>ALT 112</kbd>) — shows a square handle on each arrow. Drag one to stretch or squeeze the
               object in that direction only.</li>
+            <li><b>Local</b> (<kbd>ALT 113</kbd>, on at the start) — the handles, the Move buttons and the 90° turn buttons
+              follow the object's <b>own axes</b>: once you have turned an item, the rings turn with it, so you can tip it
+              about its own length. Switch it off to use the model's X, Y and Z instead. The app remembers this choice.</li>
             <li><b>Set Pivot</b> (<kbd>ALT 120</kbd>) — places the object's <b>pivot</b> by hand: the point that Rotate and Scale turn and
-              resize around, and where the handles sit. It is the same pivot as on the object's row in the list: placing it
-              here fills in the <b>Pivot offset</b> there. See <a href="#pivot">Use a pivot</a>.
-              Once a pivot has been placed by hand, the button reads <b>Adjust</b>.</li>
+              resize around, and where the handles sit, and which way the object's own axes point. It is the same pivot as
+              on the object's row in the list: placing it here fills in the <b>Pivot offset</b> and <b>Pivot axes</b> there.
+              See <a href="#pivot">Use a pivot</a>. Once a pivot has been placed by hand, the button reads <b>Adjust</b>.</li>
             <li><b>Reset</b> (<kbd>ALT 121</kbd>) — drops the hand-placed pivot: it goes back to the side picked under
-              <b>Pivot</b> in the list, the centre unless you chose another.</li>
+              <b>Pivot</b> in the list, the centre unless you chose another, with the model's axes.</li>
             <li><b>Auto Disable</b> (<kbd>ALT 1226</kbd>, on at the start) — when you leave this ribbon (another ribbon tab,
               or another layout), the handles, pivot placing and Move To Click are switched off, so a later click in the
               3D view does not move anything by accident. The app remembers this choice.</li>
           </ol>
           <p class="note">
-            Press the lit Move, Rotate or Scale button again to hide the handles. The handles always point along the
-            model's X (red), Y (green) and Z (blue) directions, even after you have turned the item. A drag counts as one step
-            for Undo.
+            Press the lit Move, Rotate or Scale button again to hide the handles. X is red, Y green and Z blue. With
+            <b>Local</b> on they are the object's own axes (while an animation is open: the animation object's
+            <b>Axes</b>, see <a href="f10-animation.html">Animation</a>); with it off they are the model's. Point at a
+            handle and the others fade, so you can see which one you are about to drag. The handles keep one size on
+            screen when you zoom; make them bigger or smaller under Settings → Gizmo → <b>Edit handles</b>. A drag
+            counts as one step for Undo.
           </p>
 
           <h3 id="ribbon-pivot">Placing the pivot</h3>
           <figure class="shot" data-shot="f05-pivot-setting">
-            <figcaption>While you place the pivot, the Pivot group shows these three buttons.</figcaption>
+            <figcaption>While you place the pivot, the Pivot group shows these buttons.</figcaption>
           </figure>
           <ol class="legend-list">
-            <li><b>Lock</b> (<kbd>ALT 127</kbd>) — keeps the pivot where it is now, as the object's pivot. The object does not move.</li>
+            <li><b>Lock</b> (<kbd>ALT 127</kbd>) — keeps the pivot where it is now, with its axes, as the object's pivot. The object does not move.</li>
             <li><b>Cancel</b> (<kbd>ALT 128</kbd>) — leaves the pivot where it was before you started.</li>
             <li><b>Item Pivot</b> (<kbd>ALT 122</kbd>) — while it is on, click any item in the 3D view to put the pivot at
               that item's centre. The selection does not change.</li>
+            <li><b>Align</b> (<kbd>ALT 123</kbd>) — while it is on, click a flat face in the 3D view and the pivot axis
+              nearest to it lines up with the face; click an edge and the nearest axis lines up along the edge. Click a
+              face first and then one of its edges to set all three axes. While an animation is open they set the
+              animation object's <b>Axes</b> (with an object row current on the Timeline).</li>
           </ol>
+          <p class="note">
+            Besides the dashed arrows, the pivot gets three smaller rings: drag one to turn the pivot's axes by hand
+            (<kbd>Shift</kbd> turns in 15° steps).
+          </p>
 
           <h3 id="ribbon-step">Quick Move and Step</h3>
           <figure class="shot" data-shot="f05-step"></figure>
@@ -141,7 +156,8 @@
           <ol class="legend-list">
             <li><b>R</b>, <b>L</b>, <b>B</b>, <b>F</b>, <b>T</b>, <b>Bo</b> (<kbd>ALT 160</kbd> … <kbd>ALT 165</kbd>) — move the current object one
               step towards the right, left, back, front, top or bottom, the faces of the view cube. If you rename the cube's
-              faces in Settings, the letters follow.</li>
+              faces in Settings, the letters follow. With <b>Local</b> on these are the object's own sides (its own X, Y
+              and Z), not the model's.</li>
             <li><b>Bigger</b> (<kbd>ALT 150</kbd>) — makes the object bigger in all directions, so that its longest side grows
               by one step.</li>
             <li><b>Smaller</b> (<kbd>ALT 151</kbd>) — the same, smaller.</li>
@@ -182,14 +198,20 @@
               distance moved, the angle turned and the scale. <i>at rest</i> means it has not been moved.</li>
             <li><b>A sub-object</b> — indented under its container. Its numbers are counted from the container, so they
               do not change when the container moves.</li>
-            <li><b>Row buttons</b> — select the object's items (which makes it the current object), mute it
+            <li><b>Row buttons</b> — select the object's items (which makes it the current object), show its axes in the
+              3D view (thin lines at its pivot that follow every number you type, also when the object is not
+              selected), mute it
               (<kbd>ALT 132</kbd>: show it where the model has it, keeping its numbers), reset it, and delete it
               (<kbd>ALT 133</kbd>). The keys work on the current object. A container also has a first button
               (<kbd>ALT 142</kbd>) that closes the rows of all its sub-objects, or opens them when none is open.</li>
             <li><b>Move, Rotate, Scale</b> — the same numbers, to read or to type. Move is in metres, Rotate in degrees
-              around X, Y and Z, Scale is a factor along the object's own length, width and height.</li>
+              around X, Y and Z (around the object's own axes when it has <b>Pivot axes</b>, the caption says so), Scale is
+              a factor along the object's own length, width and height.</li>
             <li><b>Pivot</b> — the point the numbers are counted around, and where the handles sit: the centre or the
-              middle of one side of the object, plus an offset in metres. Changing it does not move the object.</li>
+              middle of one side of the object, plus an offset in metres along the model's X, Y and Z. <b>Pivot axes</b>
+              are the object's own axes, in degrees from the model's: Scale stretches along them, and the handles follow
+              them with <b>Local</b> on. Give a turned item axes that match it, and it scales and tips along its own
+              length. Changing the pivot does not move the object.</li>
             <li><b>Rides on</b> — the object this one follows. It is filled in when you make an object inside another.
               Clear it to make the object stand on its own, or pick any other object. Changing it does not move the
               object.</li>
@@ -304,7 +326,12 @@
             <li>Select the object and press <b>Set Pivot</b>. Dashed arrows and an orange marker appear on the object's pivot.</li>
             <li>Drag the arrows to move the marker to where the item should turn. Or switch on <b>Item Pivot</b> and click another
               item to put the pivot at its centre.</li>
-            <li>Press <b>Lock</b>. Rotate, Scale, Bigger, Smaller and the 90° buttons now work around the pivot, and the object's row in the list shows it as the <b>Pivot offset</b>.</li>
+            <li>If the item is not lined up with the model (a nozzle at an angle, a turned valve), give the pivot the item's own
+              axes: drag the small rings, or switch on <b>Align</b> and click a flat face of the item (its flange, say), then
+              one of that face's edges.</li>
+            <li>Press <b>Lock</b>. Rotate, Scale, Bigger, Smaller and the 90° buttons now work around the pivot and, with
+              <b>Local</b> on, along its axes. The object's row in the list shows it as the <b>Pivot offset</b> and
+              <b>Pivot axes</b>.</li>
             <li>The pivot belongs to the object and is kept, also when you select something else and come back. Press <b>Reset</b> in the Pivot group to drop it.</li>
           </ol>
 

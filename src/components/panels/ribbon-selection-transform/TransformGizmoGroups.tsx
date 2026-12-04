@@ -1,21 +1,16 @@
-import {
-  IconArrowsExchange,
-  IconCrosshair,
-  IconFocusCentered,
-  IconLock,
-  IconRestore,
-  IconX,
-} from '@tabler/icons-react';
+import { IconArrowsExchange } from '@tabler/icons-react';
 import { RibbonButton, RibbonSection } from '@treDeSpaceUI/widgets';
 import { playerState } from '../../../state/animation/player.state';
 import { transformState } from '../../../state/transform/transform.state';
 import { selectionState } from '../../../state/viewer/selection.state';
 import { ribbonSelectionTransformActions as act } from './ribbonSelectionTransform.actions';
 import { ribbonSelectionTransformState } from './ribbonSelectionTransform.state';
+import { TransformPivotGroup } from './TransformPivotGroup';
 
 const GIZMO_MODES = ['move', 'rotate', 'scale'] as const;
 
-/** Gizmo mode selection and custom-pivot placement for the transform ribbon. */
+/** Gizmo mode selection, Local / World axes and custom-pivot placement for
+ *  the transform ribbon. */
 export function TransformGizmoGroups() {
   const s = ribbonSelectionTransformState.use();
   const none = selectionState.useSelect((sel) => sel.count === 0);
@@ -24,12 +19,6 @@ export function TransformGizmoGroups() {
   // a gizmo drag needs something to move: the current object, or (while
   // animating) the object the drag poses
   const noTarget = none || !(hasObject || isAnimating);
-  // outside animation the pivot is the current object's own: "placed by
-  // hand" is its Pivot offset in the Transform Objects list
-  const isObjectPivotPlaced = transformState.useSelect(
-    (t) => t.objects.find((o) => o.id === t.currentId)?.pivot.offset !== undefined,
-  );
-  const hasPivot = isAnimating ? s.pivot !== null : isObjectPivotPlaced;
 
   return (
     <>
@@ -46,64 +35,17 @@ export function TransformGizmoGroups() {
             onClick={() => act.setGizmoMode(m)}
           />
         ))}
+        <RibbonButton
+          size="mini"
+          label="Local"
+          selected={s.space === 'local'}
+          tooltip="Local: the gizmo, the arrow steps and the 90° turns follow the object's own axes — its turn and its pivot axes — so a turned item tips about its own axes. Off: the model's axes (World). While animating it follows the animation object's own axes (Key panel › Object › Axes)."
+          shortcut="transform.gizmo.local"
+          onClick={act.toggleSpace}
+        />
       </RibbonSection>
 
-      <RibbonSection title="Pivot">
-        {s.pivotSetting ? (
-          <>
-            <RibbonButton
-              size="mini"
-              icon={<IconLock />}
-              label="Lock"
-              tooltip="Keep this pivot position — it becomes the object's pivot: rotate and scale turn around it"
-              shortcut="transform.pivot.lock"
-              onClick={act.lockPivot}
-            />
-            <RibbonButton
-              size="mini"
-              icon={<IconX />}
-              label="Cancel"
-              tooltip="Discard this placement — the pivot stays where it was"
-              shortcut="transform.pivot.cancel"
-              onClick={act.cancelPivot}
-            />
-            <RibbonButton
-              size="mini"
-              icon={<IconFocusCentered />}
-              label="Item Pivot"
-              selected={s.pivotFromItem}
-              tooltip="While on, click an item in the 3D view to move the pivot to its center instead of dragging the arrows"
-              shortcut="transform.pivot.item"
-              onClick={act.togglePivotFromItem}
-            />
-          </>
-        ) : (
-          <>
-            <RibbonButton
-              size="medium"
-              icon={<IconCrosshair />}
-              label={hasPivot ? 'Adjust' : 'Set Pivot'}
-              disabled={noTarget}
-              tooltip={
-                hasPivot
-                  ? "The object's pivot was placed by hand (its Pivot offset in the Transform Objects list) — drag the arrows to adjust it"
-                  : "Place the object's pivot by hand: drag the arrows, then Lock. Rotate and scale turn around it, the gizmo sits on it, and the Transform Objects list shows it as the Pivot offset."
-              }
-              shortcut="transform.pivot.set"
-              onClick={act.startSetPivot}
-            />
-            <RibbonButton
-              size="medium"
-              icon={<IconRestore />}
-              label="Reset"
-              disabled={!hasPivot}
-              tooltip="Drop the hand-placed pivot: back on the side picked under Pivot in the Transform Objects list (the centre by default)"
-              shortcut="transform.pivot.reset"
-              onClick={act.resetPivot}
-            />
-          </>
-        )}
-      </RibbonSection>
+      <TransformPivotGroup noTarget={noTarget} />
 
       <RibbonSection title="Options">
         <RibbonButton
