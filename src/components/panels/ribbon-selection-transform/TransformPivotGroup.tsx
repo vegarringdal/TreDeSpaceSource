@@ -6,8 +6,8 @@ import { ribbonSelectionTransformActions as act } from './ribbonSelectionTransfo
 import { ribbonSelectionTransformState } from './ribbonSelectionTransform.state';
 
 /** The transform ribbon's Pivot section: Set Pivot / Adjust and Reset, and
- *  while placing — Lock, Cancel, Item Pivot and Align (outside animation,
- *  where the pivot also has axes). */
+ *  while placing — Lock, Cancel, Item Pivot and Align (when the pivot has
+ *  axes: a transform object, or the animation object being authored). */
 export function TransformPivotGroup({ noTarget }: { noTarget: boolean }) {
   const s = ribbonSelectionTransformState.use();
   const isAnimating = playerState.useSelect((p) => p.status !== 'off');
@@ -53,7 +53,7 @@ export function TransformPivotGroup({ noTarget }: { noTarget: boolean }) {
             icon={<IconAngle />}
             label="Align"
             selected={s.pivotAligning}
-            tooltip="While on, click a face in the 3D view to line the nearest pivot axis up with its normal, or an edge to line it up with the edge. Click a face, then one of its edges, to set all three axes."
+            tooltip="While on, click a face in the 3D view to line the nearest pivot axis up with its normal, or an edge to line it up with the edge. Click a face, then one of its edges, to set all three axes. While animating they become the animation object's own axes."
             shortcut="transform.pivot.align"
             onClick={act.togglePivotAlign}
           />

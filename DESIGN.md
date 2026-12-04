@@ -1647,8 +1647,23 @@ TransformObject
   `drawnAxes` = turn(parent) · rotate · axes — or the model's. The turn of
   a matrix is read with a polar decomposition (`nearestRotation`), not its
   columns: a stretch along a turned axis (what a Local scale handle makes)
-  then carries no false turn. While animating the gizmo stays on the
-  model's axes (a key's pivot has no axes).
+  then carries no false turn. While animating the gizmo follows the
+  authored animation object's own axes (below).
+- **Rotate in the panels is about the own axes** when there are any
+  (`rotationInAxes` = A⁻¹ · R · A, back with `rotationFromAxes`): Rotate Z
+  of a slanted stem turns it about the stem. Only the fields change; the
+  file keeps `rotate` in model axes, so files and the AI brief read the
+  same.
+- **Animation objects have `axes` too** (object level, not per key —
+  per-key axes would make neighbouring keys' numbers mean different
+  things). Animation is rigid, so they move nothing; they set what the Key
+  panel's Rotate (key and next key) means and the gizmo's Local frame —
+  `gizmoAxesNow` = the object's pose at the time slider turning its axes.
+  Set in Object › Axes, or by the Transform ribbon's pivot rings / Align
+  while authoring: Lock writes them (`gizmoPivotSync.lockAxes`) while the
+  pivot point still becomes the key's offset. To animation carries a
+  transform object's `pivot.axes` along; the brief lists them. An older
+  build ignores the field (the parser reads only what it knows).
 - **Parents compose**: what is drawn is `W = W(parent) · D`
   (`worldMatrices`; a muted object's own D is left out, a missing parent or
   a loop counts as none). A child's `move` is therefore in its parent's

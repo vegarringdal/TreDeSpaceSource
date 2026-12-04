@@ -128,6 +128,11 @@ const OBJECT: Json = {
         "what keys without a pivot of their own are about: a side of its items' box where they stand ('center' default, 'bottom', 'top', 'front' = -Y, 'back', 'left' = -X, 'right') or a point [x, y, z]",
       oneOf: [{ enum: SIDES }, vec(3, 'a point in the model (metres)')],
     },
+    axes: {
+      ...ROTATION,
+      description:
+        "the object's own axes where the model has it, for a part not lined up with the model (a quaternion, or { axis, degrees }); they move nothing — keys' rotate stays in model axes",
+    },
     path: { enum: ['straight', 'smooth'], description: 'lines between keys (default) or a curve through them' },
     keys: { type: 'array', items: ref('objectKey'), description: 'any order; sorted on load' },
     muted: { type: 'boolean', description: 'not animated' },

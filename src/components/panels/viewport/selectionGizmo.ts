@@ -8,6 +8,7 @@ import { m4TransformPoint, qMul, qNormalize, rotationOf } from '../../../lib/ani
 import type { GizmoTargets } from '../../../lib/overlay/ClipGizmo';
 import type { Quat, V3 } from '../../../lib/transform/types';
 import { animationUiState } from '../../../state/animation/animationUi.state';
+import { gizmoAxesNow } from '../../../state/animation/gizmoPivotSync';
 import { playerState } from '../../../state/animation/player.state';
 import { currentFrameWorld, shownAxesWorld } from '../../../state/transform/transform.actions';
 import { transformState } from '../../../state/transform/transform.state';
@@ -84,15 +85,18 @@ export function createSelectionGizmo(): SelectionGizmo {
 
   /** Where the gizmo rests: the locked pivot (rotate / scale), else the
    *  current transform object's own pivot, else the selection center; its
-   *  axes the object's own in Local. Frozen while a drag is previewed or
-   *  being committed — the object's pose lands a moment before the preview
-   *  is dropped. */
+   *  axes in Local the transform object's own — or, while animating, the
+   *  authored animation object's as posed now. Frozen while a drag is
+   *  previewed or being committed — the object's pose lands a moment before
+   *  the preview is dropped. */
   const restFrame = (min: readonly number[], max: readonly number[]) => {
     const tr = ribbonSelectionTransformState.get();
-    const frame = gizmoCommitIntercepted() ? null : currentFrameWorld();
+    const animating = gizmoCommitIntercepted();
+    const frame = animating ? null : currentFrameWorld();
     selCenterBase =
       tr.pivot && tr.gizmoMode !== 'move' ? [...tr.pivot] : frame ? [...frame.point] : boundsCenter(min, max);
-    selAxesBase = tr.space === 'local' && frame ? [...frame.axes] : NO_TURN;
+    const axes = animating ? gizmoAxesNow() : (frame?.axes ?? null);
+    selAxesBase = tr.space === 'local' && axes ? [...axes] : NO_TURN;
   };
 
   const target = (isDragging: boolean): GizmoTargets['sel'] => {

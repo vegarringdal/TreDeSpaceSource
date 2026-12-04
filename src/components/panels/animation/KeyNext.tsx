@@ -1,5 +1,5 @@
 import { IconArrowBackUp, IconKey } from '@tabler/icons-react';
-import { Button, EasingSelect, RotationInput, TimeInput, Vec3Input } from '@treDeSpaceUI/widgets';
+import { Button, EasingSelect, TimeInput, Vec3Input } from '@treDeSpaceUI/widgets';
 import { INTERP_OPTIONS } from '../../../lib/animation/interpOptions';
 import { choiceOf } from '../../../lib/animation/pivots';
 import type { AnimObject } from '../../../lib/animation/types';
@@ -10,6 +10,7 @@ import { sessionRestBounds } from '../../../state/animation/runtime';
 import { ribbonSelectionTransformState } from '../ribbon-selection-transform/ribbonSelectionTransform.state';
 import { InspectorFrame } from './InspectorFrame';
 import { KeyFromHere } from './KeyFromHere';
+import { OwnRotationInput } from './OwnRotationInput';
 import { PivotFields } from './PivotFields';
 
 const LABEL_W = 56;
@@ -67,10 +68,9 @@ export function KeyNext({ object }: { object: AnimObject }) {
         tooltips={['X from its place (m)', 'Y from its place (m)', 'Z from its place (m)']}
         onChange={(move) => void posingActions.setPoseValues({ move }, object.id)}
       />
-      <RotationInput
-        label="Rotate"
-        labelWidth={LABEL_W}
+      <OwnRotationInput
         value={next.rotate}
+        axes={object.axes}
         onChange={(rotate) => void posingActions.setPoseValues({ rotate }, object.id)}
       />
       <PivotFields

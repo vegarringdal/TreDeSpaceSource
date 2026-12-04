@@ -2,6 +2,7 @@ import { toast } from '@treDeSpaceUI/widgets';
 import { qRotate } from '../../../lib/animation/interp';
 import { alignNearestAxis } from '../../../lib/transform/axes';
 import type { Quat, V3 } from '../../../lib/transform/types';
+import { gizmoAxesNow, gizmoPivotSync } from '../../../state/animation/gizmoPivotSync';
 import { playerState } from '../../../state/animation/player.state';
 import { currentFrameWorld, NEED_OBJECT, transformActions } from '../../../state/transform/transform.actions';
 import { selectionState } from '../../../state/viewer/selection.state';
@@ -57,7 +58,8 @@ function isAnimating(): boolean {
 }
 
 /** Which way the ribbon's arrows and turns point: the current object's own
- *  axes in Local (the model's while animating or without an object). */
+ *  axes in Local (the model's without an object; while animating the ribbon
+ *  does not move objects). */
 function frameAxes(): Quat {
   if (ribbonSelectionTransformState.get().space === 'world' || isAnimating()) {
     return NO_TURN;
@@ -186,9 +188,10 @@ export const ribbonSelectionTransformActions = {
   // -----------------------------------------------------------------------------
   // custom pivot (native T6 pivot origin: set → drag arrows → lock)
   // -----------------------------------------------------------------------------
-  /** Start placing the pivot: the arrows (and, outside animation, the
-   *  rings that turn its axes) appear on the current object's pivot (while
-   *  animating: on the pivot already here, else the selection center). */
+  /** Start placing the pivot: the arrows and the rings that turn its axes
+   *  appear on the current object's pivot (while animating: on the pivot
+   *  already here, else the selection center; the rings only with an
+   *  animation object row current — they set that object's axes). */
   startSetPivot() {
     const st = ribbonSelectionTransformState.get();
     const animating = isAnimating();
@@ -198,20 +201,22 @@ export const ribbonSelectionTransformActions = {
       toast.info(NEED_OBJECT);
       return;
     }
+    const axes = animating ? gizmoAxesNow() : (frame?.axes ?? null);
     ribbonSelectionTransformState.set({
       pivotSetting: true,
       pivot: [start[0], start[1], start[2]],
-      pivotAxes: frame ? [...frame.axes] : null,
+      pivotAxes: axes ? [...axes] : null,
     });
     log(
-      animating
-        ? 'Pivot placement — drag the arrows, then Lock'
-        : 'Pivot placement — drag the arrows, turn the rings (or Align on a face / edge), then Lock',
+      axes
+        ? 'Pivot placement — drag the arrows, turn the rings (or Align on a face / edge), then Lock'
+        : 'Pivot placement — drag the arrows, then Lock',
     );
   },
   /** Keep the placed pivot. Outside animation it becomes the current
    *  object's pivot (its offset and axes in the list) and nothing is held
-   *  here. */
+   *  here; while animating the point stays the key's (gizmoPivotSync) and the
+   *  axes become the animation object's own. */
   lockPivot() {
     const { pivot: p, pivotAxes } = ribbonSelectionTransformState.get();
     const done = { pivotSetting: false, pivotFromItem: false, pivotAligning: false, pivotAxes: null };
@@ -220,6 +225,9 @@ export const ribbonSelectionTransformActions = {
       ribbonSelectionTransformState.set({ ...done, pivot: null });
       log(wrote ? `Object pivot placed at (${p.map((v) => v.toFixed(2)).join(', ')})` : 'Pivot placement dropped');
       return;
+    }
+    if (pivotAxes) {
+      gizmoPivotSync.lockAxes(pivotAxes);
     }
     ribbonSelectionTransformState.set(done);
     if (p) {

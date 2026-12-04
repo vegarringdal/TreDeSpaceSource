@@ -2,9 +2,10 @@
 // pivot axes (DESIGN.md › Transform objects › Pivot axes)
 // -----------------------------------------------------------------------------
 // Lining a set of axes up with what the user clicked — a face's normal or an
-// edge's direction. Pure.
+// edge's direction — and saying a rotation about an object's own axes (the
+// panels' Rotate X / Y / Z). Shared by transform and animation objects. Pure.
 
-import { qMul, qNormalize, qRotate } from '../animation/interp';
+import { qConj, qMul, qNormalize, qRotate } from '../animation/interp';
 import type { Quat, V3 } from './types';
 
 // -----------------------------------------------------------------------------
@@ -48,6 +49,27 @@ export function alignNearestAxis(axes: Quat, dir: V3): Quat {
     }
   }
   return qNormalize(qMul(shortestArc(best, d), axes));
+}
+
+/** `rotate` (in model axes) said about the own axes `axes` — A⁻¹ · R · A —
+ *  so Rotate X / Y / Z in a panel turn the object about its own axes. No
+ *  axes: `rotate` as it is. */
+export function rotationInAxes(rotate: Quat, axes: Quat | undefined): Quat {
+  if (!axes) {
+    return rotate;
+  }
+  const a = qNormalize(axes);
+  return qNormalize(qMul(qMul(qConj(a), qNormalize(rotate)), a));
+}
+
+/** The inverse of rotationInAxes: a turn about the own axes `axes` as the
+ *  rotation in model axes that is stored — A · own · A⁻¹. */
+export function rotationFromAxes(own: Quat, axes: Quat | undefined): Quat {
+  if (!axes) {
+    return own;
+  }
+  const a = qNormalize(axes);
+  return qNormalize(qMul(qMul(a, qNormalize(own)), qConj(a)));
 }
 
 /** The shortest turn taking unit `a` onto unit `b`, where `b` is never more

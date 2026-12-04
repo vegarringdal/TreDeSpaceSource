@@ -114,8 +114,8 @@
           </ol>
           <p class="note">
             Press the lit Move, Rotate or Scale button again to hide the handles. X is red, Y green and Z blue. With
-            <b>Local</b> on they are the object's own axes; with it off, and always while an animation is open, they are the
-            model's. Point at a handle and the others fade, so you can see which one you are about to drag. A drag
+            <b>Local</b> on they are the object's own axes (while an animation is open: the animation object's
+            <b>Axes</b>, see <a href="f10-animation.html">Animation</a>); with it off they are the model's. Point at a handle and the others fade, so you can see which one you are about to drag. A drag
             counts as one step for Undo.
           </p>
 
@@ -130,7 +130,8 @@
               that item's centre. The selection does not change.</li>
             <li><b>Align</b> (<kbd>ALT 123</kbd>) — while it is on, click a flat face in the 3D view and the pivot axis
               nearest to it lines up with the face; click an edge and the nearest axis lines up along the edge. Click a
-              face first and then one of its edges to set all three axes. Not shown while an animation is open.</li>
+              face first and then one of its edges to set all three axes. While an animation is open they set the
+              animation object's <b>Axes</b> (with an object row current on the Timeline).</li>
           </ol>
           <p class="note">
             Besides the dashed arrows, the pivot gets three smaller rings: drag one to turn the pivot's axes by hand
@@ -202,7 +203,8 @@
               (<kbd>ALT 133</kbd>). The keys work on the current object. A container also has a first button
               (<kbd>ALT 142</kbd>) that closes the rows of all its sub-objects, or opens them when none is open.</li>
             <li><b>Move, Rotate, Scale</b> — the same numbers, to read or to type. Move is in metres, Rotate in degrees
-              around X, Y and Z, Scale is a factor along the object's own length, width and height.</li>
+              around X, Y and Z (around the object's own axes when it has <b>Pivot axes</b>, the caption says so), Scale is
+              a factor along the object's own length, width and height.</li>
             <li><b>Pivot</b> — the point the numbers are counted around, and where the handles sit: the centre or the
               middle of one side of the object, plus an offset in metres along the model's X, Y and Z. <b>Pivot axes</b>
               are the object's own axes, in degrees from the model's: Scale stretches along them, and the handles follow

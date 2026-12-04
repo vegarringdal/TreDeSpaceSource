@@ -33,6 +33,17 @@ Entries from before the stable pilot (0.26.1) have been removed.
   closed, and finishing a measurement opens the Measurement List when it is
   closed, so the new row is seen. An open panel is not brought to the front,
   and nothing opens in kiosk mode (`ensurePanelOpen`, panelToggle.ts).
+  Animation objects get own axes too (Key panel › Object › **Axes**; `axes`
+  on the object in the file — older builds ignore it). Animation is rigid, so
+  they move nothing: a key's Rotate (and the next key's) is then shown and
+  typed about the object's own axes — Rotate Z alone opens a valve on a
+  slanted stem — and the gizmo follows them with Local on (it used to stay
+  on the model's axes while animating). The Transform ribbon's pivot rings
+  and Align now work while authoring and set them on Lock; To animation
+  carries a transform object's pivot axes along, and the AI brief lists them.
+  The Transform Objects list's Rotate is likewise about the object's pivot
+  axes when it has some (the caption says so). Only the fields change: files
+  keep rotations in model axes.
 
 - **2026.12.03** (>0.26.13):
   Noted a suspected GPU-hang path in `plans/outline_potential_issue.md`: the

@@ -1,5 +1,5 @@
 import { IconTrash } from '@tabler/icons-react';
-import { Button, EasingSelect, RotationInput, TimeInput, Vec3Input } from '@treDeSpaceUI/widgets';
+import { Button, EasingSelect, TimeInput, Vec3Input } from '@treDeSpaceUI/widgets';
 import { INTERP_OPTIONS } from '../../../lib/animation/interpOptions';
 import { SAME_KEY_S } from '../../../lib/animation/keyRows';
 import type { AnimObject, ObjectKey } from '../../../lib/animation/types';
@@ -10,6 +10,7 @@ import { InspectorFrame } from './InspectorFrame';
 import { KeyInstantFields } from './KeyInstantFields';
 import { KeyPivotFields } from './KeyPivotFields';
 import { KeySpinFields } from './KeySpinFields';
+import { OwnRotationInput } from './OwnRotationInput';
 
 const LABEL_W = 56;
 
@@ -62,12 +63,7 @@ export function KeyObjectKey({ object, index, indices }: { object: AnimObject; i
         tooltips={['X from its place (m)', 'Y from its place (m)', 'Z from its place (m)']}
         onChange={(move) => patch({ move }, 'move')}
       />
-      <RotationInput
-        label="Rotate"
-        labelWidth={LABEL_W}
-        value={key.rotate}
-        onChange={(rotate) => patch({ rotate }, 'rotate')}
-      />
+      <OwnRotationInput value={key.rotate} axes={object.axes} onChange={(rotate) => patch({ rotate }, 'rotate')} />
       <KeyPivotFields object={object} index={index} />
       <div className="flex items-center justify-between gap-2 text-[11px] text-slate-400">
         <span>Arrives</span>

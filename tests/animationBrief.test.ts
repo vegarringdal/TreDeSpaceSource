@@ -27,7 +27,16 @@ describe('Claude brief', () => {
   it('hands over the objects the user prepared, as objects that open', () => {
     const objects = [
       { id: 'tskid', name: 'Skid', items: ['/skid'], exclude: ['/skid/base'], pivot: 'bottom' as const, move: [2, 0, 0], rotate: [0, 0, 0, 1] },
-      { id: 'tvalve', name: 'Valve', items: ['/skid/valve'], parent: 'tskid', pivot: [1, 2, 3], move: [0, 0, 0], rotate: [0, 0, 0, 1] },
+      {
+        id: 'tvalve',
+        name: 'Valve',
+        items: ['/skid/valve'],
+        parent: 'tskid',
+        pivot: [1, 2, 3],
+        axes: [0, 0, 0.5, 0.8660254],
+        move: [0, 0, 0],
+        rotate: [0, 0, 0, 1],
+      },
     ];
     const brief = animationBrief({ cards: [], objects });
     expect(brief).toContain('## Objects the user has prepared');
@@ -42,6 +51,8 @@ describe('Claude brief', () => {
     const [skid, valve] = r.doc?.scenes[0].objects ?? [];
     expect([skid.keys[0].move, skid.exclude, skid.pivot]).toEqual([[2, 0, 0], ['/skid/base'], 'bottom']);
     expect([valve.parent, valve.keys[0].move, valve.pivot]).toEqual(['tskid', [0, 0, 0], [1, 2, 3]]);
+    expect(valve.axes?.[2]).toBeCloseTo(0.5, 5);
+    expect(brief).toContain('| `axes` |');
     expect(brief).toContain('| `parent` |');
     expect(JSON.stringify(animationFileSchema())).toContain('rides on');
   });

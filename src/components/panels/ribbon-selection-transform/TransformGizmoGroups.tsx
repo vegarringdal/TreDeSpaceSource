@@ -39,7 +39,7 @@ export function TransformGizmoGroups() {
           size="mini"
           label="Local"
           selected={s.space === 'local'}
-          tooltip="Local: the gizmo, the arrow steps and the 90° turns follow the object's own axes — its turn and its pivot axes — so a turned item tips about its own axes. Off: the model's axes (World). While animating the model's axes are used."
+          tooltip="Local: the gizmo, the arrow steps and the 90° turns follow the object's own axes — its turn and its pivot axes — so a turned item tips about its own axes. Off: the model's axes (World). While animating it follows the animation object's own axes (Key panel › Object › Axes)."
           shortcut="transform.gizmo.local"
           onClick={act.toggleSpace}
         />

@@ -97,6 +97,11 @@ export interface AnimObject {
    *  stands on its own. A sub-object keeps its items from what it rides on. */
   parent?: string;
   pivot: ObjectPivot;
+  /** The object's own axes where the model has it (rest coordinates) — for a
+   *  part that is not lined up with the model. Animation is rigid, so they
+   *  move nothing: the Key panel shows and takes Rotate about them, and the
+   *  gizmo follows them in Local. Absent = the model's axes. */
+  axes?: Quat;
   path: MotionPath;
   /** sorted by time */
   keys: ObjectKey[];

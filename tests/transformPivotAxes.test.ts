@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { m4Multiply, m4TransformPoint, qAxisAngle, qMul, qRotate } from '../src/lib/animation/interp';
-import { alignNearestAxis } from '../src/lib/transform/axes';
+import { alignNearestAxis, rotationFromAxes, rotationInAxes } from '../src/lib/transform/axes';
 import { parseTransformDoc, serializeTransformDoc } from '../src/lib/transform/io';
 import {
   applyWorld,
@@ -187,6 +187,29 @@ describe('alignNearestAxis', () => {
 
   it('ignores a zero direction', () => {
     expect(alignNearestAxis(TURN_45Z, [0, 0, 0])).toEqual(TURN_45Z);
+  });
+});
+
+// -----------------------------------------------------------------------------
+// rotate about the own axes (the panels' Rotate X / Y / Z)
+// -----------------------------------------------------------------------------
+
+describe('rotation about the own axes', () => {
+  it('turns about the own axis, not the model axis', () => {
+    const axes = qAxisAngle([1, 0, 0], 30); // own Z tipped 30° about model X
+    const own = qAxisAngle([0, 0, 1], 90);
+    const stored = rotationFromAxes(own, axes);
+    const ownZ = qRotate(axes, [0, 0, 1]);
+    expectPoint(qRotate(stored, ownZ), ownZ); // the own Z stays put
+    expectTurn(stored, qAxisAngle(ownZ, 90));
+  });
+
+  it('reads back what it writes, and passes through without axes', () => {
+    const axes = qAxisAngle([1, 2, 3], 40);
+    const own = qAxisAngle([0, 1, 1], 25);
+    expectTurn(rotationInAxes(rotationFromAxes(own, axes), axes), own);
+    expect(rotationInAxes(own, undefined)).toEqual(own);
+    expect(rotationFromAxes(own, undefined)).toEqual(own);
   });
 });
 
