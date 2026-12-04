@@ -44,6 +44,13 @@ Entries from before the stable pilot (0.26.1) have been removed.
   The Transform Objects list's Rotate is likewise about the object's pivot
   axes when it has some (the caption says so). Only the fields change: files
   keep rotations in model axes.
+  Editing gizmos keep one size on screen: the transform gizmo's handles grew
+  and shrank with camera distance (0.7–1.5×), the clip box / shape arrows and
+  rings and the clip plane handles were sized in metres, so they all changed
+  with zoom. Now every arrow, ring and square is 80 px long on screen at any
+  zoom (face and cylinder handles still sit on the shape they resize). New
+  Settings → Gizmo → **Edit handles** → Size (`editGizmoSize`, 50–300 %,
+  default 100) scales them; its section reset is ALT 1266.
 
 - **2026.12.03** (>0.26.13):
   Noted a suspected GPU-hang path in `plans/outline_potential_issue.md`: the

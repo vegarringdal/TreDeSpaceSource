@@ -111,6 +111,7 @@ function bump(field: keyof ViewerState, delta: number, lo: number, hi: number) {
  *  filled up: each keeps a fixed key so no other section's default moves. */
 const LATE_SECTION_KEYS: Partial<Record<SettingsSectionId, string>> = {
   navGizmo: 'ALT 1265',
+  editGizmo: 'ALT 1266',
 };
 
 // singleton number-input steppers (per-axis clipping + component-local opacity

@@ -1,4 +1,4 @@
-import { ColorSelect, TextInput } from '@treDeSpaceUI/widgets';
+import { ColorSelect, NumberInput, TextInput } from '@treDeSpaceUI/widgets';
 import {
   DEFAULT_GIZMO_LABELS,
   type GizmoFaceName,
@@ -10,7 +10,12 @@ import { useViewer } from '../../../../state/viewer/viewer.state';
 import { SettingsSection } from '../SettingsSection';
 import { GizmoNavSection } from './GizmoNavSection';
 
-/** Settings → Gizmo tab: the navigation gizmo, face names + cube colours. */
+const EDIT_GIZMO_MIN_PCT = 50;
+const EDIT_GIZMO_MAX_PCT = 300;
+const EDIT_GIZMO_STEP_PCT = 10;
+
+/** Settings → Gizmo tab: the navigation gizmo, face names, cube colours and
+ *  the editing handles' size. */
 export function GizmoTab() {
   const v = useViewer();
   const act = viewerActions;
@@ -67,6 +72,23 @@ export function GizmoTab() {
           labelPosition="split"
           value={v.cubeHoverColor}
           onChange={(x) => act.update({ cubeHoverColor: x })}
+        />
+      </SettingsSection>
+      <SettingsSection
+        id="editGizmo"
+        title="Edit handles"
+        info="The arrows, rings and squares you drag to move, turn and resize: the transform gizmo, the clip box and shapes, and the clip planes. They keep this size on screen whatever the zoom."
+      >
+        <NumberInput
+          label="Size"
+          labelPosition="split"
+          tooltip="Size of the editing handles, in percent of the default (100)"
+          value={v.editGizmoSize}
+          min={EDIT_GIZMO_MIN_PCT}
+          max={EDIT_GIZMO_MAX_PCT}
+          step={EDIT_GIZMO_STEP_PCT}
+          unit="%"
+          onChange={(x) => act.update({ editGizmoSize: x })}
         />
       </SettingsSection>
     </div>

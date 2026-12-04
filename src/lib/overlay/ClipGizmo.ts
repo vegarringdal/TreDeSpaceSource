@@ -15,7 +15,9 @@
 //   axes           — display-only axis lines (the Transform Objects list).
 //
 // Hovering a handle (or dragging it) dims every other handle, so the one
-// that will move is plain to see.
+// that will move is plain to see. Arrows, rings and squares keep ONE size
+// on screen at any zoom (HANDLE_PX × the Settings size); only the face and
+// cylinder handles sit on the shape itself, as they resize it.
 
 import { m4AboutPoint, m4AxisRotate, m4AxisScale, m4Translate } from '../math/m4';
 import { projectToScreen } from '../math/project';
@@ -36,8 +38,16 @@ const SNAP = (15 * Math.PI) / 180;
 const DIM_OPACITY = 0.35;
 /** Pivot-placement rings sit inside the arrows, as a share of their length. */
 const PIVOT_RING_SHARE = 0.65;
-/** Display-only axes, as a share of the selection gizmo's arrow length. */
+/** Display-only axes, as a share of the handle length. */
 const SHOWN_AXES_SHARE = 0.8;
+/** Handle length on screen at size 100 %, in CSS px — the same at every
+ *  zoom, for every gizmo; Settings → Gizmo → Edit handles scales it. */
+const HANDLE_PX = 80;
+/** Plane gizmos' normal line, as a share of the handle length. */
+const PLANE_NORMAL_SHARE = 1.25;
+/** Handle-size factor limits (Settings value / 100). */
+const MIN_SIZE = 0.5;
+const MAX_SIZE = 3;
 
 /** Elements of one handle (or one plain mark when `key` is null), so the
  *  handles that are not hovered can be dimmed together. */
@@ -210,6 +220,8 @@ export class ClipGizmo {
   /** handle size multiplier: 2 on coarse-pointer (touch) devices, where a
    *  12 px handle is ~2 mm of glass */
   private readonly hit: number;
+  /** Settings → Gizmo → Edit handles size (1 = 100 %) */
+  private size = 1;
   private host: HTMLElement;
   private renderer: Renderer;
   private targets: () => GizmoTargets;
@@ -232,6 +244,16 @@ export class ClipGizmo {
     window.addEventListener('pointermove', this.onHover);
     window.addEventListener('pointerup', this.onUp);
     window.addEventListener('pointercancel', this.onUp);
+  }
+
+  /** Handle size factor (Settings → Gizmo → Edit handles, 1 = 100 %). */
+  setSize(size: number) {
+    this.size = Number.isFinite(size) ? Math.min(MAX_SIZE, Math.max(MIN_SIZE, size)) : 1;
+  }
+
+  /** Handle dot / square size factor: bigger on touch, and the Settings size. */
+  private get handleScale(): number {
+    return this.hit * this.size;
   }
 
   /** True while a handle drag is in progress (any target). */
@@ -446,10 +468,9 @@ export class ClipGizmo {
     return pts.join('');
   }
 
-  /** Handle length for the selection gizmo, in WORLD units: roughly constant
-   * on screen (~80 px) with a mild distance factor so far views read a touch
-   * bigger and close-ups a touch smaller — independent of selection size. */
-  private selRadius(center: V3): number {
+  /** Handle length in WORLD units at `center`: HANDLE_PX × the Settings
+   *  size on screen, whatever the zoom (× `share`). */
+  private handleLen(center: V3, share = 1): number {
     const s0 = this.toScreen(center);
     const f = this.renderer.camera.forward();
     const ref: V3 = Math.abs(f[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1];
@@ -464,10 +485,7 @@ export class ClipGizmo {
     if (ppw < 1e-4) {
       return 2;
     }
-    const eye = this.renderer.camera.eye();
-    const dist = Math.hypot(center[0] - eye[0], center[1] - eye[1], center[2] - eye[2]);
-    const px = 80 * Math.min(1.5, Math.max(0.7, (dist / 25) ** 0.25));
-    return px / ppw;
+    return (HANDLE_PX * this.size * share) / ppw;
   }
 
   /** Re-render the overlay (called once per frame from the viewport tick). */
@@ -556,7 +574,7 @@ export class ClipGizmo {
   }
 
   private drawBox(box: NonNullable<GizmoTargets['box']>, add: (key: string | null, ...els: string[]) => void) {
-    const h = this.hit;
+    const h = this.handleScale;
     const c = box.center;
     const cs = this.toScreen(c);
     const axes = quatAxes(box.rotation);
@@ -588,7 +606,7 @@ export class ClipGizmo {
       return;
     }
     if (box.mode === 'rotate') {
-      const radius = Math.max(...box.size) / 2 + 1;
+      const radius = this.handleLen(c);
       for (let a = 0; a < 3; a++) {
         this.addRing(add, `rotate:${a}`, c, axes[a], radius, AXIS_COLORS[a], 2.5);
       }
@@ -597,8 +615,8 @@ export class ClipGizmo {
     if (!cs) {
       return;
     }
+    const len = this.handleLen(c);
     for (let a = 0; a < 3; a++) {
-      const len = Math.max(box.size[a] / 2 + 1, 2);
       const ts = this.toScreen(add3(c, axes[a], len));
       if (!ts) {
         continue;
@@ -616,10 +634,10 @@ export class ClipGizmo {
   }
 
   private drawSel(sel: NonNullable<GizmoTargets['sel']>, add: (key: string | null, ...els: string[]) => void) {
-    const h = this.hit;
+    const h = this.handleScale;
     const c = sel.center;
     const cs = this.toScreen(c);
-    const radius = this.selRadius(c);
+    const radius = this.handleLen(c);
     const axes = quatAxes(sel.rotation);
     if (sel.mode === 'rotate') {
       for (let a = 0; a < 3; a++) {
@@ -667,7 +685,7 @@ export class ClipGizmo {
     if (!cs) {
       return;
     }
-    const len = this.selRadius(ax.center) * SHOWN_AXES_SHARE;
+    const len = this.handleLen(ax.center, SHOWN_AXES_SHARE);
     quatAxes(ax.rotation).forEach((dir, a) => {
       const ts = this.toScreen(add3(ax.center, dir, len));
       if (!ts) {
@@ -683,18 +701,19 @@ export class ClipGizmo {
   }
 
   private drawPlane(pl: PlaneTarget, pi: number, add: (key: string | null, ...els: string[]) => void) {
-    const h = this.hit;
+    const h = this.handleScale;
     const a = pl.anchor;
     const as = this.toScreen(a);
     if (!as) {
       return;
     }
+    const len = this.handleLen(a);
     if (pl.mode === 'rotate') {
       // world-axis rings reorienting the normal, plus the normal itself
       for (let ax = 0; ax < 3; ax++) {
-        this.addRing(add, `protate:${ax}:${pi}`, a, WORLD_AXES[ax], 2, AXIS_COLORS[ax], 2);
+        this.addRing(add, `protate:${ax}:${pi}`, a, WORLD_AXES[ax], len, AXIS_COLORS[ax], 2);
       }
-      const ts = this.toScreen(add3(a, pl.normal, 2.5));
+      const ts = this.toScreen(add3(a, pl.normal, len * PLANE_NORMAL_SHARE));
       if (ts) {
         add(
           null,
@@ -705,7 +724,7 @@ export class ClipGizmo {
       // arrows follow the PLANE's orientation: normal + two in-plane axes
       const paxes = planeAxes(pl.normal);
       for (let ax = 0; ax < 3; ax++) {
-        const ts = this.toScreen(add3(a, paxes[ax], 2));
+        const ts = this.toScreen(add3(a, paxes[ax], len));
         if (!ts) {
           continue;
         }
@@ -738,7 +757,7 @@ export class ClipGizmo {
     add(
       key,
       `<path d="${path}" fill="none" stroke="${color}" stroke-width="${width}" />`,
-      `<path data-h="${key}" d="${path}" fill="none" stroke="transparent" stroke-width="${14 * this.hit}" style="pointer-events:stroke;cursor:grab" />`,
+      `<path data-h="${key}" d="${path}" fill="none" stroke="transparent" stroke-width="${14 * this.handleScale}" style="pointer-events:stroke;cursor:grab" />`,
     );
   }
 
@@ -792,7 +811,7 @@ export class ClipGizmo {
         startParam: closestAxisParam(t.sel.center, axisDir, ray.origin, ray.dir),
         startCenter: [...t.sel.center],
         axisDir,
-        radius: this.selRadius(t.sel.center),
+        radius: this.handleLen(t.sel.center),
         last: null,
       };
       return;

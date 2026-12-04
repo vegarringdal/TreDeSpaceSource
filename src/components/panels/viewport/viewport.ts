@@ -357,6 +357,7 @@ export const viewport: PanelDefinition = {
         s.sketch ? s.sketchCubeTextColor : s.cubeTextColor,
       );
       navGizmo?.applyOptions(); // style, ball letters, snap dots, north marker
+      clipGizmo?.setSize(s.editGizmoSize / 100); // Settings → Gizmo → Edit handles
       o.fadeExp = s.sketch ? s.sketchFadeExp : s.fadeExp;
       o.depthThr = s.sketch ? s.sketchDepthThr : s.depthThr;
       o.normalThr = s.sketch ? s.sketchNormalThr : s.normalThr;
@@ -541,6 +542,7 @@ export const viewport: PanelDefinition = {
       consoleActions.markStartupDone();
 
       clipGizmo = new ClipGizmo(host, renderer, gizmoTargets);
+      clipGizmo.setSize(viewerState.get().editGizmoSize / 100);
       measureOverlay = new MeasureOverlay(host, renderer);
       labelOverlay = new LabelOverlay(host, renderer);
       residencyBoxes = new ResidencyBoxOverlay(host, renderer);
