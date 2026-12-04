@@ -16,7 +16,12 @@ import {
   newExternalPanelId,
   registerExternalPanels,
 } from './components/panels/ribbon-external/externalPanels';
-import { registerKioskToggle, registerSoloToggle } from './components/panels/ribbon-home/soloPanels';
+import {
+  registerCollapsePanels,
+  registerExpandPanels,
+  registerKioskToggle,
+  registerSoloToggle,
+} from './components/panels/ribbon-home/soloPanels';
 import { ribbonMeasurementsActions } from './components/panels/ribbon-measurements/ribbonMeasurements.actions';
 import { registerPanelEnsurer, registerPanelToggler } from './components/panels/ribbon-panels/panelToggle';
 import { ribbonSelectionTransformActions } from './components/panels/ribbon-selection-transform/ribbonSelectionTransform.actions';
@@ -239,6 +244,11 @@ export function useAppStartup(manager: DockManager): void {
     registerMeasurementsViewpointOpener(() => manager.openPanel('measurementsViewpoint'));
     registerMultiColorViewpointOpener(() => manager.openPanel('multiColorViewpoint'));
     registerSoloToggle(() => manager.toggleSolo());
+    registerCollapsePanels(() => {
+      const viewportGroup = manager.nodeOf('viewport');
+      manager.collapseAll({ except: viewportGroup ? [viewportGroup] : [] });
+    });
+    registerExpandPanels(() => manager.expandAll());
     // animation tool: panel access for actions / hotkeys / the mini-player,
     // the overlay library and the draft check
     registerAnimationDock({

@@ -39,7 +39,12 @@ import { ribbonClippingBoxState } from '../components/panels/ribbon-clipping-box
 import { ribbonClippingPlaneActions as plane } from '../components/panels/ribbon-clipping-plane/ribbonClippingPlane.actions';
 import { ribbonClippingPlaneState } from '../components/panels/ribbon-clipping-plane/ribbonClippingPlane.state';
 import { ribbonHomeActions as home } from '../components/panels/ribbon-home/ribbonHome.actions';
-import { toggleKiosk, toggleSoloPanels } from '../components/panels/ribbon-home/soloPanels';
+import {
+  collapsePanels,
+  expandPanels,
+  toggleKiosk,
+  toggleSoloPanels,
+} from '../components/panels/ribbon-home/soloPanels';
 import { ribbonMeasurementsActions as measure } from '../components/panels/ribbon-measurements/ribbonMeasurements.actions';
 import { PANEL_TOGGLES, panelToggleHotkeyId, togglePanelById } from '../components/panels/ribbon-panels/panelToggle';
 import { ribbonSelectionColorActions as colorNum } from '../components/panels/ribbon-selection-color/ribbonSelectionColor.actions';
@@ -808,6 +813,22 @@ export const HOTKEYS: HotkeyDef[] = [
     defaultKeys: 'ALT+F11',
     description: 'Close every panel except the main one (click again to restore)',
     run: () => toggleSoloPanels(),
+  },
+  {
+    id: 'view.collapsePanels',
+    category: 'View',
+    label: 'Collapse all panels',
+    defaultKeys: 'ALT 637',
+    description: "Collapse every panel group to its tab strip except the 3D view's (the ribbon stays)",
+    run: () => collapsePanels(),
+  },
+  {
+    id: 'view.expandPanels',
+    category: 'View',
+    label: 'Expand all panels',
+    defaultKeys: 'ALT 639',
+    description: 'Open every collapsed panel group back up',
+    run: () => expandPanels(),
   },
   ...(
     [

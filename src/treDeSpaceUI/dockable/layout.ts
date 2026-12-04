@@ -196,7 +196,8 @@ export function measureMin(node: LayoutNode, env: MeasureEnv): Size {
   if (node.type === 'tabs') {
     // Collapsed: the strip is the whole node, in either orientation.
     if (node.collapsed) {
-      return { width: env.headerHeight, height: env.headerHeight };
+      // a strip whose tabs wrapped stays as tall as its rows
+      return { width: env.headerHeight, height: Math.max(env.headerHeight, env.stripHeight?.(node.id) ?? 0) };
     }
     let width = 60;
     let height = 0;

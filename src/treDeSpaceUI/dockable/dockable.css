@@ -761,3 +761,53 @@ body.dock-dragging .dock-window-bar {
     font-size: 12px;
   }
 }
+
+/* --- tab-strip context menu (right-click a tab, a strip or a rail) --- */
+
+.dock-menu {
+  position: fixed;
+  z-index: 9998;
+  display: flex;
+  flex-direction: column;
+  min-width: 170px;
+  padding: 4px 0;
+  border: 1px solid var(--dock-line-hi);
+  border-radius: var(--dock-radius);
+  background: var(--dock-raised);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
+}
+.dock-menu-item {
+  padding: 4px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--dock-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dock-menu-item:hover:not(:disabled),
+.dock-menu-item:focus-visible {
+  background: var(--dock-line-hi);
+  color: var(--dock-text-hi);
+  outline: none;
+}
+.dock-menu-item:disabled {
+  color: var(--dock-text-dim);
+  opacity: 0.6;
+  cursor: default;
+}
+.dock-menu-sep {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--dock-line-hi);
+}
+.dock-menu-empty {
+  padding: 4px 12px;
+  color: var(--dock-text-dim);
+}
+@media (pointer: coarse) {
+  .dock-menu-item {
+    padding: 9px 14px;
+    font-size: 14px;
+  }
+}

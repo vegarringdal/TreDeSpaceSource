@@ -6,6 +6,18 @@ version at release time. See CLAUDE.md for the rule.
 
 Entries from before the stable pilot (0.26.1) have been removed.
 
+- **2026.12.04** (>0.26.15):
+  Panel groups get a right-click menu on their tabs and headers: close the
+  tab, the others, the group or every panel stacked in its column; float it;
+  collapse the group, the others in its column or the whole column; expand
+  all. A middle click closes a tab, and ALT 637 / ALT 639 collapse every
+  group except the 3D view / expand them all. A collapsed group whose tabs
+  had wrapped onto two rows now keeps both rows instead of cutting the
+  second off. For @tredespace/ui: `closeAll`, `collapseAll`, `expandAll`,
+  `columnOf`, `panelsIn`, `groupsIn`, `canClose`, `canCollapse`, and typed
+  events — `manager.on(type, fn)` / `onAny` / `useDockEvent` report open,
+  close (real or a layout swap), activate, collapse, float and dock from
+  every route.
 - **2026.12.04** (>0.26.14):
   Clipping planes follow the plane tool all the time: moving one plane's cut
   (arrow, Position, Center) takes the other planes' helper squares along to
