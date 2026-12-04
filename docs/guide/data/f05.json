@@ -38,7 +38,7 @@
       "fromGpu": true
     },
     "f05-gizmo": {
-      "w": 304,
+      "w": 345,
       "h": 103,
       "gpu": false,
       "marks": [
@@ -65,21 +65,28 @@
         },
         {
           "n": 4,
-          "x": 92.140625,
+          "x": 71.375,
+          "y": 29.328125,
+          "w": 49.109375,
+          "h": 21.328125
+        },
+        {
+          "n": 5,
+          "x": 133.484375,
           "y": 6,
           "w": 94.984375,
           "h": 33
         },
         {
-          "n": 5,
-          "x": 92.140625,
+          "n": 6,
+          "x": 133.484375,
           "y": 41,
           "w": 94.984375,
           "h": 33
         },
         {
-          "n": 6,
-          "x": 200.125,
+          "n": 7,
+          "x": 241.46875,
           "y": 6,
           "w": 90.203125,
           "h": 68
@@ -87,29 +94,36 @@
       ]
     },
     "f05-pivot-setting": {
-      "w": 128,
+      "w": 202,
       "h": 103,
       "gpu": false,
       "marks": [
         {
           "n": 1,
-          "x": 12.140625,
+          "x": 12.484375,
           "y": 6,
           "w": 102.59375,
           "h": 21.328125
         },
         {
           "n": 2,
-          "x": 12.140625,
+          "x": 12.484375,
           "y": 29.328125,
           "w": 102.59375,
           "h": 21.328125
         },
         {
           "n": 3,
-          "x": 12.140625,
+          "x": 12.484375,
           "y": 52.65625,
           "w": 102.59375,
+          "h": 21.328125
+        },
+        {
+          "n": 4,
+          "x": 117.078125,
+          "y": 29.328125,
+          "w": 72.109375,
           "h": 21.328125
         }
       ]
@@ -121,21 +135,21 @@
       "marks": [
         {
           "n": 1,
-          "x": 12.328125,
+          "x": 12.671875,
           "y": 6,
           "w": 95.046875,
           "h": 68
         },
         {
           "n": 2,
-          "x": 165.9375,
+          "x": 166.28125,
           "y": 6,
           "w": 39.34375,
           "h": 33
         },
         {
           "n": 3,
-          "x": 152.609375,
+          "x": 152.953125,
           "y": 46.5,
           "w": 66,
           "h": 22
@@ -149,28 +163,28 @@
       "marks": [
         {
           "n": 1,
-          "x": 12.609375,
+          "x": 12.953125,
           "y": 6,
           "w": 33,
           "h": 33
         },
         {
           "n": 2,
-          "x": 128.609375,
+          "x": 128.953125,
           "y": 6,
           "w": 87.65625,
           "h": 33
         },
         {
           "n": 3,
-          "x": 128.609375,
+          "x": 128.953125,
           "y": 41,
           "w": 87.65625,
           "h": 33
         },
         {
           "n": 4,
-          "x": 229.265625,
+          "x": 229.609375,
           "y": 6,
           "w": 48,
           "h": 21.328125
@@ -184,35 +198,35 @@
       "marks": [
         {
           "n": 1,
-          "x": 12.265625,
+          "x": 12.609375,
           "y": 6,
           "w": 99.734375,
           "h": 33
         },
         {
           "n": 2,
-          "x": 12.265625,
+          "x": 12.609375,
           "y": 41,
           "w": 99.734375,
           "h": 33
         },
         {
           "n": 3,
-          "x": 125,
+          "x": 125.34375,
           "y": 6,
           "w": 64,
           "h": 68
         },
         {
           "n": 4,
-          "x": 213.046875,
+          "x": 213.390625,
           "y": 6,
           "w": 73.359375,
           "h": 33
         },
         {
           "n": 5,
-          "x": 213.046875,
+          "x": 213.390625,
           "y": 41,
           "w": 73.359375,
           "h": 33
@@ -275,7 +289,7 @@
         },
         {
           "n": 4,
-          "x": 211,
+          "x": 185,
           "y": 142,
           "w": 24,
           "h": 24
@@ -297,14 +311,14 @@
         {
           "n": 7,
           "x": 103,
-          "y": 439.5625,
+          "y": 490.953125,
           "w": 210,
           "h": 24
         },
         {
           "n": 8,
           "x": 41,
-          "y": 471.5625,
+          "y": 522.953125,
           "w": 118.984375,
           "h": 24,
           "at": "bl"
@@ -350,17 +364,24 @@
         "keys": "ALT 112"
       },
       {
+        "section": "On/Off",
+        "label": "Local",
+        "icon": "",
+        "tooltip": "Local: the gizmo, the arrow steps and the 90° turns follow the object's own axes — its turn and its pivot axes — so a turned item tips about its own axes. Off: the model's axes (World). While animating the model's axes are used.",
+        "keys": "ALT 113"
+      },
+      {
         "section": "Pivot",
         "label": "Set Pivot",
         "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-crosshair \"><path d=\"M4 8v-2a2 2 0 0 1 2 -2h2\"></path><path d=\"M4 16v2a2 2 0 0 0 2 2h2\"></path><path d=\"M16 4h2a2 2 0 0 1 2 2v2\"></path><path d=\"M16 20h2a2 2 0 0 0 2 -2v-2\"></path><path d=\"M9 12l6 0\"></path><path d=\"M12 9l0 6\"></path></svg>",
-        "tooltip": "Place the object's pivot by hand: drag the arrows, then Lock. Rotate and scale turn around it, the gizmo sits on it, and the Transform Objects list shows it as the Pivot offset.",
+        "tooltip": "Place the object's pivot by hand: drag the arrows to move it, turn the rings (or Align on a face / edge) to set its axes, then Lock. Rotate and scale turn around it, scale runs along its axes, the gizmo sits on it, and the Transform Objects list shows it as the Pivot offset and axes.",
         "keys": "ALT 120"
       },
       {
         "section": "Pivot",
         "label": "Reset",
         "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-restore \"><path d=\"M3.06 13a9 9 0 1 0 .49 -4.087\"></path><path d=\"M3 4.001v5h5\"></path><path d=\"M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0\"></path></svg>",
-        "tooltip": "Drop the hand-placed pivot: back on the side picked under Pivot in the Transform Objects list (the centre by default)",
+        "tooltip": "Drop the hand-placed pivot: back on the side picked under Pivot in the Transform Objects list (the centre by default), with the model's axes",
         "keys": "ALT 121"
       },
       {
@@ -568,5 +589,5 @@
       }
     ]
   },
-  "appVersion": "0.26.12"
+  "appVersion": "0.26.14"
 }

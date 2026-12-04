@@ -212,6 +212,7 @@ function animObject(v: unknown, path: string): AnimObject {
     ...(exclude.length > 0 ? { exclude } : {}),
     ...(o.parent === undefined ? {} : { parent: str(o.parent, `${path}.parent`) }),
     pivot: pivot(o.pivot, `${path}.pivot`),
+    ...(o.axes === undefined ? {} : { axes: rotation(o.axes, `${path}.axes`) }),
     path: oneOf(o.path, ['straight', 'smooth'] as const, `${path}.path`, 'straight'),
     keys: byTime(arr(o.keys, `${path}.keys`, true).map((k, i) => objectKey(k, `${path}.keys[${i}]`))),
     ...(o.muted === true ? { muted: true } : {}),

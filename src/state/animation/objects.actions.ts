@@ -13,10 +13,11 @@ import {
   m4Multiply,
   m4TransformPoint,
   poseMatrix,
+  qNormalize,
 } from '../../lib/animation/interp';
 import { newId } from '../../lib/animation/io';
 import { keyHere, rePivot, SLIDE_DIRECTIONS, slideInKeys } from '../../lib/animation/keyRows';
-import type { AnimObject, Interp, MotionPath, ObjectPivot, V3 } from '../../lib/animation/types';
+import type { AnimObject, Interp, MotionPath, ObjectPivot, Quat, V3 } from '../../lib/animation/types';
 import { parentIn, ridesOn } from '../../lib/objectTree';
 import { db } from '../viewer/db';
 import { shortestItemSet } from '../viewer/shortestItemSet';
@@ -46,6 +47,16 @@ const MANY_OBJECTS = 50;
 /** Tenths of a millimetre are plenty for a pivot point. */
 function round4(v: number): number {
   return Math.round(v * 1e4) / 1e4 || 0;
+}
+
+/** Billionths are plenty for axes; w kept positive so a file stays tidy. */
+const QUAT_ROUND = 1e9;
+
+function roundQuat(q: Quat): Quat {
+  const n = qNormalize(q);
+  const s = n[3] < 0 ? -1 : 1;
+  const r = (v: number) => Math.round(v * s * QUAT_ROUND) / QUAT_ROUND || 0;
+  return [r(n[0]), r(n[1]), r(n[2]), r(n[3])];
 }
 
 /** The active scene's object with exactly these items (and leave-outs),
@@ -286,6 +297,26 @@ export const objectsActions = {
         pivot,
         keys: o.keys.map((k) => (k.pivot ? k : { ...k, ...rePivot(k, from, to) })),
       })),
+    );
+  },
+
+  /** The object's own axes (Object › Axes, or the pivot rings / Align while
+   *  authoring); null = the model's. Animation is rigid, so nothing moves:
+   *  only what Rotate in the Key panel and the gizmo's Local axes mean. */
+  setAxes(id: string, axes: Quat | null): void {
+    const o = findObject(animationDocState.get().doc, id)?.object;
+    if (!o) {
+      return;
+    }
+    const plain = !axes || Math.abs(Math.abs(qNormalize(axes)[3]) - 1) < 1e-12;
+    if (plain && !o.axes) {
+      return;
+    }
+    animationDocActions.commit((d) =>
+      mapObject(d, id, (x) => {
+        const { axes: _old, ...rest } = x;
+        return plain || !axes ? rest : { ...rest, axes: roundQuat(axes) };
+      }),
     );
   },
 

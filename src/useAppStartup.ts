@@ -18,7 +18,7 @@ import {
 } from './components/panels/ribbon-external/externalPanels';
 import { registerKioskToggle, registerSoloToggle } from './components/panels/ribbon-home/soloPanels';
 import { ribbonMeasurementsActions } from './components/panels/ribbon-measurements/ribbonMeasurements.actions';
-import { registerPanelToggler } from './components/panels/ribbon-panels/panelToggle';
+import { registerPanelEnsurer, registerPanelToggler } from './components/panels/ribbon-panels/panelToggle';
 import { ribbonSelectionTransformActions } from './components/panels/ribbon-selection-transform/ribbonSelectionTransform.actions';
 import { registerScansOpener } from './components/panels/scans/scansPanel';
 import { registerSqlAssetsOpener } from './components/panels/sql-assets/sqlAssetsPanel';
@@ -125,6 +125,11 @@ export function useAppStartup(manager: DockManager): void {
         return;
       }
       manager.togglePanel(id);
+    });
+    registerPanelEnsurer((id) => {
+      if (!kioskOn && manager.getPanel(id) && !manager.isOpen(id)) {
+        manager.openPanel(id);
+      }
     });
     // ui.showPanel / ui.hidePanel: toggle a dock panel by id (e.g. 'hierarchy')
     registerPanelControl({

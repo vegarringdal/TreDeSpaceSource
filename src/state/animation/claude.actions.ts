@@ -77,6 +77,7 @@ function preparedObjects(): BriefObject[] {
     ...(o.exclude?.length ? { exclude: o.exclude } : {}),
     ...(parentIn(all, o) ? { parent: o.parent } : {}),
     pivot: animationPivotOf(o, true),
+    ...(o.pivot.axes ? { axes: o.pivot.axes } : {}),
     move: o.move,
     rotate: o.rotate,
   }));

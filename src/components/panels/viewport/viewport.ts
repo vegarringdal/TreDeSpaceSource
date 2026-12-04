@@ -1,4 +1,3 @@
-import { sph } from '../../../lib/math/clipPlane';
 import { projectToScreen } from '../../../lib/math/project';
 import { ClipGizmo, type GizmoTargets } from '../../../lib/overlay/ClipGizmo';
 import { LabelOverlay } from '../../../lib/overlay/LabelOverlay';
@@ -14,6 +13,8 @@ import { attachMeasureAim, type MeasureAim } from './measureAim';
 import { attachMeasureBar } from './measureBar';
 import { traceMeasureProbe } from './measureTrace';
 import { attachNavGizmo, type NavGizmo } from './navGizmo';
+import { planeToolTarget } from './planeToolTarget';
+import { createSelectionGizmo } from './selectionGizmo';
 import { shapeGizmoTarget } from './shapeGizmo';
 import { attachSpaceCrosshair, type SpaceCrosshair } from './spaceCrosshair';
 
@@ -57,8 +58,6 @@ import { scanPhoto } from '../../../state/scans/scanPhoto';
 import { scanPoints } from '../../../state/scans/scanPoints';
 import { scansActions } from '../../../state/scans/scans.actions';
 import { scansState } from '../../../state/scans/scans.state';
-import { currentPivotWorld } from '../../../state/transform/transform.actions';
-import { transformState } from '../../../state/transform/transform.state';
 import { clipShapesState } from '../../../state/viewer/clipShapes.state';
 import { db } from '../../../state/viewer/db';
 import { onGpuDeviceLost, registerViewportRemount } from '../../../state/viewer/gpuRecovery';
@@ -69,13 +68,12 @@ import { residency } from '../../../state/viewer/residency';
 import { selectionState } from '../../../state/viewer/selection.state';
 import { spaceMouseActions } from '../../../state/viewer/spaceMouse.actions';
 import { collectStats, formatOverlay } from '../../../state/viewer/statsRows';
-import { gizmoCommitIntercepted, registerRenderer, viewerActions } from '../../../state/viewer/viewer.actions';
+import { registerRenderer, viewerActions } from '../../../state/viewer/viewer.actions';
 import { viewerState } from '../../../state/viewer/viewer.state';
 import { vramBudgetMb } from '../../../state/viewer/vramBudget';
 import { mountPlayBar } from '../animation-playbar/mountPlayBar';
 import { consoleActions } from '../console/console.actions';
 import { ribbonClippingBoxState } from '../ribbon-clipping-box/ribbonClippingBox.state';
-import { ribbonClippingPlaneActions } from '../ribbon-clipping-plane/ribbonClippingPlane.actions';
 import { ribbonClippingPlaneState } from '../ribbon-clipping-plane/ribbonClippingPlane.state';
 import { ribbonSelectionTransformActions } from '../ribbon-selection-transform/ribbonSelectionTransform.actions';
 import { ribbonSelectionTransformState } from '../ribbon-selection-transform/ribbonSelectionTransform.state';
@@ -258,127 +256,17 @@ export const viewport: PanelDefinition = {
     let detachAnimation: (() => void) | null = null;
     let unmountPlayBar: (() => void) | null = null;
     let removeMeasureKeys: (() => void) | null = null;
-    // selection-gizmo drag bookkeeping: the live preview matrix (gizmo rides
-    // along) and the pivot position frozen at pivot-drag start
-    let liveMatrix: Float32Array | null = null;
-    let pivotDragBase: [number, number, number] = [0, 0, 0];
-    let selCenterBase: [number, number, number] = [0, 0, 0];
+    const selectionGizmo = createSelectionGizmo();
     const clipGizmoDragging = () => clipGizmo?.dragging ?? false;
-    // the gizmo moves something only when the selection is an object: while
-    // animating an animation object owning selected items (a drag poses
-    // it), else the current transform object
-    const selectionMovable = () =>
-      gizmoCommitIntercepted()
-        ? animationUiState.get().objectSelection.length > 0
-        : transformState.get().currentId !== null;
 
     const gizmoTargets = (): GizmoTargets => {
       const box = ribbonClippingBoxState.get();
-      const planes = ribbonClippingPlaneState.get();
-      const { min, max } = renderer.sceneBounds;
-      const center: [number, number, number] = Number.isFinite(min[0])
-        ? [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2]
-        : [0, 0, 0];
-      // first enabled plane in rotate mode gets the normal handle
-      const AXES = ['x', 'y', 'z'] as const;
-      const COLORS = ['#ef4444', '#16a34a', '#3b82f6'];
-      // every enabled plane whose Gizmo toggle is on gets its own handles:
-      // move arrows normally, rotation rings when rotate mode is active
-      const planeTargets: GizmoTargets['planes'] = [];
-      AXES.forEach((axis, i) => {
-        const pl = planes[axis];
-        if (!pl.enabled || !pl.gizmo) {
-          return;
-        }
-        const base = pl.anchor ?? center;
-        const n = sph(pl.el, pl.az);
-        planeTargets.push({
-          mode: pl.rotateMode ? 'rotate' : 'move',
-          anchor: [base[0] + n[0] * pl.position, base[1] + n[1] * pl.position, base[2] + n[2] * pl.position],
-          normal: n,
-          color: COLORS[i],
-          onRotate: (el, az) => {
-            ribbonClippingPlaneActions.setEl(axis, el);
-            ribbonClippingPlaneActions.setAz(axis, az);
-          },
-          onMove: (p) => {
-            // new plane point -> back out the anchor (point = anchor + n*position)
-            ribbonClippingPlaneActions.setAnchor(axis, [
-              p[0] - n[0] * pl.position,
-              p[1] - n[1] * pl.position,
-              p[2] - n[2] * pl.position,
-            ]);
-          },
-        });
-      });
-      // selection transform gizmo (Transform ribbon): world axes at the
-      // selection center (or the locked pivot for rotate/scale); drags
-      // preview via model_global and bake on release. In pivot-placement
-      // mode the same arrows move the PIVOT instead of the geometry.
-      const tr = ribbonSelectionTransformState.get();
-      const selSt = selectionState.get();
-      let sel: GizmoTargets['sel'] = null;
-      if (tr.pivotSetting && tr.pivot) {
-        const base: [number, number, number] = [...tr.pivot];
-        sel = {
-          mode: 'pivot',
-          center: base,
-          // g is a pure translation relative to drag start; the gizmo
-          // captured `center` at pointerdown so base+g is the new pivot
-          onDrag: (g) =>
-            ribbonSelectionTransformActions.movePivot([
-              pivotDragBase[0] + g[12],
-              pivotDragBase[1] + g[13],
-              pivotDragBase[2] + g[14],
-            ]),
-          // nothing to bake — the base re-syncs to the pivot once the drag ends
-          onCommit: () => {},
-        };
-        if (!clipGizmoDragging()) {
-          pivotDragBase = base;
-        }
-      } else if (tr.gizmoMode !== 'none' && selSt.count > 0 && selSt.bounds && selectionMovable()) {
-        const { min: bmin, max: bmax } = selSt.bounds;
-        // where the gizmo rests: the locked pivot (rotate / scale), else the
-        // current transform object's own pivot, else the selection center.
-        // Frozen while a drag is previewed or being committed — the object's
-        // pose lands a moment before the preview is dropped.
-        if (!liveMatrix) {
-          const objectPivot = gizmoCommitIntercepted() ? null : currentPivotWorld();
-          selCenterBase =
-            tr.pivot && tr.gizmoMode !== 'move'
-              ? [...tr.pivot]
-              : objectPivot
-                ? [...objectPivot]
-                : [(bmin[0] + bmax[0]) / 2, (bmin[1] + bmax[1]) / 2, (bmin[2] + bmax[2]) / 2];
-        }
-        let center: [number, number, number] = [...selCenterBase];
-        // live drag: the gizmo rides along with the previewed group transform
-        if (liveMatrix) {
-          const g = liveMatrix;
-          center = [
-            g[0] * center[0] + g[4] * center[1] + g[8] * center[2] + g[12],
-            g[1] * center[0] + g[5] * center[1] + g[9] * center[2] + g[13],
-            g[2] * center[0] + g[6] * center[1] + g[10] * center[2] + g[14],
-          ];
-        }
-        sel = {
-          mode: tr.gizmoMode,
-          center,
-          onDrag: (g) => {
-            liveMatrix = g;
-            viewerActions.liveSelectionTransform(g);
-          },
-          onCommit: (g) =>
-            void viewerActions.bakeSelectionTransform(g).then(() => {
-              liveMatrix = null; // bounds are refreshed; drop the preview offset
-            }),
-        };
-      }
       // armed clip SHAPE takes the box-gizmo slot; the default box is fallback
       const shapeTarget = shapeGizmoTarget();
       return {
-        sel,
+        // selection transform gizmo (Transform ribbon) — selectionGizmo.ts
+        sel: selectionGizmo.target(clipGizmoDragging()),
+        axes: selectionGizmo.shownAxes(),
         box:
           shapeTarget ??
           (box.enabled && box.boxOn && box.helper && box.gizmoMode !== 'none'
@@ -391,7 +279,7 @@ export const viewport: PanelDefinition = {
                 onRotate: (q) => ribbonClippingBoxState.set({ rotation: q }),
               }
             : null),
-        planes: planeTargets,
+        planeTool: planeToolTarget(),
       };
     };
 
@@ -431,6 +319,8 @@ export const viewport: PanelDefinition = {
         s.sketch ? s.sketchCubeTextColor : s.cubeTextColor,
       );
       navGizmo?.applyOptions(); // style, ball letters, snap dots, north marker
+      clipGizmo?.setSize(s.editGizmoSize / 100); // Settings → Gizmo → Edit handles
+      clipGizmo?.setGuideColor(s.editGizmoGuideColor);
       o.fadeExp = s.sketch ? s.sketchFadeExp : s.fadeExp;
       o.depthThr = s.sketch ? s.sketchDepthThr : s.depthThr;
       o.normalThr = s.sketch ? s.sketchNormalThr : s.normalThr;
@@ -615,6 +505,8 @@ export const viewport: PanelDefinition = {
       consoleActions.markStartupDone();
 
       clipGizmo = new ClipGizmo(host, renderer, gizmoTargets);
+      clipGizmo.setSize(viewerState.get().editGizmoSize / 100);
+      clipGizmo.setGuideColor(viewerState.get().editGizmoGuideColor);
       measureOverlay = new MeasureOverlay(host, renderer);
       labelOverlay = new LabelOverlay(host, renderer);
       residencyBoxes = new ResidencyBoxOverlay(host, renderer);
@@ -751,6 +643,20 @@ export const viewport: PanelDefinition = {
         // the pivot to the clicked item's center — the selection stays put
         // (a selection change would reset the pivot session)
         const trs = ribbonSelectionTransformState.get();
+        // pivot placement + "align": consume the click, line the nearest
+        // pivot axis up with the clicked edge (its direction) or face (its
+        // normal)
+        if (trs.pivotSetting && trs.pivotAligning) {
+          const snap = { ...measurementsState.get().snap, enabled: true, corner: false, edge: true, seam: false };
+          void renderer.probeMeasureAsync(e.offsetX, e.offsetY, snap).then((p) => {
+            if (p?.kind === 'edge' && p.edgeDir) {
+              ribbonSelectionTransformActions.alignPivotTo(p.edgeDir, 'edge');
+            } else if (p?.normal) {
+              ribbonSelectionTransformActions.alignPivotTo(p.normal, 'face');
+            }
+          });
+          return;
+        }
         if (trs.pivotSetting && trs.pivotFromItem) {
           void renderer.pickItem(e.offsetX, e.offsetY).then(async (id) => {
             const hit = id !== null ? renderer.itemFromGlobalId(id) : null;

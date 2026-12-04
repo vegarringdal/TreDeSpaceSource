@@ -121,6 +121,7 @@ export const fromTransformActions = {
         ...(set.exclude.length > 0 ? { exclude: set.exclude } : {}),
         ...(parent ? { parent } : {}),
         pivot: animationPivotOf(o, o !== root || leftBehind.length === 0),
+        ...(o.pivot.axes ? { axes: [...o.pivot.axes] } : {}),
         path: 'straight',
         keys: [{ t: FIRST_KEY_S, move: [...o.move], rotate: [...o.rotate], interp: 'smooth' }],
       };

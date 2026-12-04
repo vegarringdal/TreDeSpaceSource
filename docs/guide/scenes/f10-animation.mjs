@@ -147,7 +147,8 @@ async function captureKeyPanel(ctx) {
       // the section's header bar: the section itself now runs past the picture
       { n: 6, el: { ...KP, section: 'Object', css: ':scope > div', nth: 0 } },
       { n: 7, el: { ...KP, section: 'Items' } },
-      { n: 8, el: { ...KP, section: 'Slide in' } },
+      // header bar too: the Axes row pushed the section's end past the picture
+      { n: 8, el: { ...KP, section: 'Slide in', css: ':scope > div', nth: 0 } },
     ],
   });
   await ctx.harvest('animation', { key: 'animationObject' });

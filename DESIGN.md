@@ -331,7 +331,7 @@ own. Key facts, kept here so the port history isn't lost:
   Center, outline helpers, ShapeSet JSON save/load.
 - **Clip gizmo rules** (2026-09-04): one SVG gizmo (`ClipGizmo.ts`) serves
   the main box, the armed clip shape (which wins the box slot) and every
-  enabled plane whose Gizmo toggle is on (each plane has its own handles). `M` cycles move → rotate → scale on whatever it targets
+  clipping planes' shared plane tool (below). `M` cycles move → rotate → scale on whatever it targets
   (off → on at the last mode); `X` hides it and brings it back where it was —
   the armed shape, or the main box when that shape is gone — at its last mode,
   without touching clipping itself (Z). `6 Axis` defaults on for the main box
@@ -340,6 +340,32 @@ own. Key facts, kept here so the port history isn't lost:
   bottom handles moving one end only — `mode: 'cylinder'`). The plane's
   gizmo has its own per-axis toggle, independent of the Helper marker.
   Ribbon `Resize (Main)` / `Move (Main)` say which box they act on.
+  Hovering or dragging a handle dims the others; an arrow or square also
+  shows the dashed guide line it moves along (Settings → Gizmo → Edit
+  handles → Guide line sets its colour, next to Size).
+- **Clipping planes › Plane tool** (2026-12-04): ONE tool for all three
+  planes instead of a gizmo each (`clipPlaneTool.ts` geometry,
+  `planeToolTarget.ts`). It sits where the enabled planes meet
+  (`planesMeet`: least squares onto every plane, a tiny pull to the planes'
+  mean point fixing the directions no plane decides, refined so the corner
+  is exact): their corner with three, a point on the shared line with two.
+  A plane whose Gizmo toggle is on gets a dotted arrow along its normal in
+  its colour — it moves only that cut (`movePlaneThrough`: the position that
+  puts the plane through the dragged point). The directions no plane
+  crosses (`freeDirections`: two, one or none) get solid grey arrows that
+  slide the tool: every enabled plane's anchor moves to the spot on it
+  nearest the new point (`slideTool`), so helpers and rotation pivots move
+  and no cut does. The planes follow the tool all the time: every plane
+  change (`patch` → `followTool`) re-anchors the enabled planes on the new
+  meeting point, so moving one cut takes the others' helpers along. The
+  first plane switched on starts at the last click; one switched on beside
+  others starts at the tool's point (Center moves it to a click). Rotate is one plane at a time (on for one = off for the
+  others, a second click = off); turning it on re-pivots that plane on the
+  tool's point (anchor = the point, position 0 — the point is on the plane,
+  so the cut stays), and the tool then shows only that plane's world-axis
+  rings there, each drag re-pivoting on the plane point (`turnAbout`) so the
+  ring and the typed el/az turn about the same spot. The Z plane starts
+  flipped (keeps what is below), so a level cut reads as a plan from above.
 - **Transform objects**: New Object makes the selection an object with one
   pose; move/rotate/scale gizmo with custom pivot (lock/adjust/item-pivot),
   nudge/rotate-90° grids, move-to-click, sub-objects that ride on their
@@ -1613,20 +1639,57 @@ TransformObject
 │                      ({ store, group, name } — the snapshot identity);
 │                      absent = every loaded model (older files)
 ├── parent?            id of the object it rides on
-├── pivot              { at: side | point, offset? } — a KeyPivot
+├── pivot              { at: side | point, offset?, axes? } — a KeyPivot
+│                      plus the object's own axes (quaternion, rest frame)
 ├── move, rotate, scale   ONE absolute pose (m, quaternion, per-axis factor)
 └── muted?             shown at rest, the pose kept
 ```
 
 - **One absolute pose, not a list of steps.** `D = T(move) · T(q) · R ·
-  S · T(−q)`, q the pivot in rest coordinates (`poseMatrix`). Two nudges of
-  1 m are "moved 2 m". This is an animation object key plus scale.
+  A · S · A⁻¹ · T(−q)`, q the pivot in rest coordinates, A the pivot axes
+  (`poseMatrix`; without axes A = I, `D = T(move) · T(q) · R · S · T(−q)`).
+  Two nudges of 1 m are "moved 2 m". This is an animation object key plus
+  scale.
 - **Scale is the object's own** (`S` before `R`): a factor per own axis, so
-  a pose never skews. A world-axis stretch from the gizmo is taken along the
-  object's own axes — each axis grows by how much the matrix stretches its
-  direction (`applyWorld`) — exact for an even scale and for an axis the
-  object is lined up with, the closest own-axes scale otherwise. No mirrors
+  a pose never skews. A stretch from the gizmo is taken along the object's
+  own axes — each axis grows by how much the matrix stretches its direction
+  (`applyWorld`) — exact for an even scale and for an axis the object is
+  lined up with, the closest own-axes scale otherwise. No mirrors
   (`MIN_SCALE`). Animation stays rigid; scale will not travel there.
+- **Pivot axes (2026-12)**: an item that is not lined up with the model (a
+  nozzle at 37°) gets its own axes, `pivot.axes` (rest frame). They only
+  change what "own axes" means — the scale runs along them and the gizmo
+  shows them in Local — so `move` and `rotate` keep their meaning and an
+  object without axes is unchanged. The pivot offset stays in model axes.
+  Changing the axes re-says the pose (`reAxes`): exact under an even scale,
+  the closest non-skewing pose under an uneven one. Set by the pivot
+  placement's rings, by **Align** (a click lines the nearest axis up with
+  the probed face normal or edge direction, `alignNearestAxis` — the least
+  turn, so face-then-edge sets all three) or typed in the list. A box side
+  (front, top …) is still a side of the model-axis rest box; a side of a box
+  in the pivot axes would need the item's vertices, not its AABB.
+- **Local / World** (ribbon, default Local, persisted): the gizmo, the
+  arrow steps and the 90° turns use the object's drawn axes —
+  `drawnAxes` = turn(parent) · rotate · axes — or the model's. The turn of
+  a matrix is read with a polar decomposition (`nearestRotation`), not its
+  columns: a stretch along a turned axis (what a Local scale handle makes)
+  then carries no false turn. While animating the gizmo follows the
+  authored animation object's own axes (below).
+- **Rotate in the panels is about the own axes** when there are any
+  (`rotationInAxes` = A⁻¹ · R · A, back with `rotationFromAxes`): Rotate Z
+  of a slanted stem turns it about the stem. Only the fields change; the
+  file keeps `rotate` in model axes, so files and the AI brief read the
+  same.
+- **Animation objects have `axes` too** (object level, not per key —
+  per-key axes would make neighbouring keys' numbers mean different
+  things). Animation is rigid, so they move nothing; they set what the Key
+  panel's Rotate (key and next key) means and the gizmo's Local frame —
+  `gizmoAxesNow` = the object's pose at the time slider turning its axes.
+  Set in Object › Axes, or by the Transform ribbon's pivot rings / Align
+  while authoring: Lock writes them (`gizmoPivotSync.lockAxes`) while the
+  pivot point still becomes the key's offset. To animation carries a
+  transform object's `pivot.axes` along; the brief lists them. An older
+  build ignores the field (the parser reads only what it knows).
 - **Parents compose**: what is drawn is `W = W(parent) · D`
   (`worldMatrices`; a muted object's own D is left out, a missing parent or
   a loop counts as none). A child's `move` is therefore in its parent's

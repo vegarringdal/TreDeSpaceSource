@@ -122,7 +122,11 @@ function pivot(v: unknown, path: string): TransformPivot {
   }
   const p = record(v, path);
   const at = isPivotAnchor(p.at) ? p.at : v3(p.at, `${path}.at`);
-  return p.offset === undefined ? { at } : { at, offset: v3(p.offset, `${path}.offset`) };
+  return {
+    at,
+    ...(p.offset === undefined ? {} : { offset: v3(p.offset, `${path}.offset`) }),
+    ...(p.axes === undefined ? {} : { axes: quat(p.axes, `${path}.axes`) }),
+  };
 }
 
 function object(v: unknown, path: string): TransformObject {

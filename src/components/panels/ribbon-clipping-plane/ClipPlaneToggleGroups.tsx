@@ -49,7 +49,7 @@ export function ClipPlaneToggleGroups() {
             key={axis}
             size="mini"
             label="Gizmo"
-            tooltip={`Show the ${axis.toUpperCase()} plane's transform tool in the viewport (move arrows, or rotation rings in Rotate mode)`}
+            tooltip={`Show the ${axis.toUpperCase()} plane on the plane tool in the viewport: its dotted arrow moves its cut (its rings in Rotate mode). The tool sits where the enabled planes meet; its solid arrows slide it along them.`}
             selected={s[axis].gizmo}
             shortcut={`clip.plane.${axis}.gizmo`}
             onClick={() => act.toggleGizmo(axis)}

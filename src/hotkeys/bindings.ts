@@ -111,6 +111,7 @@ function bump(field: keyof ViewerState, delta: number, lo: number, hi: number) {
  *  filled up: each keeps a fixed key so no other section's default moves. */
 const LATE_SECTION_KEYS: Partial<Record<SettingsSectionId, string>> = {
   navGizmo: 'ALT 1265',
+  editGizmo: 'ALT 1266',
 };
 
 // singleton number-input steppers (per-axis clipping + component-local opacity
@@ -212,6 +213,15 @@ export const HOTKEYS: HotkeyDef[] = [
     run: () => tx.setGizmoMode('scale'),
   },
   {
+    id: 'transform.gizmo.local',
+    category: 'Transform',
+    label: 'Local / world axes',
+    defaultKeys: 'ALT 113',
+    description:
+      "Toggle whether the gizmo, the arrow steps and the 90° turns follow the object's own axes (Local) or the model's (World)",
+    run: () => tx.toggleSpace(),
+  },
+  {
     id: 'transform.pivot.set',
     category: 'Transform',
     label: 'Set / adjust pivot',
@@ -234,6 +244,16 @@ export const HOTKEYS: HotkeyDef[] = [
     defaultKeys: 'ALT 122',
     description: 'Toggle placing the pivot on the next clicked item',
     run: () => tx.togglePivotFromItem(),
+  },
+  {
+    id: 'transform.pivot.align',
+    category: 'Transform',
+    label: 'Align pivot axes',
+    defaultKeys: 'ALT 123',
+    description:
+      'While placing the pivot: toggle lining the nearest pivot axis up with the next clicked face (its normal) or edge',
+    context: () => ribbonSelectionTransformState.get().pivotSetting,
+    run: () => tx.togglePivotAlign(),
   },
   {
     id: 'transform.pivot.lock',
@@ -2979,7 +2999,7 @@ export const HOTKEYS: HotkeyDef[] = [
       category: 'Clipping',
       label: `Plane ${axis.toUpperCase()}: rotate mode`,
       defaultKeys: `ALT ${303 + i * 3}`,
-      description: `Toggle rotate mode for the ${axis.toUpperCase()} plane`,
+      description: `Toggle rotate mode for the ${axis.toUpperCase()} plane (one plane at a time: the others stop rotating)`,
       run: () => plane.rotate(axis),
     },
     {
@@ -2995,7 +3015,7 @@ export const HOTKEYS: HotkeyDef[] = [
       category: 'Clipping',
       label: `Plane ${axis.toUpperCase()}: gizmo`,
       defaultKeys: `ALT ${{ x: 314, y: 315, z: 316 }[axis]}`,
-      description: `Show the ${axis.toUpperCase()} plane's transform tool in the viewport`,
+      description: `Show the ${axis.toUpperCase()} plane's arrow (or rings, in Rotate mode) on the plane tool in the viewport`,
       run: () => plane.toggleGizmo(axis),
     },
     {

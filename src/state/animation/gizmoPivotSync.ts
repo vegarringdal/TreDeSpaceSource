@@ -7,13 +7,14 @@
 // writes the key's offset from the side it names, which later keys carry on.
 
 import { ribbonSelectionTransformState } from '../../components/panels/ribbon-selection-transform/ribbonSelectionTransform.state';
-import { m4InvertRigid, m4TransformPoint } from '../../lib/animation/interp';
+import { m4InvertRigid, m4TransformPoint, qConj, qMul, qNormalize, rotationOf } from '../../lib/animation/interp';
 import { choiceOf, keyPivotPoint, pivotSpec, pivotThrough } from '../../lib/animation/pivots';
-import type { AnimObject, KeyPivot, V3 } from '../../lib/animation/types';
+import type { AnimObject, KeyPivot, Quat, V3 } from '../../lib/animation/types';
 import { animationDocState } from './animationDoc.state';
 import { animationUiState } from './animationUi.state';
 import { activeScene } from './docEdit';
 import { keysActions } from './keys.actions';
+import { objectsActions } from './objects.actions';
 import { playerState } from './player.state';
 import { posingActions } from './posing.actions';
 import { rowObject } from './rows';
@@ -155,7 +156,29 @@ function onRibbonPivot(): void {
 // actions
 // -----------------------------------------------------------------------------
 
+/** The authored object's own axes where it is drawn now (world): its pose
+ *  at the time slider turning its `axes` — the gizmo's frame in Local while
+ *  authoring; null without an object row current. */
+export function gizmoAxesNow(): Quat | null {
+  const t = target();
+  if (!t) {
+    return null;
+  }
+  return qNormalize(qMul(rotationOf(objectPoseNow(t.object)), t.object.axes ?? [0, 0, 0, 1]));
+}
+
 export const gizmoPivotSync = {
+  /** Pivot placement locked with axes `axesWorld` (world, the rings /
+   *  Align): they become the authored object's own axes. */
+  lockAxes(axesWorld: Quat): void {
+    const t = target();
+    if (!t) {
+      return;
+    }
+    const turnNow = rotationOf(objectPoseNow(t.object));
+    objectsActions.setAxes(t.object.id, qNormalize(qMul(qConj(turnNow), axesWorld)));
+  },
+
   /** Authoring on / off: keep the gizmo's pivot and the key's one point;
    *  off, a pivot this put there goes back to the selection's centre. */
   install(on: boolean): void {

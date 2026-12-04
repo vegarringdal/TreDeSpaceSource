@@ -38,7 +38,7 @@
       "fromGpu": true
     },
     "f02-onoff": {
-      "w": 239,
+      "w": 245,
       "h": 103,
       "gpu": false,
       "marks": [
@@ -46,104 +46,101 @@
           "n": 1,
           "x": 12,
           "y": 8.65625,
-          "w": 30.1875,
+          "w": 30.234375,
           "h": 16
         },
         {
           "n": 2,
-          "x": 44.1875,
+          "x": 44.234375,
           "y": 6,
-          "w": 56.515625,
+          "w": 58.875,
           "h": 21.328125
         },
         {
           "n": 3,
-          "x": 113.703125,
+          "x": 116.109375,
           "y": 6,
-          "w": 56.09375,
+          "w": 57.6875,
           "h": 21.328125
         },
         {
           "n": 4,
-          "x": 171.796875,
+          "x": 175.796875,
           "y": 6,
-          "w": 54.203125,
+          "w": 55.96875,
           "h": 21.328125
         }
-      ],
-      "fromGpu": true
+      ]
     },
     "f02-position": {
-      "w": 381,
+      "w": 399,
       "h": 103,
       "gpu": false,
       "marks": [
         {
           "n": 1,
-          "x": 12,
+          "x": 12.765625,
           "y": 52.65625,
-          "w": 80.1875,
+          "w": 82.390625,
           "h": 21.328125
         },
         {
           "n": 2,
-          "x": 119.1875,
+          "x": 122.15625,
           "y": 53.65625,
-          "w": 94,
+          "w": 110,
           "h": 19.328125
         },
         {
           "n": 3,
-          "x": 276.1875,
+          "x": 295.15625,
           "y": 53.65625,
           "w": 66,
           "h": 19.328125
         }
-      ],
-      "fromGpu": true
+      ]
     },
     "f02-rotation": {
-      "w": 491,
+      "w": 497,
       "h": 103,
       "gpu": false,
       "marks": [
         {
           "n": 1,
-          "x": 12.1875,
+          "x": 12.15625,
           "y": 52.65625,
-          "w": 62.65625,
+          "w": 63.1875,
           "h": 21.328125
         },
         {
           "n": 2,
-          "x": 87.84375,
+          "x": 88.34375,
           "y": 52.65625,
-          "w": 78.28125,
+          "w": 81.296875,
           "h": 21.328125
         },
         {
           "n": 3,
-          "x": 193.125,
+          "x": 196.640625,
           "y": 53.65625,
           "w": 66,
           "h": 19.328125
         },
         {
           "n": 4,
-          "x": 311.125,
+          "x": 314.640625,
           "y": 53.65625,
           "w": 66,
           "h": 19.328125
         },
         {
           "n": 5,
-          "x": 415.125,
+          "x": 418.640625,
           "y": 6,
-          "w": 64.0625,
+          "w": 66.21875,
           "h": 68
         }
-      ],
-      "fromGpu": true
+      ]
     },
     "f02-task-plan-viewport": {
       "w": 1110,
@@ -215,21 +212,21 @@
         "section": "Visibility",
         "label": "Gizmo",
         "icon": "",
-        "tooltip": "Show the X plane's transform tool in the viewport (move arrows, or rotation rings in Rotate mode)",
+        "tooltip": "Show the X plane on the plane tool in the viewport: its dotted arrow moves its cut (its rings in Rotate mode). The tool sits where the enabled planes meet; its solid arrows slide it along them.",
         "keys": "ALT 314"
       },
       {
         "section": "Visibility",
         "label": "Gizmo",
         "icon": "",
-        "tooltip": "Show the Y plane's transform tool in the viewport (move arrows, or rotation rings in Rotate mode)",
+        "tooltip": "Show the Y plane on the plane tool in the viewport: its dotted arrow moves its cut (its rings in Rotate mode). The tool sits where the enabled planes meet; its solid arrows slide it along them.",
         "keys": "ALT 315"
       },
       {
         "section": "Visibility",
         "label": "Gizmo",
         "icon": "",
-        "tooltip": "Show the Z plane's transform tool in the viewport (move arrows, or rotation rings in Rotate mode)",
+        "tooltip": "Show the Z plane on the plane tool in the viewport: its dotted arrow moves its cut (its rings in Rotate mode). The tool sits where the enabled planes meet; its solid arrows slide it along them.",
         "keys": "ALT 316"
       },
       {
@@ -362,21 +359,21 @@
         "section": "Rotation",
         "label": "Rotate",
         "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-rotate \"><path d=\"M19.95 11a8 8 0 1 0 -.5 4m.5 5v-5h-5\"></path></svg>",
-        "tooltip": "Toggle rotate mode for the X plane",
+        "tooltip": "Turn the X plane: unlocks its angles and shows its rings on the plane tool, turning about the tool's point. One plane at a time — click again to stop.",
         "keys": "ALT 303"
       },
       {
         "section": "Rotation",
         "label": "Rotate",
         "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-rotate \"><path d=\"M19.95 11a8 8 0 1 0 -.5 4m.5 5v-5h-5\"></path></svg>",
-        "tooltip": "Toggle rotate mode for the Y plane",
+        "tooltip": "Turn the Y plane: unlocks its angles and shows its rings on the plane tool, turning about the tool's point. One plane at a time — click again to stop.",
         "keys": "ALT 306"
       },
       {
         "section": "Rotation",
         "label": "Rotate",
         "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-rotate \"><path d=\"M19.95 11a8 8 0 1 0 -.5 4m.5 5v-5h-5\"></path></svg>",
-        "tooltip": "Toggle rotate mode for the Z plane",
+        "tooltip": "Turn the Z plane: unlocks its angles and shows its rings on the plane tool, turning about the tool's point. One plane at a time — click again to stop.",
         "keys": "ALT 309"
       },
       {
@@ -472,5 +469,5 @@
       }
     ]
   },
-  "appVersion": "0.26.3"
+  "appVersion": "0.26.14"
 }

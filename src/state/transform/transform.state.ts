@@ -23,6 +23,9 @@ export interface TransformState {
   lastCurrentId: string | null;
   /** by object id; filled in by the worker after every change of items */
   info: Record<string, TransformObjectInfo>;
+  /** objects whose axes are shown in the view (the list's axes button);
+   *  session only, not saved */
+  axesShown: string[];
   undoDepth: number;
   redoDepth: number;
 }
@@ -32,6 +35,7 @@ export const transformState = createStore<TransformState>({
   currentId: null,
   lastCurrentId: null,
   info: {},
+  axesShown: [],
   undoDepth: 0,
   redoDepth: 0,
 });

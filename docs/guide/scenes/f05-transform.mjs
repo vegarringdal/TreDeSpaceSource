@@ -73,9 +73,10 @@ async function captureGroups(ctx) {
       { n: 1, el: { ...RB, section: 'On/Off', text: 'Move' } },
       { n: 2, el: { ...RB, section: 'On/Off', text: 'Rotate' } },
       { n: 3, el: { ...RB, section: 'On/Off', text: 'Scale' } },
-      { n: 4, el: { ...RB, text: 'Set Pivot' } },
-      { n: 5, el: { ...RB, section: 'Pivot', text: 'Reset' } },
-      { n: 6, el: { ...RB, text: 'Auto Disable' } },
+      { n: 4, el: { ...RB, section: 'On/Off', text: 'Local' } },
+      { n: 5, el: { ...RB, text: 'Set Pivot' } },
+      { n: 6, el: { ...RB, section: 'Pivot', text: 'Reset' } },
+      { n: 7, el: { ...RB, text: 'Auto Disable' } },
     ],
   });
 
@@ -86,6 +87,7 @@ async function captureGroups(ctx) {
       { n: 1, el: { ...RB, text: 'Lock' } },
       { n: 2, el: { ...RB, text: 'Cancel' } },
       { n: 3, el: { ...RB, text: 'Item Pivot' } },
+      { n: 4, el: { ...RB, text: 'Align' } },
     ],
   });
   await ctx.click({ ...RB, text: 'Cancel' });

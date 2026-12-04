@@ -621,6 +621,12 @@ face names.
 - **`gizmoBallsBgColor` / `gizmoBallsBgOpacity`** set the see-through sphere
   behind the axis balls: a `'#rrggbb'` colour (default `'#ffffff'`) and an
   opacity in percent, 0–100 (default 15; 0 hides it).
+- **`editGizmoSize`** sizes the editing handles (the transform gizmo, the clip
+  box and shapes, the clip planes' tool) in percent, 50–300 (default 100);
+  they keep that size on screen at every zoom.
+- **`editGizmoGuideColor`** is the `'#rrggbb'` colour (default `'#9ca3af'`)
+  of the dashed guide line an editing arrow or square shows while hovered or
+  dragged — the line it moves along.
 - **Face names.** `labels` takes any subset of the six faces (`front back
   left right top bottom`); an empty name restores that face's default, and
   names are cut to 5 characters. The axis balls show their first letters.
@@ -633,6 +639,7 @@ payload:  { gizmoStyle: 'cube', northAngle: 30, gizmoNorthMarker: true, labels: 
 response: { gizmoStyle: 'cube', gizmoBallClick: 'viewFrom', gizmoSnapDots: 'iso', topViewHeading: 'keep',
             northAngle: 30, gizmoNorthMarker: true, gizmoBallsBgColor: '#ffffff', gizmoBallsBgOpacity: 15,
             cubeFaceColor: '#2f3641', cubeLineColor: '#4d5665', cubeTextColor: '#c9cfd8', cubeHoverColor: '#4a6d9c',
+            editGizmoSize: 100, editGizmoGuideColor: '#9ca3af',
             labels: { front: 'S', back: 'N', left: 'LEFT', right: 'RIGHT', top: 'UP', bottom: 'BOT' } }
 ```
 

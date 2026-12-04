@@ -2,6 +2,7 @@ import { IconCrosshair, IconTrash } from '@tabler/icons-react';
 import { Button, Checkbox, Collapsible, SegmentedControl, Select, TextInput } from '@treDeSpaceUI/widgets';
 import type { AnimObject, ObjectPivot, PivotAnchor } from '../../../lib/animation/types';
 import { objectsActions } from '../../../state/animation/objects.actions';
+import { ObjectAxesField } from './ObjectAxesField';
 import { ObjectItemsFields } from './ObjectItemsFields';
 import { ObjectRidesOnField } from './ObjectRidesOnField';
 import { SlideInFields } from './SlideInFields';
@@ -50,8 +51,7 @@ const pivotMode = (p: ObjectPivot) => (Array.isArray(p) ? 'point' : p);
 // -----------------------------------------------------------------------------
 
 /** The object itself: name, items (added and left out), what it rides on,
- *  pivot, path,
- *  Slide in, mute, delete. */
+ *  pivot, own axes, path, Slide in, mute, delete. */
 export function KeyObjectInfo({ object }: { object: AnimObject }) {
   const handlePivot = (m: PivotAnchor | 'point') => {
     if (m === 'point') {
@@ -96,6 +96,7 @@ export function KeyObjectInfo({ object }: { object: AnimObject }) {
             onClick={() => objectsActions.pivotFromGizmo(object.id)}
           />
         </div>
+        <ObjectAxesField object={object} labelWidth={LABEL_W} />
         <div className="flex items-center gap-2 text-xs">
           <span className="shrink-0 text-slate-400" style={{ width: LABEL_W }}>
             Path
