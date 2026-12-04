@@ -48,6 +48,14 @@ export interface ViewerState {
   /** Cull upgrade (DESIGN.md › Animation): rigid-transformed and animated meshlets
    *  keep the cone + HZB occlusion tests instead of always drawing in-frustum. */
   cullMoved: boolean;
+  /** Before the GPU cull, test each model's box on the CPU and leave models
+   *  that are off-screen or clipped away out of both cull passes. Off by
+   *  default: it costs a little CPU per model every culled frame. */
+  modelCullSkip: boolean;
+  /** Let a second frame start on the GPU before the last one finished:
+   *  smoother when the GPU is the limit, one frame more input latency and
+   *  more GPU load. Off by default. */
+  twoFramesInFlight: boolean;
   /** Render scale (canvas px per CSS px). Ignored when useDevicePixelRatio. */
   pixelRatio: number;
   /** Follow window.devicePixelRatio instead of the fixed pixelRatio. */
@@ -194,6 +202,11 @@ export interface ViewerState {
   /** Budget cut: drop hidden items from budget packs (frees their VRAM for
    *  visible detail; they re-pack in on unhide). */
   vramDropHidden: boolean;
+  /** Clip test for "is this zone seen": the zone's box itself with the clip
+   *  shapes combined (as the model-level cull skip does) instead of the
+   *  sphere around it, so long zones that miss a slice box lose detail too.
+   *  Off by default (the sphere test is the long-standing behaviour). */
+  vramBoxClip: boolean;
   /** Small top-right viewport chip showing what the VRAM budget is doing
    *  (optimizing / settled / waiting) while a budget is active. */
   vramActivityHud: boolean;
@@ -242,6 +255,8 @@ export const initialViewerState: ViewerState = {
   msaa4x: true,
   freezeCull: false,
   cullMoved: false,
+  modelCullSkip: false,
+  twoFramesInFlight: false,
   pixelRatio: 1,
   useDevicePixelRatio: false,
   smartPixelRatio: true,
@@ -324,6 +339,7 @@ export const initialViewerState: ViewerState = {
   vramCutSizeM: 0.5,
   vramCutDistM: 200,
   vramDropHidden: true,
+  vramBoxClip: false,
   vramActivityHud: true,
   // on: a budget is only ever set on GPUs where a 32-sample re-convergence
   // per commit is the expensive part of "optimizing"

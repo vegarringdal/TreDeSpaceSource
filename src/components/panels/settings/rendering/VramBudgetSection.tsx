@@ -95,6 +95,13 @@ export function VramBudgetSection() {
         onChange={(x) => act.update({ vramDropHidden: x })}
       />
       <Checkbox
+        label="Exact clip test"
+        tooltip="Decide whether a model is cut away by clipping from its box itself, with the clip box, planes and multi-box combined — instead of the sphere around it. A long model that misses a slice box then counts as unseen and gives its VRAM to what you look at. The same test Culling → Skip models outside view and clipping uses. Off = the sphere test"
+        shortcut="render.vramBoxClip"
+        checked={v.vramBoxClip}
+        onChange={(x) => act.update({ vramBoxClip: x })}
+      />
+      <Checkbox
         label="Pause AO / TAA while optimizing"
         tooltip="While a burst of swaps lands, render single-sample frames (no TAA history, no AO) and converge once at the end — instead of re-converging a picture every commit throws away. Edges look aliased for those seconds."
         shortcut="render.vramHoldAccum"
