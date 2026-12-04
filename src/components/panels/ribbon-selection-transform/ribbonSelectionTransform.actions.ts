@@ -1,6 +1,9 @@
 import { toast } from '@treDeSpaceUI/widgets';
+import { qRotate } from '../../../lib/animation/interp';
+import { alignNearestAxis } from '../../../lib/transform/axes';
+import type { Quat, V3 } from '../../../lib/transform/types';
 import { playerState } from '../../../state/animation/player.state';
-import { currentPivotWorld, NEED_OBJECT, transformActions } from '../../../state/transform/transform.actions';
+import { currentFrameWorld, NEED_OBJECT, transformActions } from '../../../state/transform/transform.actions';
 import { selectionState } from '../../../state/viewer/selection.state';
 import { viewerActions } from '../../../state/viewer/viewer.actions';
 import { consoleActions } from '../console/console.actions';
@@ -9,8 +12,9 @@ import { type RibbonSelectionTransformState, ribbonSelectionTransformState } fro
 
 const log = (label: string) => consoleActions.log('info', `SelectionTransform → ${label}`);
 
-// Move faces -> world axis + direction (same convention as the clipping box:
-// L/R = ±x, F/B = ∓y — front faces the default camera at -y — Bt/T = ±z).
+// Move faces -> axis + direction (same convention as the clipping box:
+// L/R = ±x, F/B = ∓y — front faces the default camera at -y — Bt/T = ±z), of
+// the object's own axes in Local, of the model's in World.
 const FACE: Record<string, { axis: 0 | 1 | 2; dir: 1 | -1 }> = {
   L: { axis: 0, dir: -1 },
   R: { axis: 0, dir: 1 },
@@ -20,8 +24,9 @@ const FACE: Record<string, { axis: 0 | 1 | 2; dir: 1 | -1 }> = {
   T: { axis: 2, dir: 1 },
 };
 
-// Named 90° reorientations: which world axis takes face A onto face B
-// (right-handed rotations; front = -y, so top(+z) -> front is +90° about x).
+// Named 90° reorientations: which axis (own in Local, model's in World) takes
+// face A onto face B (right-handed rotations; front = -y, so top(+z) -> front
+// is +90° about x).
 export const ROTATIONS: Record<string, { axis: 0 | 1 | 2; dir: 1 | -1 }> = {
   topToFront: { axis: 0, dir: 1 },
   topToBack: { axis: 0, dir: -1 },
@@ -35,12 +40,34 @@ const UNIT_SCALE = { m: 1, cm: 0.01, mm: 0.001 } as const;
 
 const QUARTER_TURN_DEG = 90;
 
+const NO_TURN: Quat = [0, 0, 0, 1];
+
+const UNIT_AXES: readonly V3[] = [
+  [1, 0, 0],
+  [0, 1, 0],
+  [0, 0, 1],
+];
+
 /** While animating the pivot here is the picked key's (gizmoPivotSync keeps
  *  the two in step); otherwise it is the current transform object's own —
  *  placing it writes that object's pivot, so the ribbon and the Transform
  *  Objects list never hold two different pivots. */
 function isAnimating(): boolean {
   return playerState.get().status !== 'off';
+}
+
+/** Which way the ribbon's arrows and turns point: the current object's own
+ *  axes in Local (the model's while animating or without an object). */
+function frameAxes(): Quat {
+  if (ribbonSelectionTransformState.get().space === 'world' || isAnimating()) {
+    return NO_TURN;
+  }
+  return currentFrameWorld()?.axes ?? NO_TURN;
+}
+
+/** Axis `axis` of the ribbon's frame, as a world direction. */
+function frameAxis(axis: 0 | 1 | 2): V3 {
+  return qRotate(frameAxes(), UNIT_AXES[axis]);
 }
 
 /** Selection center from the cached bounds (fallback for pivot init). */
@@ -61,7 +88,7 @@ selectionState.subscribe(() => {
   lastSelKey = key;
   const st = ribbonSelectionTransformState.get();
   if (st.pivot || st.pivotSetting) {
-    ribbonSelectionTransformState.set({ pivot: null, pivotSetting: false });
+    ribbonSelectionTransformState.set({ pivot: null, pivotAxes: null, pivotSetting: false, pivotAligning: false });
   }
 });
 
@@ -103,13 +130,15 @@ export const ribbonSelectionTransformActions = {
     if (!s.offOnRibbonSwitch) {
       return;
     }
-    if (s.gizmoMode === 'none' && !s.pivotSetting && !s.pivotFromItem && !s.moveToClickArmed) {
+    if (s.gizmoMode === 'none' && !s.pivotSetting && !s.pivotFromItem && !s.pivotAligning && !s.moveToClickArmed) {
       return;
     }
     ribbonSelectionTransformState.set({
       gizmoMode: 'none',
       pivotSetting: false,
+      pivotAxes: null,
       pivotFromItem: false,
+      pivotAligning: false,
       moveToClickArmed: false,
     });
     log('Auto disable → disarmed on ribbon switch');
@@ -121,6 +150,15 @@ export const ribbonSelectionTransformActions = {
     ribbonSelectionTransformState.set({ gizmoMode });
     log(`Gizmo → ${gizmoMode}`);
   },
+  /** Local: the gizmo, the arrows and the turns follow the object's own
+   *  axes; World: the model's. */
+  setSpace(space: RibbonSelectionTransformState['space']) {
+    ribbonSelectionTransformState.set({ space });
+    log(`Axes → ${space === 'local' ? "Local (the object's own)" : "World (the model's)"}`);
+  },
+  toggleSpace() {
+    ribbonSelectionTransformActions.setSpace(ribbonSelectionTransformState.get().space === 'local' ? 'world' : 'local');
+  },
   /** Move the current object one step in the face direction. */
   nudge(side: string) {
     const f = FACE[side];
@@ -128,7 +166,7 @@ export const ribbonSelectionTransformActions = {
       return;
     }
     const { step, unit } = ribbonSelectionTransformState.get();
-    transformActions.nudge(f.axis, f.dir * step * UNIT_SCALE[unit]);
+    transformActions.nudge(frameAxis(f.axis), f.dir * step * UNIT_SCALE[unit]);
   },
   /** Even scale about the pivot: the selection's largest side grows or
    *  shrinks by one step (in the chosen unit). */
@@ -143,51 +181,96 @@ export const ribbonSelectionTransformActions = {
     if (!r) {
       return;
     }
-    transformActions.rotate(r.axis, r.dir * QUARTER_TURN_DEG, ribbonSelectionTransformState.get().pivot);
+    transformActions.rotate(frameAxis(r.axis), r.dir * QUARTER_TURN_DEG, ribbonSelectionTransformState.get().pivot);
   },
   // -----------------------------------------------------------------------------
   // custom pivot (native T6 pivot origin: set → drag arrows → lock)
   // -----------------------------------------------------------------------------
-  /** Start placing the pivot: the arrows appear on the current object's
-   *  pivot (while animating: on the pivot already here, else the selection
-   *  center). */
+  /** Start placing the pivot: the arrows (and, outside animation, the
+   *  rings that turn its axes) appear on the current object's pivot (while
+   *  animating: on the pivot already here, else the selection center). */
   startSetPivot() {
     const st = ribbonSelectionTransformState.get();
-    const start = isAnimating() ? (st.pivot ?? boundsCenter() ?? [0, 0, 0]) : currentPivotWorld();
+    const animating = isAnimating();
+    const frame = animating ? null : currentFrameWorld();
+    const start = animating ? (st.pivot ?? boundsCenter() ?? [0, 0, 0]) : frame?.point;
     if (!start) {
       toast.info(NEED_OBJECT);
       return;
     }
-    ribbonSelectionTransformState.set({ pivotSetting: true, pivot: [start[0], start[1], start[2]] });
-    log('Pivot placement — drag the arrows, then Lock');
+    ribbonSelectionTransformState.set({
+      pivotSetting: true,
+      pivot: [start[0], start[1], start[2]],
+      pivotAxes: frame ? [...frame.axes] : null,
+    });
+    log(
+      animating
+        ? 'Pivot placement — drag the arrows, then Lock'
+        : 'Pivot placement — drag the arrows, turn the rings (or Align on a face / edge), then Lock',
+    );
   },
   /** Keep the placed pivot. Outside animation it becomes the current
-   *  object's pivot (its offset in the list) and nothing is held here. */
+   *  object's pivot (its offset and axes in the list) and nothing is held
+   *  here. */
   lockPivot() {
-    const p = ribbonSelectionTransformState.get().pivot;
+    const { pivot: p, pivotAxes } = ribbonSelectionTransformState.get();
+    const done = { pivotSetting: false, pivotFromItem: false, pivotAligning: false, pivotAxes: null };
     if (p && !isAnimating()) {
-      const wrote = transformActions.setCurrentPivotWorld([p[0], p[1], p[2]]);
-      ribbonSelectionTransformState.set({ pivotSetting: false, pivotFromItem: false, pivot: null });
+      const wrote = transformActions.setCurrentPivotWorld([p[0], p[1], p[2]], pivotAxes ?? undefined);
+      ribbonSelectionTransformState.set({ ...done, pivot: null });
       log(wrote ? `Object pivot placed at (${p.map((v) => v.toFixed(2)).join(', ')})` : 'Pivot placement dropped');
       return;
     }
-    ribbonSelectionTransformState.set({ pivotSetting: false, pivotFromItem: false });
+    ribbonSelectionTransformState.set(done);
     if (p) {
       log(`Pivot locked at (${p.map((v) => v.toFixed(2)).join(', ')})`);
     }
   },
   cancelPivot() {
-    ribbonSelectionTransformState.set({ pivotSetting: false, pivot: null, pivotFromItem: false });
+    ribbonSelectionTransformState.set({
+      pivotSetting: false,
+      pivot: null,
+      pivotAxes: null,
+      pivotFromItem: false,
+      pivotAligning: false,
+    });
     log('Pivot placement cancelled');
   },
   /** Drop a hand-placed pivot: the current object's goes back on the side
-   *  the list names (while animating: the key's own). */
+   *  the list names, with the model's axes (while animating: the key's
+   *  own). */
   resetPivot() {
     if (!isAnimating()) {
       transformActions.resetCurrentPivot();
     }
-    ribbonSelectionTransformState.set({ pivot: null, pivotSetting: false, pivotFromItem: false });
+    ribbonSelectionTransformState.set({
+      pivot: null,
+      pivotAxes: null,
+      pivotSetting: false,
+      pivotFromItem: false,
+      pivotAligning: false,
+    });
     log('Pivot reset');
+  },
+  /** The pivot axes being placed, turned by a ring drag (world). */
+  turnPivotAxes(axes: Quat) {
+    ribbonSelectionTransformState.set({ pivotAxes: axes });
+  },
+  /** Placement-mode helper: while on, clicking a face lines the nearest
+   *  pivot axis up with its normal, clicking an edge with its direction. */
+  togglePivotAlign() {
+    const on = !ribbonSelectionTransformState.get().pivotAligning;
+    ribbonSelectionTransformState.set({ pivotAligning: on, ...(on ? { pivotFromItem: false } : {}) });
+    log(`Align ${on ? 'on — click a face or an edge to line the nearest axis up with it' : 'off'}`);
+  },
+  /** Called from the viewport on a face / edge click while Align is on. */
+  alignPivotTo(dir: V3, what: 'face' | 'edge') {
+    const axes = ribbonSelectionTransformState.get().pivotAxes;
+    if (!axes) {
+      return;
+    }
+    ribbonSelectionTransformState.set({ pivotAxes: alignNearestAxis(axes, dir) });
+    log(`Pivot axes lined up with the clicked ${what}`);
   },
   movePivot(p: [number, number, number]) {
     ribbonSelectionTransformState.set({ pivot: p });
@@ -197,7 +280,7 @@ export const ribbonSelectionTransformActions = {
    * click is consumed — the selection (and the pivot session) is untouched. */
   togglePivotFromItem() {
     const on = !ribbonSelectionTransformState.get().pivotFromItem;
-    ribbonSelectionTransformState.set({ pivotFromItem: on });
+    ribbonSelectionTransformState.set({ pivotFromItem: on, ...(on ? { pivotAligning: false } : {}) });
     log(`Item pivot ${on ? 'on — click an item to move the pivot to its center' : 'off'}`);
   },
   /** Called from the viewport on item click while the helper is active. */

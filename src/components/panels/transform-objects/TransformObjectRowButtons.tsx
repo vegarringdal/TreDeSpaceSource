@@ -1,15 +1,16 @@
-import { IconEye, IconEyeOff, IconListTree, IconPointer, IconRestore, IconTrash } from '@tabler/icons-react';
+import { IconEye, IconEyeOff, IconGizmo, IconListTree, IconPointer, IconRestore, IconTrash } from '@tabler/icons-react';
 import { Button } from '@treDeSpaceUI/widgets';
 import { isIdentityPose } from '../../../lib/transform/pose';
 import type { TransformObject } from '../../../lib/transform/types';
 import { transformActions as act } from '../../../state/transform/transform.actions';
+import { transformState } from '../../../state/transform/transform.state';
 import { transformObjectsUiActions as ui } from './transformObjectsUi.actions';
 
 const ICON = 14;
 
 /** One object's header buttons: open / close the rows of its sub-objects
  *  (when it has any), pick it (its items become the selection, so the ribbon
- *  moves it), mute, reset and delete. The hotkeys act on the current object,
+ *  moves it), show its axes in the view, mute, reset and delete. The hotkeys act on the current object,
  *  so only its row shows them. */
 export function TransformObjectRowButtons({
   object,
@@ -23,6 +24,8 @@ export function TransformObjectRowButtons({
   /** animation is active: mute, reset and delete are off */
   isResting: boolean;
 }) {
+  const isAxesShown = transformState.useSelect((s) => s.axesShown.includes(object.id));
+
   return (
     <>
       {hasSubObjects && (
@@ -42,6 +45,14 @@ export function TransformObjectRowButtons({
         tooltip="Select this object's items — it becomes the current object, the one the ribbon and the gizmo move"
       >
         <IconPointer size={ICON} />
+      </Button>
+      <Button
+        iconOnly
+        active={isAxesShown}
+        onClick={() => act.toggleAxesShown(object.id)}
+        tooltip="Show this object's axes in the view, at its pivot — they follow what you type below (Move, Rotate, Pivot offset and axes)"
+      >
+        <IconGizmo size={ICON} />
       </Button>
       <Button
         iconOnly

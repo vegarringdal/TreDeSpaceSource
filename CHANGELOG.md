@@ -6,6 +6,30 @@ version at release time. See CLAUDE.md for the rule.
 
 Entries from before the stable pilot (0.26.1) have been removed.
 
+- **2026.12.04** (>0.26.14):
+  Transform objects get their own axes. An item that is not lined up with the
+  model (a nozzle at an angle) could only be scaled and tipped along the
+  model's X/Y/Z, and its pivot had a position but no direction. The pivot now
+  has optional **axes** (`pivot.axes` in the file; absent = the model's, so
+  existing objects and files are unchanged): the scale runs along them and the
+  gizmo follows them. Set them while placing the pivot — new rings next to the
+  arrows, or **Align** (ALT 123: click a face to line the nearest axis up with
+  its normal, then an edge to twist the other two) — or type them as
+  **Pivot axes** in the Transform Objects list. Reset drops them with the
+  offset.
+  New **Local** toggle in the Transform ribbon's On/Off group (ALT 113, on by
+  default, remembered): the move / rotate / scale handles, the arrow steps and
+  the 90° turns follow the object's own axes, so a turned box can be tipped
+  about its own edge. Off = the model's axes, as before.
+  Gizmo handles now react to the pointer: hovering (or dragging) a ring, arrow
+  or square dims the others — for the selection, clip box / shape and plane
+  gizmos alike.
+  The Transform Objects list has a new axes button per row: it shows that
+  object's axes in the view at its pivot, following every typed number.
+  Fixed on the way: a scale drag along an axis that is not one of the model's
+  added a small false turn (the turn of the drag matrix was read from its
+  columns; now a polar decomposition).
+
 - **2026.12.03** (>0.26.13):
   Noted a suspected GPU-hang path in `plans/outline_potential_issue.md`: the
   hidden part of the selection outline draws every in-view meshlet of the

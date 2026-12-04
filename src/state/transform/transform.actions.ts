@@ -5,18 +5,22 @@
 
 import { toast } from '@treDeSpaceUI/widgets';
 import { dialogs } from '../../components/dialogs/dialogs.actions';
-import { m4Multiply, m4TransformPoint } from '../../lib/animation/interp';
+import { m4Multiply, m4TransformPoint, qConj, qMul, qNormalize } from '../../lib/animation/interp';
 import { pivotThrough } from '../../lib/animation/pivots';
 import type { Result } from '../../lib/result';
 import { newTransformId, parseTransformDoc, serializeTransformDoc } from '../../lib/transform/io';
 import {
   applyWorld,
+  axesOf,
+  drawnAxes,
   identityMatrix,
   invertAffine,
   isIdentityPose,
+  nearestRotation,
   parentMatrix,
   pivotPoint,
   poseMatrix,
+  reAxes,
   reParent,
   rePivot,
   ridesOn,
@@ -28,6 +32,7 @@ import {
   IDENTITY_POSE,
   type ModelRef,
   type Pose,
+  type Quat,
   type TransformObject,
   type TransformPivot,
   type V3,
@@ -72,7 +77,20 @@ const undoStack: TransformObject[][] = [];
 const redoStack: TransformObject[][] = [];
 let lastCoalesce = '';
 let lastCommitAt = 0;
-let pivotMemo: { state: unknown; point: V3 | null } = { state: null, point: null };
+let pivotMemo: { state: unknown; frame: ObjectFrame | null } = { state: null, frame: null };
+let shownMemo: { state: unknown; frames: ShownAxes[] } = { state: null, frames: [] };
+
+/** Where an object's pivot is drawn and which way its own axes point there
+ *  (world). */
+export interface ObjectFrame {
+  point: V3;
+  axes: Quat;
+}
+
+/** An object whose axes the Transform Objects list shows in the view. */
+export interface ShownAxes extends ObjectFrame {
+  id: string;
+}
 
 // -----------------------------------------------------------------------------
 // helpers
@@ -129,6 +147,25 @@ function mapObject(id: string, fn: (o: TransformObject) => TransformObject): Tra
 
 function pivotOf(o: TransformObject): V3 {
   return pivotPoint(o.pivot, restBoxes().get(o.id));
+}
+
+/** Two rotations that turn the same way (q and −q included). */
+function sameTurn(a: Quat, b: Quat): boolean {
+  const na = qNormalize(a);
+  const nb = qNormalize(b);
+  return Math.abs(na[0] * nb[0] + na[1] * nb[1] + na[2] * nb[2] + na[3] * nb[3]) > 1 - 1e-12;
+}
+
+/** World axes `axesWorld` said as `o`'s pivot axes (rest coordinates):
+ *  drawn axes = turn(above) · rotate · axes. */
+function restAxes(o: TransformObject, above: ArrayLike<number>, axesWorld: Quat): Quat {
+  const turned = qMul(nearestRotation(above), qNormalize(o.rotate));
+  const a = qNormalize(qMul(qConj(turned), qNormalize(axesWorld)));
+  return roundPose({ ...IDENTITY_POSE, rotate: a }).rotate;
+}
+
+function pivotKey(p: TransformPivot): string {
+  return JSON.stringify([p.at, p.offset ?? null, p.axes ?? null]);
 }
 
 /** A name no other object has ("Pump", "Pump 2"). */
@@ -197,20 +234,35 @@ function aboutPoint(linear: Float64Array, c: V3): Float64Array {
   return g;
 }
 
-/** A turn of `degrees` about world axis `axis`. */
-function axisTurn(axis: 0 | 1 | 2, degrees: number): Float64Array {
+/** A turn of `degrees` about the world direction `dir` (unit). */
+function dirTurn(dir: V3, degrees: number): Float64Array {
   const rad = (degrees * Math.PI) / 180;
   const c = Math.cos(rad);
   const s = Math.sin(rad);
-  const a = (axis + 1) % 3;
-  const b = (axis + 2) % 3;
+  const t = 1 - c;
+  const [x, y, z] = dir;
   const g = new Float64Array(16);
-  g[0] = g[5] = g[10] = g[15] = 1;
-  g[a * 4 + a] = c;
-  g[a * 4 + b] = s;
-  g[b * 4 + a] = -s;
-  g[b * 4 + b] = c;
+  g[0] = t * x * x + c;
+  g[1] = t * x * y + s * z;
+  g[2] = t * x * z - s * y;
+  g[4] = t * x * y - s * z;
+  g[5] = t * y * y + c;
+  g[6] = t * y * z + s * x;
+  g[8] = t * x * z + s * y;
+  g[9] = t * y * z - s * x;
+  g[10] = t * z * z + c;
+  g[15] = 1;
   return g;
+}
+
+/** Where `o`'s pivot is drawn and which way its axes point (world). */
+function frameOf(
+  o: TransformObject,
+  objects: readonly TransformObject[],
+  world?: ReadonlyMap<string, Float64Array>,
+): ObjectFrame {
+  const above = parentMatrix(objects, restBoxes(), o.id, world);
+  return { point: worldPivot(o, pivotOf(o), above), axes: drawnAxes(o, above) };
 }
 
 // -----------------------------------------------------------------------------
@@ -220,14 +272,35 @@ function axisTurn(axis: 0 | 1 | 2, degrees: number): Float64Array {
 /** Where the current object's pivot is drawn (world) — what the gizmo sits
  *  on and the ribbon turns about; null without a current object. */
 export function currentPivotWorld(): V3 | null {
+  return currentFrameWorld()?.point ?? null;
+}
+
+/** The current object's pivot and own axes as drawn (world) — the gizmo's
+ *  frame in Local; null without a current object. */
+export function currentFrameWorld(): ObjectFrame | null {
   const s = transformState.get();
   if (pivotMemo.state === s) {
-    return pivotMemo.point;
+    return pivotMemo.frame;
   }
   const o = current();
-  const point = o ? worldPivot(o, pivotOf(o), parentMatrix(s.objects, restBoxes(), o.id)) : null;
-  pivotMemo = { state: s, point };
-  return point;
+  const frame = o ? frameOf(o, s.objects) : null;
+  pivotMemo = { state: s, frame };
+  return frame;
+}
+
+/** The objects whose axes the Transform Objects list shows in the view, at
+ *  their pivots as drawn. */
+export function shownAxesWorld(): ShownAxes[] {
+  const s = transformState.get();
+  if (shownMemo.state === s) {
+    return shownMemo.frames;
+  }
+  const shown = new Set(s.axesShown);
+  const list = s.objects.filter((o) => shown.has(o.id));
+  const world = list.length > 0 ? worldMatrices(s.objects, restBoxes()) : undefined;
+  const frames = list.map((o) => ({ id: o.id, ...frameOf(o, s.objects, world) }));
+  shownMemo = { state: s, frames };
+  return frames;
 }
 
 // -----------------------------------------------------------------------------
@@ -322,7 +395,9 @@ export const transformActions = {
         return [o];
       }
       const { parent: _old, ...rest } = o;
-      return [{ ...rest, ...(gone.parent ? { parent: gone.parent } : {}), ...reParent(o, pivotOf(o), from, to) }];
+      return [
+        { ...rest, ...(gone.parent ? { parent: gone.parent } : {}), ...reParent(o, pivotOf(o), from, to, axesOf(o)) },
+      ];
     });
     void commit(next);
   },
@@ -425,46 +500,80 @@ export const transformActions = {
     );
   },
 
-  /** What the object's numbers are about. It stays where it is drawn: the
-   *  pose is said about the new pivot. */
+  /** What the object's numbers are about (its pivot point and axes). It
+   *  stays where it is drawn: the pose is said about the new pivot — exactly,
+   *  unless new axes meet an uneven scale (then the closest pose that does
+   *  not skew). */
   setPivot(id: string, pivot: TransformPivot): void {
     const o = find(id);
     if (!o || resting()) {
       return;
     }
     const box = restBoxes().get(id);
-    const pose = rePivot(o, pivotPoint(o.pivot, box), pivotPoint(pivot, box));
+    const from = { q: pivotPoint(o.pivot, box), axes: axesOf(o) };
+    const to = { q: pivotPoint(pivot, box), axes: pivot.axes ?? IDENTITY_POSE.rotate };
+    const sameAxes = sameTurn(from.axes, to.axes);
+    const pose = sameAxes ? rePivot(o, from.q, to.q, from.axes) : reAxes(o, from, to);
     void commit(
       mapObject(id, (x) => ({ ...x, pivot, ...pose })),
       `pivot:${id}`,
     );
   },
 
+  /** The object's own axes where the model has it (the list's Pivot axes);
+   *  null = the model's axes. */
+  setPivotAxes(id: string, axes: Quat | null): void {
+    const o = find(id);
+    if (!o) {
+      return;
+    }
+    const { axes: _old, ...rest } = o.pivot;
+    transformActions.setPivot(id, axes && !sameTurn(axes, IDENTITY_POSE.rotate) ? { ...rest, axes } : rest);
+  },
+
   /** The current object's pivot put on world point `p` (the ribbon's Set
    *  Pivot → Lock, or an item's centre): written as the offset from the side
-   *  its pivot names, so the list shows it. The object stays where it is
-   *  drawn. False without a current object. */
-  setCurrentPivotWorld(p: V3): boolean {
+   *  its pivot names, so the list shows it. `axesWorld` (the axes placed with
+   *  it, world) become its pivot axes; absent = its axes are kept. The object
+   *  stays where it is drawn. False without a current object. */
+  setCurrentPivotWorld(p: V3, axesWorld?: Quat): boolean {
     const s = transformState.get();
     const o = current();
     if (!o || resting()) {
       return false;
     }
     const boxes = restBoxes();
-    const drawn = m4Multiply(parentMatrix(s.objects, boxes, o.id), poseMatrix(o, pivotOf(o)), new Float64Array(16));
+    const above = parentMatrix(s.objects, boxes, o.id);
+    const drawn = m4Multiply(above, poseMatrix(o, pivotOf(o), axesOf(o)), new Float64Array(16));
     const rest = m4TransformPoint(invertAffine(drawn), p);
-    const pivot = pivotThrough(o.pivot, 'center', boxes.get(o.id), [0, 0, 0], rest) ?? { at: 'center' };
+    const point = pivotThrough(o.pivot, 'center', boxes.get(o.id), [0, 0, 0], rest) ?? { at: 'center' };
+    const { axes: _old, ...kept } = o.pivot;
+    const axes = axesWorld ? restAxes(o, above, axesWorld) : o.pivot.axes;
+    const pivot: TransformPivot = {
+      at: point.at,
+      ...(point.offset ? { offset: point.offset } : {}),
+      ...(axes && !sameTurn(axes, IDENTITY_POSE.rotate) ? { axes } : {}),
+    };
+    if (pivotKey(pivot) === pivotKey({ ...kept, ...(o.pivot.axes ? { axes: o.pivot.axes } : {}) })) {
+      return true;
+    }
     transformActions.setPivot(o.id, pivot);
     return true;
   },
 
   /** The current object's pivot back on the side it names: a hand-placed
-   *  offset is dropped (the ribbon's pivot Reset). */
+   *  offset and its own axes are dropped (the ribbon's pivot Reset). */
   resetCurrentPivot(): void {
     const o = current();
-    if (o?.pivot.offset) {
+    if (o?.pivot.offset || o?.pivot.axes) {
       transformActions.setPivot(o.id, { at: o.pivot.at });
     }
+  },
+
+  /** Show / hide the object's axes in the view (the list's axes button). */
+  toggleAxesShown(id: string): void {
+    const shown = transformState.get().axesShown;
+    transformState.set({ axesShown: shown.includes(id) ? shown.filter((x) => x !== id) : [...shown, id] });
   },
 
   /** What the object rides on (null: nothing). It stays where it is drawn. */
@@ -482,7 +591,7 @@ export const transformActions = {
     const world = worldMatrices(s.objects, boxes);
     const from = parentMatrix(s.objects, boxes, id, world);
     const to = (parent ? world.get(parent) : undefined) ?? identityMatrix();
-    const pose = reParent(o, pivotOf(o), from, to);
+    const pose = reParent(o, pivotOf(o), from, to, axesOf(o));
     const { parent: _old, ...rest } = o;
     void commit(mapObject(id, () => ({ ...rest, ...(parent ? { parent } : {}), ...pose })));
   },
@@ -573,19 +682,17 @@ export const transformActions = {
     return true;
   },
 
-  /** `metres` along world axis `axis`. */
-  nudge(axis: 0 | 1 | 2, metres: number): void {
-    const v: V3 = [0, 0, 0];
-    v[axis] = metres;
-    transformActions.applyWorld(translation(v));
+  /** `metres` along the world direction `dir` (unit). */
+  nudge(dir: V3, metres: number): void {
+    transformActions.applyWorld(translation([dir[0] * metres, dir[1] * metres, dir[2] * metres]));
   },
 
-  /** `degrees` about world axis `axis` through `pivot` (the ribbon's locked
-   *  pivot), else through the object's own pivot. */
-  rotate(axis: 0 | 1 | 2, degrees: number, pivot: V3 | null): void {
+  /** `degrees` about the world direction `dir` (unit) through `pivot` (the
+   *  ribbon's locked pivot), else through the object's own pivot. */
+  rotate(dir: V3, degrees: number, pivot: V3 | null): void {
     const c = pivot ?? currentPivotWorld();
     if (c) {
-      transformActions.applyWorld(aboutPoint(axisTurn(axis, degrees), c));
+      transformActions.applyWorld(aboutPoint(dirTurn(dir, degrees), c));
     } else {
       toast.info(NEED_OBJECT);
     }
@@ -665,7 +772,15 @@ export const transformActions = {
     undoStack.length = 0;
     redoStack.length = 0;
     forgetTransformSync();
-    transformState.set({ objects: [], currentId: null, lastCurrentId: null, info: {}, undoDepth: 0, redoDepth: 0 });
+    transformState.set({
+      objects: [],
+      currentId: null,
+      lastCurrentId: null,
+      info: {},
+      axesShown: [],
+      undoDepth: 0,
+      redoDepth: 0,
+    });
   },
 };
 

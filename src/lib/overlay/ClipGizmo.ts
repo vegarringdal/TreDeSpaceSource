@@ -9,10 +9,17 @@
 //                  plane and composes onto the box quaternion. Shift = 15°.
 //   plane "move"   — world-axis arrows translating the plane point.
 //   plane "rotate" — 3 world-axis rings reorienting the plane normal.
+//   selection      — arrows / rings / squares along the frame it is given
+//                    (the object's own axes in Local, the model's in World);
+//                    pivot placement adds rings that turn the pivot axes.
+//   axes           — display-only axis lines (the Transform Objects list).
+//
+// Hovering a handle (or dragging it) dims every other handle, so the one
+// that will move is plain to see.
 
 import { m4AboutPoint, m4AxisRotate, m4AxisScale, m4Translate } from '../math/m4';
 import { projectToScreen } from '../math/project';
-import { type Quat, quatFromAxisAngle, quatMul, quatNormalize, quatRotate, type V3 } from '../math/quat';
+import { type Quat, quatAxes, quatFromAxisAngle, quatMul, quatNormalize, quatRotate, type V3 } from '../math/quat';
 import type { Renderer } from '../render/renderer';
 
 const WORLD_AXES: V3[] = [
@@ -25,6 +32,16 @@ const RING_SEGS = 48;
 /** How far the white halo extends beyond every line and handle, in px. */
 const HALO_PX = 1.5;
 const SNAP = (15 * Math.PI) / 180;
+/** Opacity of the handles other than the hovered / dragged one. */
+const DIM_OPACITY = 0.35;
+/** Pivot-placement rings sit inside the arrows, as a share of their length. */
+const PIVOT_RING_SHARE = 0.65;
+/** Display-only axes, as a share of the selection gizmo's arrow length. */
+const SHOWN_AXES_SHARE = 0.8;
+
+/** Elements of one handle (or one plain mark when `key` is null), so the
+ *  handles that are not hovered can be dimmed together. */
+type Part = { key: string | null; svg: string };
 
 export interface PlaneTarget {
   mode: 'move' | 'rotate';
@@ -49,23 +66,30 @@ export interface GizmoTargets {
   } | null;
   /** Every enabled plane whose Gizmo toggle is on — each gets its own handles. */
   planes: PlaneTarget[];
-  /** Selection transform gizmo (world axes at the selection center). Drags
+  /** Selection transform gizmo at the selection center, along the axes of
+   * `rotation` (the object's own in Local, identity = the model's). Drags
    * produce a GROUP matrix: onDrag previews it live (model_global), onCommit
    * bakes it into the items' committed transforms on release. 'pivot' mode
    * shows placement arrows instead — the matrix is a pure translation the
-   * caller applies to the pivot point, nothing moves geometry. */
+   * caller applies to the pivot point, nothing moves geometry — plus, when
+   * `onTurnAxes` is given, rings that turn the pivot axes (`rotation`). */
   sel: {
     mode: 'move' | 'rotate' | 'scale' | 'pivot';
     center: V3;
+    rotation: Quat;
     onDrag(group: Float32Array): void;
     onCommit(group: Float32Array): void;
+    onTurnAxes?(rotation: Quat): void;
   } | null;
+  /** Display-only axes (no handles): objects whose axes the Transform
+   *  Objects list shows. */
+  axes: { center: V3; rotation: Quat }[];
 }
 
 function sub(a: V3, b: V3): V3 {
   return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 }
-function add(a: V3, b: V3, s = 1): V3 {
+function add3(a: V3, b: V3, s = 1): V3 {
   return [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s];
 }
 function dot(a: V3, b: V3): number {
@@ -137,7 +161,7 @@ function rayPlane(ro: V3, rd: V3, o: V3, n: V3): V3 | null {
   if (t < 0) {
     return null;
   }
-  return add(ro, rd, t);
+  return add3(ro, rd, t);
 }
 
 type Drag =
@@ -172,11 +196,15 @@ type Drag =
       radius: number;
       last: Float32Array | null;
     }
-  | { kind: 'srotate'; axis: number; ringCenter: V3; ringNormal: V3; startVec: V3; last: Float32Array | null };
+  | { kind: 'srotate'; axis: number; ringCenter: V3; ringNormal: V3; startVec: V3; last: Float32Array | null }
+  | { kind: 'paxes'; axis: number; ringCenter: V3; ringNormal: V3; startVec: V3; startRotation: Quat };
 
 export class ClipGizmo {
   private svg: SVGSVGElement;
   private drag: Drag | null = null;
+  /** handle id (`data-h`) of the drag in progress / under the pointer */
+  private dragKey: string | null = null;
+  private hoverKey: string | null = null;
   /** pointer id owning the current drag (-1 = none) — other pointers are ignored */
   private dragPointer = -1;
   /** handle size multiplier: 2 on coarse-pointer (touch) devices, where a
@@ -201,6 +229,7 @@ export class ClipGizmo {
     this.hit = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 2 : 1;
 
     window.addEventListener('pointermove', this.onMove);
+    window.addEventListener('pointermove', this.onHover);
     window.addEventListener('pointerup', this.onUp);
     window.addEventListener('pointercancel', this.onUp);
   }
@@ -212,6 +241,7 @@ export class ClipGizmo {
 
   dispose() {
     window.removeEventListener('pointermove', this.onMove);
+    window.removeEventListener('pointermove', this.onHover);
     window.removeEventListener('pointerup', this.onUp);
     window.removeEventListener('pointercancel', this.onUp);
     this.svg.remove();
@@ -246,6 +276,13 @@ export class ClipGizmo {
     return angle;
   }
 
+  /** The handle under the pointer, read from every move (the SVG is rebuilt
+   *  under a still pointer, so enter / leave events cannot be trusted). */
+  private onHover = (e: PointerEvent) => {
+    const el = e.target instanceof Element && this.svg.contains(e.target) ? e.target.closest('[data-h]') : null;
+    this.hoverKey = el?.getAttribute('data-h') ?? null;
+  };
+
   private onMove = (e: PointerEvent) => {
     if (!this.drag || e.pointerId !== this.dragPointer) {
       return;
@@ -271,6 +308,13 @@ export class ClipGizmo {
       const el = (Math.asin(Math.max(-1, Math.min(1, n[2]))) * 180) / Math.PI;
       const az = (Math.atan2(n[1], n[0]) * 180) / Math.PI;
       pl.onRotate(Math.round(el * 10) / 10, Math.round(az * 10) / 10);
+      return;
+    }
+    if (d.kind === 'paxes' && t.sel) {
+      const angle = this.ringAngle(d, e);
+      if (angle !== null) {
+        t.sel.onTurnAxes?.(quatNormalize(quatMul(quatFromAxisAngle(d.ringNormal, angle), d.startRotation)));
+      }
       return;
     }
     if (d.kind === 'srotate' && t.sel) {
@@ -320,7 +364,7 @@ export class ClipGizmo {
       const size: V3 = [...d.startSize];
       size[d.axis] = Math.max(0.1, d.startSize[d.axis] + delta);
       const shift = ((size[d.axis] - d.startSize[d.axis]) / 2) * d.dir;
-      t.box.onChange(add(d.startCenter, d.axisDir, shift), size);
+      t.box.onChange(add3(d.startCenter, d.axisDir, shift), size);
       return;
     }
     if (d.kind !== 'move' && d.kind !== 'scale' && d.kind !== 'pmove') {
@@ -335,14 +379,14 @@ export class ClipGizmo {
     const param = closestAxisParam(d.startCenter, d.axisDir, ray.origin, ray.dir);
     const delta = param - d.startParam;
     if (d.kind === 'pmove') {
-      t.planes[d.plane ?? 0]?.onMove(add(d.startCenter, d.axisDir, delta));
+      t.planes[d.plane ?? 0]?.onMove(add3(d.startCenter, d.axisDir, delta));
       return;
     }
     if (!t.box) {
       return;
     }
     if (d.kind === 'move') {
-      t.box.onChange(add(d.startCenter, d.axisDir, delta), d.startSize);
+      t.box.onChange(add3(d.startCenter, d.axisDir, delta), d.startSize);
     } else {
       const size: V3 = [...d.startSize];
       size[d.axis] = Math.max(0.1, d.startSize[d.axis] + delta * 2);
@@ -359,6 +403,7 @@ export class ClipGizmo {
       this.targets().sel?.onCommit(d.last);
     }
     this.drag = null;
+    this.dragKey = null;
     this.renderer.camera.releasePointer(this.dragPointer);
     this.dragPointer = -1;
   };
@@ -391,7 +436,7 @@ export class ClipGizmo {
     const pts: string[] = [];
     for (let i = 0; i <= RING_SEGS; i++) {
       const a = (i / RING_SEGS) * Math.PI * 2;
-      const p = add(add(center, u, Math.cos(a) * radius), v, Math.sin(a) * radius);
+      const p = add3(add3(center, u, Math.cos(a) * radius), v, Math.sin(a) * radius);
       const sp = this.toScreen(p);
       if (!sp) {
         return null;
@@ -411,7 +456,7 @@ export class ClipGizmo {
     let u = cross(f as V3, ref);
     const ul = Math.hypot(...u) || 1;
     u = [u[0] / ul, u[1] / ul, u[2] / ul];
-    const s1 = this.toScreen(add(center, u, 1));
+    const s1 = this.toScreen(add3(center, u, 1));
     if (!s0 || !s1) {
       return 2;
     }
@@ -427,186 +472,34 @@ export class ClipGizmo {
 
   /** Re-render the overlay (called once per frame from the viewport tick). */
   update() {
-    const h = this.hit;
     const t = this.targets();
-    const parts: string[] = [];
-
-    // gray guide line along the active drag axis (native-style). Built from
-    // samples so the segment behind the camera just drops out instead of
-    // killing the whole line.
-    const d = this.drag;
-    if (
-      d &&
-      (d.kind === 'move' ||
-        d.kind === 'scale' ||
-        d.kind === 'pmove' ||
-        d.kind === 'face' ||
-        d.kind === 'smove' ||
-        d.kind === 'sscale')
-    ) {
-      const pts: string[] = [];
-      let started = false;
-      for (let i = -32; i <= 32; i++) {
-        const sp = this.toScreen(add(d.startCenter, d.axisDir, i * 12));
-        if (!sp) {
-          started = false;
-          continue;
-        }
-        pts.push(`${started ? 'L' : 'M'}${sp[0].toFixed(1)},${sp[1].toFixed(1)}`);
-        started = true;
+    const parts: Part[] = [];
+    const add = (key: string | null, ...els: string[]) => {
+      for (const svg of els) {
+        parts.push({ key, svg });
       }
-      if (pts.length > 1) {
-        parts.push(
-          `<path data-plain="" d="${pts.join('')}" fill="none" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="6 4" opacity="0.8" />`,
-        );
-      }
-    }
-
+    };
+    this.drawGuide(add);
     if (t.box) {
-      const c = t.box.center;
-      const cs = this.toScreen(c);
-      const axes: V3[] = [
-        quatRotate(t.box.rotation, [1, 0, 0]),
-        quatRotate(t.box.rotation, [0, 1, 0]),
-        quatRotate(t.box.rotation, [0, 0, 1]),
-      ];
-      if (t.box.mode === 'faces' || t.box.mode === 'cylinder') {
-        const faceAxes = t.box.mode === 'faces' ? [0, 1, 2] : [2];
-        for (const a of faceAxes) {
-          for (const dir of [1, -1] as const) {
-            const ts = this.toScreen(add(c, axes[a], (t.box.size[a] / 2) * dir));
-            if (!ts) {
-              continue;
-            }
-            parts.push(
-              `<rect data-h="face:${a}:${dir}" x="${ts[0] - 6 * h}" y="${ts[1] - 6 * h}" width="${12 * h}" height="${12 * h}" fill="${AXIS_COLORS[a]}" stroke="#0008" style="pointer-events:auto;cursor:grab" />`,
-            );
-          }
-        }
-        if (t.box.mode === 'cylinder' && cs) {
-          // diameter: one symmetric handle sitting on the surface along local X
-          const ts = this.toScreen(add(c, axes[0], t.box.size[0] / 2));
-          if (ts) {
-            parts.push(
-              `<line x1="${cs[0]}" y1="${cs[1]}" x2="${ts[0]}" y2="${ts[1]}" stroke="${AXIS_COLORS[0]}" stroke-width="2.5" />`,
-              `<rect data-h="scale:0" x="${ts[0] - 6 * h}" y="${ts[1] - 6 * h}" width="${12 * h}" height="${12 * h}" fill="${AXIS_COLORS[0]}" stroke="#0008" style="pointer-events:auto;cursor:grab" />`,
-            );
-          }
-        }
-      } else if (t.box.mode === 'rotate') {
-        const radius = Math.max(...t.box.size) / 2 + 1;
-        for (let a = 0; a < 3; a++) {
-          const path = this.ringPath(c, axes[a], radius);
-          if (!path) {
-            continue;
-          }
-          parts.push(
-            `<path d="${path}" fill="none" stroke="${AXIS_COLORS[a]}" stroke-width="2.5" />`,
-            `<path data-h="rotate:${a}" d="${path}" fill="none" stroke="transparent" stroke-width="${14 * h}" style="pointer-events:stroke;cursor:grab" />`,
-          );
-        }
-      } else if (cs) {
-        for (let a = 0; a < 3; a++) {
-          const len = Math.max(t.box.size[a] / 2 + 1, 2);
-          const ts = this.toScreen(add(c, axes[a], len));
-          if (!ts) {
-            continue;
-          }
-          const col = AXIS_COLORS[a];
-          parts.push(
-            `<line x1="${cs[0]}" y1="${cs[1]}" x2="${ts[0]}" y2="${ts[1]}" stroke="${col}" stroke-width="2.5" />`,
-            t.box.mode === 'move'
-              ? `<circle data-h="move:${a}" cx="${ts[0]}" cy="${ts[1]}" r="${7 * h}" fill="${col}" style="pointer-events:auto;cursor:grab" />`
-              : `<rect data-h="scale:${a}" x="${ts[0] - 6 * h}" y="${ts[1] - 6 * h}" width="${12 * h}" height="${12 * h}" fill="${col}" style="pointer-events:auto;cursor:grab" />`,
-          );
-        }
-      }
+      this.drawBox(t.box, add);
     }
-
     if (t.sel) {
-      const c = t.sel.center;
-      const cs = this.toScreen(c);
-      const radius = this.selRadius(c);
-      if (t.sel.mode === 'rotate') {
-        for (let a = 0; a < 3; a++) {
-          const path = this.ringPath(c, WORLD_AXES[a], radius);
-          if (!path) {
-            continue;
-          }
-          parts.push(
-            `<path d="${path}" fill="none" stroke="${AXIS_COLORS[a]}" stroke-width="2.5" />`,
-            `<path data-h="srotate:${a}" d="${path}" fill="none" stroke="transparent" stroke-width="${14 * h}" style="pointer-events:stroke;cursor:grab" />`,
-          );
-        }
-      } else if (cs) {
-        for (let a = 0; a < 3; a++) {
-          const ts = this.toScreen(add(c, WORLD_AXES[a], radius));
-          if (!ts) {
-            continue;
-          }
-          const col = AXIS_COLORS[a];
-          parts.push(
-            `<line x1="${cs[0]}" y1="${cs[1]}" x2="${ts[0]}" y2="${ts[1]}" stroke="${col}" stroke-width="2.5" ${t.sel.mode === 'pivot' ? 'stroke-dasharray="5 3"' : ''} />`,
-            t.sel.mode === 'scale'
-              ? `<rect data-h="sscale:${a}" x="${ts[0] - 6 * h}" y="${ts[1] - 6 * h}" width="${12 * h}" height="${12 * h}" fill="${col}" style="pointer-events:auto;cursor:grab" />`
-              : `<circle data-h="smove:${a}" cx="${ts[0]}" cy="${ts[1]}" r="${7 * h}" fill="${col}" style="pointer-events:auto;cursor:grab" />`,
-          );
-        }
-      }
-      if (cs) {
-        // pivot placement gets a distinct orange crosshair marker
-        parts.push(
-          t.sel.mode === 'pivot'
-            ? `<circle cx="${cs[0]}" cy="${cs[1]}" r="6" fill="none" stroke="#f97316" stroke-width="2" /><circle cx="${cs[0]}" cy="${cs[1]}" r="2" fill="#f97316" />`
-            : `<circle cx="${cs[0]}" cy="${cs[1]}" r="3" fill="#e2e8f0" stroke="#0008" />`,
-        );
-      }
+      this.drawSel(t.sel, add);
     }
-
+    for (const ax of t.axes) {
+      this.drawShownAxes(ax, add);
+    }
     t.planes.forEach((pl, pi) => {
-      const a = pl.anchor;
-      const as = this.toScreen(a);
-      if (as) {
-        if (pl.mode === 'rotate') {
-          // world-axis rings reorienting the normal, plus the normal itself
-          for (let ax = 0; ax < 3; ax++) {
-            const path = this.ringPath(a, WORLD_AXES[ax], 2);
-            if (!path) {
-              continue;
-            }
-            parts.push(
-              `<path d="${path}" fill="none" stroke="${AXIS_COLORS[ax]}" stroke-width="2" />`,
-              `<path data-h="protate:${ax}:${pi}" d="${path}" fill="none" stroke="transparent" stroke-width="${14 * h}" style="pointer-events:stroke;cursor:grab" />`,
-            );
-          }
-          const ts = this.toScreen(add(a, pl.normal, 2.5));
-          if (ts) {
-            parts.push(
-              `<line x1="${as[0]}" y1="${as[1]}" x2="${ts[0]}" y2="${ts[1]}" stroke="${pl.color}" stroke-width="2.5" stroke-dasharray="4 3" />`,
-            );
-          }
-        } else {
-          // arrows follow the PLANE's orientation: normal + two in-plane axes
-          const paxes = planeAxes(pl.normal);
-          for (let ax = 0; ax < 3; ax++) {
-            const ts = this.toScreen(add(a, paxes[ax], 2));
-            if (!ts) {
-              continue;
-            }
-            const col = ax === 0 ? pl.color : AXIS_COLORS[ax];
-            parts.push(
-              `<line x1="${as[0]}" y1="${as[1]}" x2="${ts[0]}" y2="${ts[1]}" stroke="${col}" stroke-width="2.5" ${ax === 0 ? 'stroke-dasharray="4 3"' : ''} />`,
-              `<circle data-h="pmove:${ax}:${pi}" cx="${ts[0]}" cy="${ts[1]}" r="${7 * h}" fill="${col}" style="pointer-events:auto;cursor:grab" />`,
-            );
-          }
-        }
-        parts.push(`<circle cx="${as[0]}" cy="${as[1]}" r="3" fill="${pl.color}" />`);
-      }
+      this.drawPlane(pl, pi, add);
     });
 
-    // halos first, then every coloured element on top of all of them
-    const halo = parts.flatMap(haloParts);
-    const html = `<g opacity="0.9">${halo.join('')}</g>${parts.join('')}`;
+    // halos first, then every coloured element on top of all of them; with a
+    // handle hovered or dragged, every other handle is dimmed
+    const active = this.dragKey ?? this.hoverKey;
+    const dimmed = (p: Part) => active !== null && p.key !== null && p.key !== active;
+    const wrap = (p: Part, svg: string) => (dimmed(p) && svg ? `<g opacity="${DIM_OPACITY}">${svg}</g>` : svg);
+    const halo = parts.map((p) => wrap(p, haloParts(p.svg).join('')));
+    const html = `<g opacity="0.9">${halo.join('')}</g>${parts.map((p) => wrap(p, p.svg)).join('')}`;
     if (this.svg.innerHTML !== html) {
       this.svg.innerHTML = html;
       for (const el of this.svg.querySelectorAll('[data-h]')) {
@@ -614,13 +507,239 @@ export class ClipGizmo {
           const e = ev as PointerEvent;
           e.stopPropagation();
           e.preventDefault();
-          this.beginDrag((el.getAttribute('data-h') ?? '').split(':'), e);
+          const key = el.getAttribute('data-h') ?? '';
+          this.beginDrag(key.split(':'), e);
           if (this.drag) {
+            this.dragKey = key;
             this.holdPointer(e.pointerId);
           }
         });
       }
     }
+  }
+
+  /** Gray guide line along the active drag axis (native-style). Built from
+   *  samples so the segment behind the camera just drops out instead of
+   *  killing the whole line. */
+  private drawGuide(add: (key: string | null, ...els: string[]) => void) {
+    const d = this.drag;
+    if (
+      !d ||
+      !(
+        d.kind === 'move' ||
+        d.kind === 'scale' ||
+        d.kind === 'pmove' ||
+        d.kind === 'face' ||
+        d.kind === 'smove' ||
+        d.kind === 'sscale'
+      )
+    ) {
+      return;
+    }
+    const pts: string[] = [];
+    let started = false;
+    for (let i = -32; i <= 32; i++) {
+      const sp = this.toScreen(add3(d.startCenter, d.axisDir, i * 12));
+      if (!sp) {
+        started = false;
+        continue;
+      }
+      pts.push(`${started ? 'L' : 'M'}${sp[0].toFixed(1)},${sp[1].toFixed(1)}`);
+      started = true;
+    }
+    if (pts.length > 1) {
+      add(
+        null,
+        `<path data-plain="" d="${pts.join('')}" fill="none" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="6 4" opacity="0.8" />`,
+      );
+    }
+  }
+
+  private drawBox(box: NonNullable<GizmoTargets['box']>, add: (key: string | null, ...els: string[]) => void) {
+    const h = this.hit;
+    const c = box.center;
+    const cs = this.toScreen(c);
+    const axes = quatAxes(box.rotation);
+    if (box.mode === 'faces' || box.mode === 'cylinder') {
+      const faceAxes = box.mode === 'faces' ? [0, 1, 2] : [2];
+      for (const a of faceAxes) {
+        for (const dir of [1, -1] as const) {
+          const ts = this.toScreen(add3(c, axes[a], (box.size[a] / 2) * dir));
+          if (!ts) {
+            continue;
+          }
+          add(
+            `face:${a}:${dir}`,
+            `<rect data-h="face:${a}:${dir}" x="${ts[0] - 6 * h}" y="${ts[1] - 6 * h}" width="${12 * h}" height="${12 * h}" fill="${AXIS_COLORS[a]}" stroke="#0008" style="pointer-events:auto;cursor:grab" />`,
+          );
+        }
+      }
+      if (box.mode === 'cylinder' && cs) {
+        // diameter: one symmetric handle sitting on the surface along local X
+        const ts = this.toScreen(add3(c, axes[0], box.size[0] / 2));
+        if (ts) {
+          add(
+            'scale:0',
+            `<line x1="${cs[0]}" y1="${cs[1]}" x2="${ts[0]}" y2="${ts[1]}" stroke="${AXIS_COLORS[0]}" stroke-width="2.5" />`,
+            `<rect data-h="scale:0" x="${ts[0] - 6 * h}" y="${ts[1] - 6 * h}" width="${12 * h}" height="${12 * h}" fill="${AXIS_COLORS[0]}" stroke="#0008" style="pointer-events:auto;cursor:grab" />`,
+          );
+        }
+      }
+      return;
+    }
+    if (box.mode === 'rotate') {
+      const radius = Math.max(...box.size) / 2 + 1;
+      for (let a = 0; a < 3; a++) {
+        this.addRing(add, `rotate:${a}`, c, axes[a], radius, AXIS_COLORS[a], 2.5);
+      }
+      return;
+    }
+    if (!cs) {
+      return;
+    }
+    for (let a = 0; a < 3; a++) {
+      const len = Math.max(box.size[a] / 2 + 1, 2);
+      const ts = this.toScreen(add3(c, axes[a], len));
+      if (!ts) {
+        continue;
+      }
+      const col = AXIS_COLORS[a];
+      const key = `${box.mode === 'move' ? 'move' : 'scale'}:${a}`;
+      add(
+        key,
+        `<line x1="${cs[0]}" y1="${cs[1]}" x2="${ts[0]}" y2="${ts[1]}" stroke="${col}" stroke-width="2.5" />`,
+        box.mode === 'move'
+          ? `<circle data-h="${key}" cx="${ts[0]}" cy="${ts[1]}" r="${7 * h}" fill="${col}" style="pointer-events:auto;cursor:grab" />`
+          : `<rect data-h="${key}" x="${ts[0] - 6 * h}" y="${ts[1] - 6 * h}" width="${12 * h}" height="${12 * h}" fill="${col}" style="pointer-events:auto;cursor:grab" />`,
+      );
+    }
+  }
+
+  private drawSel(sel: NonNullable<GizmoTargets['sel']>, add: (key: string | null, ...els: string[]) => void) {
+    const h = this.hit;
+    const c = sel.center;
+    const cs = this.toScreen(c);
+    const radius = this.selRadius(c);
+    const axes = quatAxes(sel.rotation);
+    if (sel.mode === 'rotate') {
+      for (let a = 0; a < 3; a++) {
+        this.addRing(add, `srotate:${a}`, c, axes[a], radius, AXIS_COLORS[a], 2.5);
+      }
+    } else if (cs) {
+      if (sel.mode === 'pivot' && sel.onTurnAxes) {
+        for (let a = 0; a < 3; a++) {
+          this.addRing(add, `paxes:${a}`, c, axes[a], radius * PIVOT_RING_SHARE, AXIS_COLORS[a], 2);
+        }
+      }
+      for (let a = 0; a < 3; a++) {
+        const ts = this.toScreen(add3(c, axes[a], radius));
+        if (!ts) {
+          continue;
+        }
+        const col = AXIS_COLORS[a];
+        const key = `${sel.mode === 'scale' ? 'sscale' : 'smove'}:${a}`;
+        add(
+          key,
+          `<line x1="${cs[0]}" y1="${cs[1]}" x2="${ts[0]}" y2="${ts[1]}" stroke="${col}" stroke-width="2.5" ${sel.mode === 'pivot' ? 'stroke-dasharray="5 3"' : ''} />`,
+          sel.mode === 'scale'
+            ? `<rect data-h="${key}" x="${ts[0] - 6 * h}" y="${ts[1] - 6 * h}" width="${12 * h}" height="${12 * h}" fill="${col}" style="pointer-events:auto;cursor:grab" />`
+            : `<circle data-h="${key}" cx="${ts[0]}" cy="${ts[1]}" r="${7 * h}" fill="${col}" style="pointer-events:auto;cursor:grab" />`,
+        );
+      }
+    }
+    if (cs) {
+      // pivot placement gets a distinct orange crosshair marker
+      add(
+        null,
+        ...(sel.mode === 'pivot'
+          ? [
+              `<circle cx="${cs[0]}" cy="${cs[1]}" r="6" fill="none" stroke="#f97316" stroke-width="2" />`,
+              `<circle cx="${cs[0]}" cy="${cs[1]}" r="2" fill="#f97316" />`,
+            ]
+          : [`<circle cx="${cs[0]}" cy="${cs[1]}" r="3" fill="#e2e8f0" stroke="#0008" />`]),
+      );
+    }
+  }
+
+  /** Display-only axes: thin lines with an open end, no handle. */
+  private drawShownAxes(ax: GizmoTargets['axes'][number], add: (key: string | null, ...els: string[]) => void) {
+    const cs = this.toScreen(ax.center);
+    if (!cs) {
+      return;
+    }
+    const len = this.selRadius(ax.center) * SHOWN_AXES_SHARE;
+    quatAxes(ax.rotation).forEach((dir, a) => {
+      const ts = this.toScreen(add3(ax.center, dir, len));
+      if (!ts) {
+        return;
+      }
+      add(
+        null,
+        `<line x1="${cs[0]}" y1="${cs[1]}" x2="${ts[0]}" y2="${ts[1]}" stroke="${AXIS_COLORS[a]}" stroke-width="2" />`,
+        `<circle cx="${ts[0]}" cy="${ts[1]}" r="3.5" fill="none" stroke="${AXIS_COLORS[a]}" stroke-width="2" />`,
+      );
+    });
+    add(null, `<circle cx="${cs[0]}" cy="${cs[1]}" r="2.5" fill="#e2e8f0" stroke="#0008" />`);
+  }
+
+  private drawPlane(pl: PlaneTarget, pi: number, add: (key: string | null, ...els: string[]) => void) {
+    const h = this.hit;
+    const a = pl.anchor;
+    const as = this.toScreen(a);
+    if (!as) {
+      return;
+    }
+    if (pl.mode === 'rotate') {
+      // world-axis rings reorienting the normal, plus the normal itself
+      for (let ax = 0; ax < 3; ax++) {
+        this.addRing(add, `protate:${ax}:${pi}`, a, WORLD_AXES[ax], 2, AXIS_COLORS[ax], 2);
+      }
+      const ts = this.toScreen(add3(a, pl.normal, 2.5));
+      if (ts) {
+        add(
+          null,
+          `<line x1="${as[0]}" y1="${as[1]}" x2="${ts[0]}" y2="${ts[1]}" stroke="${pl.color}" stroke-width="2.5" stroke-dasharray="4 3" />`,
+        );
+      }
+    } else {
+      // arrows follow the PLANE's orientation: normal + two in-plane axes
+      const paxes = planeAxes(pl.normal);
+      for (let ax = 0; ax < 3; ax++) {
+        const ts = this.toScreen(add3(a, paxes[ax], 2));
+        if (!ts) {
+          continue;
+        }
+        const col = ax === 0 ? pl.color : AXIS_COLORS[ax];
+        const key = `pmove:${ax}:${pi}`;
+        add(
+          key,
+          `<line x1="${as[0]}" y1="${as[1]}" x2="${ts[0]}" y2="${ts[1]}" stroke="${col}" stroke-width="2.5" ${ax === 0 ? 'stroke-dasharray="4 3"' : ''} />`,
+          `<circle data-h="${key}" cx="${ts[0]}" cy="${ts[1]}" r="${7 * h}" fill="${col}" style="pointer-events:auto;cursor:grab" />`,
+        );
+      }
+    }
+    add(null, `<circle cx="${as[0]}" cy="${as[1]}" r="3" fill="${pl.color}" />`);
+  }
+
+  /** A ring handle: the visible stroke plus a wide transparent one to grab. */
+  private addRing(
+    add: (key: string | null, ...els: string[]) => void,
+    key: string,
+    center: V3,
+    normal: V3,
+    radius: number,
+    color: string,
+    width: number,
+  ) {
+    const path = this.ringPath(center, normal, radius);
+    if (!path) {
+      return;
+    }
+    add(
+      key,
+      `<path d="${path}" fill="none" stroke="${color}" stroke-width="${width}" />`,
+      `<path data-h="${key}" d="${path}" fill="none" stroke="transparent" stroke-width="${14 * this.hit}" style="pointer-events:stroke;cursor:grab" />`,
+    );
   }
 
   private beginDrag([kind, axisStr, dirStr]: string[], e: PointerEvent) {
@@ -633,8 +752,24 @@ export class ClipGizmo {
       return;
     }
 
+    if (kind === 'paxes' && t.sel) {
+      const n = quatAxes(t.sel.rotation)[axis];
+      const p = rayPlane(ray.origin, ray.dir, t.sel.center, n);
+      if (!p) {
+        return;
+      }
+      this.drag = {
+        kind: 'paxes',
+        axis,
+        ringCenter: [...t.sel.center],
+        ringNormal: n,
+        startVec: sub(p, t.sel.center),
+        startRotation: [...t.sel.rotation],
+      };
+      return;
+    }
     if (kind === 'srotate' && t.sel) {
-      const n = WORLD_AXES[axis];
+      const n = quatAxes(t.sel.rotation)[axis];
       const p = rayPlane(ray.origin, ray.dir, t.sel.center, n);
       if (!p) {
         return;
@@ -650,7 +785,7 @@ export class ClipGizmo {
       return;
     }
     if ((kind === 'smove' || kind === 'sscale') && t.sel) {
-      const axisDir = WORLD_AXES[axis];
+      const axisDir = quatAxes(t.sel.rotation)[axis];
       this.drag = {
         kind: kind as 'smove' | 'sscale',
         axis,

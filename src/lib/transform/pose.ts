@@ -1,8 +1,10 @@
 // -----------------------------------------------------------------------------
 // transform object poses (DESIGN.md › Transform objects)
 // -----------------------------------------------------------------------------
-// An object's own matrix is D = T(move) · T(q) · R(rotate) · S(scale) · T(−q),
-// q its pivot in rest coordinates; what is drawn is W = W(parent) · D. All of
+// An object's own matrix is D = T(move) · T(q) · R(rotate) · A · S(scale) ·
+// A⁻¹ · T(−q), q its pivot in rest coordinates and A its pivot axes (the
+// object's own axes where the model has it — the model's axes when unset, so
+// D = T(move) · T(q) · R · S · T(−q)); what is drawn is W = W(parent) · D. All of
 // it in float64 — a pivot far from the origin keeps sub-millimetre precision
 // until the pool takes the result as float32. Pure.
 
@@ -16,6 +18,8 @@ import type { Pose, Quat, RestBoxes, TransformObject, TransformPivot, V3 } from 
 // -----------------------------------------------------------------------------
 
 const ORIGIN: V3 = [0, 0, 0];
+const UNIT: V3 = [1, 1, 1];
+const NO_TURN: Quat = [0, 0, 0, 1];
 
 /** A scale never collapses an object (nor mirrors it). */
 export const MIN_SCALE = 0.01;
@@ -108,20 +112,77 @@ export function invertAffine(m: ArrayLike<number>): Float64Array {
   return out;
 }
 
-/** D = T(move) · T(q) · R · S · T(−q). */
-export function poseMatrix(pose: Pose, q: V3): Float64Array {
-  const [x, y, z, w] = qNormalize(pose.rotate);
-  const [sx, sy, sz] = pose.scale;
+/** Iterations of the polar decomposition (it converges in a handful). */
+const POLAR_STEPS = 24;
+const POLAR_EPS = 1e-12;
+
+/**
+ * The turn nearest to the linear part of `m` (the rotation of its polar
+ * decomposition, Higham's iteration X ← (X + X⁻ᵀ) / 2). A stretch along ANY
+ * direction adds no turn — reading the columns would see a stretch along a
+ * turned axis as a small turn. A mirroring or flat `m` falls back to the
+ * columns.
+ */
+export function nearestRotation(m: ArrayLike<number>): Quat {
+  let x = [m[0], m[1], m[2], m[4], m[5], m[6], m[8], m[9], m[10]];
+  for (let step = 0; step < POLAR_STEPS; step++) {
+    const [a, b, c, d, e, f, g, h, i] = x;
+    // cofactor columns of the column-major 3×3 [a d g; b e h; c f i]
+    const c0 = [e * i - f * h, g * f - d * i, d * h - g * e];
+    const c1 = [h * c - b * i, a * i - g * c, g * b - a * h];
+    const c2 = [b * f - e * c, d * c - a * f, a * e - d * b];
+    const det = a * c0[0] + d * c1[0] + g * c2[0];
+    if (!(det > POLAR_EPS)) {
+      return rotationOf(m);
+    }
+    // inverse transpose = cofactor matrix / det, column-major
+    const invT = [...c0, ...c1, ...c2].map((v) => v / det);
+    const next = x.map((v, k) => (v + invT[k]) / 2);
+    const moved = next.reduce((sum, v, k) => sum + Math.abs(v - x[k]), 0);
+    x = next;
+    if (moved < POLAR_EPS) {
+      break;
+    }
+  }
+  return rotationOf([x[0], x[1], x[2], 0, x[3], x[4], x[5], 0, x[6], x[7], x[8], 0, 0, 0, 0, 1]);
+}
+
+/** The pivot axes of an object (`pivot.axes`): the model's axes when unset. */
+export function axesOf(o: Pick<TransformObject, 'pivot'>): Quat {
+  return o.pivot.axes ?? NO_TURN;
+}
+
+function isNoTurn(a: Quat): boolean {
+  return Math.abs(Math.abs(qNormalize(a)[3]) - 1) < 1e-12;
+}
+
+/** Rotation `r` with its columns scaled by `s` (no translation). */
+function rotScale(r: Quat, s: V3): Float64Array {
+  const [x, y, z, w] = qNormalize(r);
   const out = f64();
-  out[0] = (1 - 2 * (y * y + z * z)) * sx;
-  out[1] = 2 * (x * y + z * w) * sx;
-  out[2] = 2 * (x * z - y * w) * sx;
-  out[4] = 2 * (x * y - z * w) * sy;
-  out[5] = (1 - 2 * (x * x + z * z)) * sy;
-  out[6] = 2 * (y * z + x * w) * sy;
-  out[8] = 2 * (x * z + y * w) * sz;
-  out[9] = 2 * (y * z - x * w) * sz;
-  out[10] = (1 - 2 * (x * x + y * y)) * sz;
+  out[0] = (1 - 2 * (y * y + z * z)) * s[0];
+  out[1] = 2 * (x * y + z * w) * s[0];
+  out[2] = 2 * (x * z - y * w) * s[0];
+  out[4] = 2 * (x * y - z * w) * s[1];
+  out[5] = (1 - 2 * (x * x + z * z)) * s[1];
+  out[6] = 2 * (y * z + x * w) * s[1];
+  out[8] = 2 * (x * z + y * w) * s[2];
+  out[9] = 2 * (y * z - x * w) * s[2];
+  out[10] = (1 - 2 * (x * x + y * y)) * s[2];
+  out[15] = 1;
+  return out;
+}
+
+/** D = T(move) · T(q) · R · A · S · A⁻¹ · T(−q) — the scale runs along the
+ *  pivot axes `axes` (the model's axes when left out). */
+export function poseMatrix(pose: Pose, q: V3, axes: Quat = NO_TURN): Float64Array {
+  const out = isNoTurn(axes)
+    ? rotScale(pose.rotate, pose.scale)
+    : m4Multiply(
+        rotScale(qMul(qNormalize(pose.rotate), qNormalize(axes)), pose.scale),
+        rotScale(qConj(qNormalize(axes)), UNIT),
+        f64(),
+      );
   const lq = linear(out, q);
   out[12] = pose.move[0] + q[0] - lq[0];
   out[13] = pose.move[1] + q[1] - lq[1];
@@ -130,18 +191,21 @@ export function poseMatrix(pose: Pose, q: V3): Float64Array {
   return out;
 }
 
-/** The pose about `q` that gives matrix `m` — exact when `m` is a rotation
- *  with a scale along its own axes; a skewed `m` (a parent scaled unevenly
- *  under a turned child) comes back as the closest such pose, its
- *  translation kept. */
-export function decomposePose(m: ArrayLike<number>, q: V3): Pose {
-  const rotate = rotationOf(m);
+/** The pose about `q` with pivot axes `axes` that gives matrix `m` — exact
+ *  when `m` is a rotation with a scale along those axes; a skewed `m` (a
+ *  parent scaled unevenly under a turned child, or new axes under an uneven
+ *  scale) comes back as the closest such pose, its translation kept. */
+export function decomposePose(m: ArrayLike<number>, q: V3, axes: Quat = NO_TURN): Pose {
+  const plain = isNoTurn(axes);
+  const la = plain ? m : m4Multiply(m, rotScale(axes, UNIT), f64());
+  const turned = rotationOf(la);
+  const rotate = plain ? turned : qNormalize(qMul(turned, qConj(qNormalize(axes))));
   const scale: V3 = [
-    clampScale(Math.hypot(m[0], m[1], m[2])),
-    clampScale(Math.hypot(m[4], m[5], m[6])),
-    clampScale(Math.hypot(m[8], m[9], m[10])),
+    clampScale(Math.hypot(la[0], la[1], la[2])),
+    clampScale(Math.hypot(la[4], la[5], la[6])),
+    clampScale(Math.hypot(la[8], la[9], la[10])),
   ];
-  const lq = linear(poseMatrix({ move: ORIGIN, rotate, scale }, ORIGIN), q);
+  const lq = linear(poseMatrix({ move: ORIGIN, rotate, scale }, ORIGIN, axes), q);
   return roundPose({
     move: [m[12] - q[0] + lq[0], m[13] - q[1] + lq[1], m[14] - q[2] + lq[2]],
     rotate,
@@ -191,7 +255,7 @@ export function worldMatrices(objects: readonly TransformObject[], boxes: RestBo
     }
     const parent = parentIn(objects, o);
     const above = parent ? resolve(parent) : identityMatrix();
-    const own = o.muted ? identityMatrix() : poseMatrix(o, pivotPoint(o.pivot, boxes.get(o.id)));
+    const own = o.muted ? identityMatrix() : poseMatrix(o, pivotPoint(o.pivot, boxes.get(o.id)), axesOf(o));
     const w = m4Multiply(above, own, f64());
     done.set(o.id, w);
     return w;
@@ -220,24 +284,31 @@ export function worldPivot(o: TransformObject, q: V3, above: ArrayLike<number>):
   return m4TransformPoint(above, [o.move[0] + q[0], o.move[1] + q[1], o.move[2] + q[2]]);
 }
 
+/** Which way the object's own axes point where it is drawn (world): its
+ *  parent's turn, its own turn and its pivot axes — what the gizmo shows in
+ *  Local. `above` is its parent's W. */
+export function drawnAxes(o: TransformObject, above: ArrayLike<number>): Quat {
+  return qNormalize(qMul(qMul(nearestRotation(above), qNormalize(o.rotate)), qNormalize(axesOf(o))));
+}
+
 /**
  * The object's pose after world matrix `g` (a gizmo drag, a ribbon step) is
  * applied on top of where it is drawn. `above` is its parent's W.
  *
  * The pivot's image travels exactly (so the object lands where the preview
  * showed it); the turn is `g`'s rotation seen from the parent's frame; a
- * stretch in `g` is taken along the object's OWN axes — each axis grows by
- * how much `g` stretches its direction — so the pose never skews. That is
- * exact for a move, a turn, an even scale and a scale along an axis the
- * object is lined up with.
+ * stretch in `g` is taken along the object's OWN axes (its pivot axes, as
+ * drawn) — each axis grows by how much `g` stretches its direction — so the
+ * pose never skews. That is exact for a move, a turn, an even scale and a
+ * scale along an axis the object is lined up with.
  */
 export function applyWorld(o: TransformObject, q: V3, above: ArrayLike<number>, g: ArrayLike<number>): Pose {
   const inv = invertAffine(above);
   const at = m4TransformPoint(inv, m4TransformPoint(g, worldPivot(o, q, above)));
-  const turnAbove = rotationOf(above);
-  const turn = rotationOf(g);
+  const turnAbove = nearestRotation(above);
+  const turn = nearestRotation(g);
   const rotate = qMul(qMul(qMul(qConj(turnAbove), turn), turnAbove), qNormalize(o.rotate));
-  const own = m4Multiply(above, poseMatrix({ move: ORIGIN, rotate: o.rotate, scale: [1, 1, 1] }, ORIGIN), f64());
+  const own = m4Multiply(above, rotScale(qMul(qNormalize(o.rotate), qNormalize(axesOf(o))), UNIT), f64());
   const stretch = (axis: 0 | 1 | 2): number => {
     const dir: V3 = [own[axis * 4], own[axis * 4 + 1], own[axis * 4 + 2]];
     const len = Math.hypot(dir[0], dir[1], dir[2]) || 1;
@@ -251,9 +322,10 @@ export function applyWorld(o: TransformObject, q: V3, above: ArrayLike<number>, 
   });
 }
 
-/** The same placement said about another pivot: only `move` changes. */
-export function rePivot(pose: Pose, from: V3, to: V3): Pose {
-  const l = poseMatrix({ move: ORIGIN, rotate: pose.rotate, scale: pose.scale }, ORIGIN);
+/** The same placement said about another pivot point (same pivot axes
+ *  `axes`): only `move` changes. */
+export function rePivot(pose: Pose, from: V3, to: V3, axes: Quat = NO_TURN): Pose {
+  const l = poseMatrix({ move: ORIGIN, rotate: pose.rotate, scale: pose.scale }, ORIGIN, axes);
   const d: V3 = [from[0] - to[0], from[1] - to[1], from[2] - to[2]];
   const ld = linear(l, d);
   return roundPose({
@@ -264,9 +336,22 @@ export function rePivot(pose: Pose, from: V3, to: V3): Pose {
 
 /** The pose that keeps the object where it is drawn when the matrix above it
  *  changes from `from` to `to` (a new parent, a parent removed). */
-export function reParent(pose: Pose, q: V3, from: ArrayLike<number>, to: ArrayLike<number>): Pose {
-  const world = m4Multiply(from, poseMatrix(pose, q), f64());
-  return decomposePose(m4Multiply(invertAffine(to), world, f64()), q);
+export function reParent(
+  pose: Pose,
+  q: V3,
+  from: ArrayLike<number>,
+  to: ArrayLike<number>,
+  axes: Quat = NO_TURN,
+): Pose {
+  const world = m4Multiply(from, poseMatrix(pose, q, axes), f64());
+  return decomposePose(m4Multiply(invertAffine(to), world, f64()), q, axes);
+}
+
+/** The same placement said with other pivot axes and pivot point: exact
+ *  while the scale is even (or none), else the closest pose that does not
+ *  skew. */
+export function reAxes(pose: Pose, from: { q: V3; axes: Quat }, to: { q: V3; axes: Quat }): Pose {
+  return decomposePose(poseMatrix(pose, from.q, from.axes), to.q, to.axes);
 }
 
 // the tree walks are shared with animation objects (lib/objectTree)

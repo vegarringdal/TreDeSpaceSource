@@ -1613,20 +1613,42 @@ TransformObject
 │                      ({ store, group, name } — the snapshot identity);
 │                      absent = every loaded model (older files)
 ├── parent?            id of the object it rides on
-├── pivot              { at: side | point, offset? } — a KeyPivot
+├── pivot              { at: side | point, offset?, axes? } — a KeyPivot
+│                      plus the object's own axes (quaternion, rest frame)
 ├── move, rotate, scale   ONE absolute pose (m, quaternion, per-axis factor)
 └── muted?             shown at rest, the pose kept
 ```
 
 - **One absolute pose, not a list of steps.** `D = T(move) · T(q) · R ·
-  S · T(−q)`, q the pivot in rest coordinates (`poseMatrix`). Two nudges of
-  1 m are "moved 2 m". This is an animation object key plus scale.
+  A · S · A⁻¹ · T(−q)`, q the pivot in rest coordinates, A the pivot axes
+  (`poseMatrix`; without axes A = I, `D = T(move) · T(q) · R · S · T(−q)`).
+  Two nudges of 1 m are "moved 2 m". This is an animation object key plus
+  scale.
 - **Scale is the object's own** (`S` before `R`): a factor per own axis, so
-  a pose never skews. A world-axis stretch from the gizmo is taken along the
-  object's own axes — each axis grows by how much the matrix stretches its
-  direction (`applyWorld`) — exact for an even scale and for an axis the
-  object is lined up with, the closest own-axes scale otherwise. No mirrors
+  a pose never skews. A stretch from the gizmo is taken along the object's
+  own axes — each axis grows by how much the matrix stretches its direction
+  (`applyWorld`) — exact for an even scale and for an axis the object is
+  lined up with, the closest own-axes scale otherwise. No mirrors
   (`MIN_SCALE`). Animation stays rigid; scale will not travel there.
+- **Pivot axes (2026-12)**: an item that is not lined up with the model (a
+  nozzle at 37°) gets its own axes, `pivot.axes` (rest frame). They only
+  change what "own axes" means — the scale runs along them and the gizmo
+  shows them in Local — so `move` and `rotate` keep their meaning and an
+  object without axes is unchanged. The pivot offset stays in model axes.
+  Changing the axes re-says the pose (`reAxes`): exact under an even scale,
+  the closest non-skewing pose under an uneven one. Set by the pivot
+  placement's rings, by **Align** (a click lines the nearest axis up with
+  the probed face normal or edge direction, `alignNearestAxis` — the least
+  turn, so face-then-edge sets all three) or typed in the list. A box side
+  (front, top …) is still a side of the model-axis rest box; a side of a box
+  in the pivot axes would need the item's vertices, not its AABB.
+- **Local / World** (ribbon, default Local, persisted): the gizmo, the
+  arrow steps and the 90° turns use the object's drawn axes —
+  `drawnAxes` = turn(parent) · rotate · axes — or the model's. The turn of
+  a matrix is read with a polar decomposition (`nearestRotation`), not its
+  columns: a stretch along a turned axis (what a Local scale handle makes)
+  then carries no false turn. While animating the gizmo stays on the
+  model's axes (a key's pivot has no axes).
 - **Parents compose**: what is drawn is `W = W(parent) · D`
   (`worldMatrices`; a muted object's own D is left out, a missing parent or
   a loop counts as none). A child's `move` is therefore in its parent's

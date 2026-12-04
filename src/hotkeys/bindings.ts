@@ -212,6 +212,15 @@ export const HOTKEYS: HotkeyDef[] = [
     run: () => tx.setGizmoMode('scale'),
   },
   {
+    id: 'transform.gizmo.local',
+    category: 'Transform',
+    label: 'Local / world axes',
+    defaultKeys: 'ALT 113',
+    description:
+      "Toggle whether the gizmo, the arrow steps and the 90° turns follow the object's own axes (Local) or the model's (World)",
+    run: () => tx.toggleSpace(),
+  },
+  {
     id: 'transform.pivot.set',
     category: 'Transform',
     label: 'Set / adjust pivot',
@@ -234,6 +243,16 @@ export const HOTKEYS: HotkeyDef[] = [
     defaultKeys: 'ALT 122',
     description: 'Toggle placing the pivot on the next clicked item',
     run: () => tx.togglePivotFromItem(),
+  },
+  {
+    id: 'transform.pivot.align',
+    category: 'Transform',
+    label: 'Align pivot axes',
+    defaultKeys: 'ALT 123',
+    description:
+      'While placing the pivot: toggle lining the nearest pivot axis up with the next clicked face (its normal) or edge',
+    context: () => ribbonSelectionTransformState.get().pivotSetting,
+    run: () => tx.togglePivotAlign(),
   },
   {
     id: 'transform.pivot.lock',
