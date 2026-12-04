@@ -1268,22 +1268,22 @@ export class DockManager {
 
   /** Height of a collapsed node in a column: its strip's measured height
    *  (more than one row when its tabs wrapped), never less than one row. A
-   *  collapsed split shows its strips side by side (a row) or stacked. */
+   *  collapsed split's strips sit side by side there (collapsedStripAxis),
+   *  so it is as tall as its tallest. */
   private collapsedHeight(node: LayoutNode): number {
     if (node.type === 'tabs') {
       return Math.max(this.headerHeight, this.stripHeights.get(node.id) ?? 0);
     }
-    const heights = node.children.map((c) => this.collapsedHeight(c));
-    return node.direction === 'row'
-      ? Math.max(this.headerHeight, ...heights)
-      : heights.reduce((a, h) => a + h, 0) + this.splitterSize * Math.max(0, heights.length - 1);
+    return Math.max(this.headerHeight, ...node.children.map((c) => this.collapsedHeight(c)));
   }
 
   private splitTpl(node: SplitNode, parentAxis: 'row' | 'column'): TemplateResult {
-    const axis = node.direction;
-    // If everything inside is collapsed, this split collapses as a unit: its
-    // children keep the parent's axis and share the space along ours.
+    // If everything inside is collapsed, this split collapses as a unit into
+    // ONE strip: its children keep the parent's axis (rails in a row, headers
+    // in a column) and line up ALONG that strip, whatever this split's own
+    // direction — a side-by-side pair in a narrow rail would squeeze one out.
     const whole = L.isCollapsedTree(node);
+    const axis = whole ? L.collapsedStripAxis(parentAxis) : node.direction;
     const childAxis = whole ? parentAxis : axis;
     const parts: unknown[] = [];
 

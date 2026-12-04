@@ -498,6 +498,13 @@ export function normalizeLayout(node: LayoutNode): LayoutNode {
   return node;
 }
 
+/** How the strips of a fully collapsed split line up, given the axis of the
+ *  split it sits in: one vertical rail in a row (strips stacked top to
+ *  bottom), one header in a column (side by side) — never its own direction. */
+export function collapsedStripAxis(parentAxis: 'row' | 'column'): 'row' | 'column' {
+  return parentAxis === 'row' ? 'column' : 'row';
+}
+
 export function isCollapsedTree(node: LayoutNode): boolean {
   if (node.type === 'tabs') {
     return !!node.collapsed;

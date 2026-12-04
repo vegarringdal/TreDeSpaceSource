@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { DockManager } from '../src/treDeSpaceUI/dockable/DockManager';
 import { dockMenuEntries } from '../src/treDeSpaceUI/dockable/dockMenu';
 import { type DockEvent, diffDock, snapshotDock } from '../src/treDeSpaceUI/dockable/events';
-import { measureMin, split, tabs } from '../src/treDeSpaceUI/dockable/layout';
+import { collapsedStripAxis, measureMin, split, tabs } from '../src/treDeSpaceUI/dockable/layout';
 import type { PanelDefinition } from '../src/treDeSpaceUI/dockable/types';
 
 const panel = (id: string, extra: Partial<PanelDefinition> = {}): PanelDefinition => ({
@@ -137,6 +137,14 @@ describe('strip context menu', () => {
       row.run();
     }
     expect(['g1', 'g2', 'g3'].map((id) => m.isCollapsed(id))).toEqual([false, true, true]);
+  });
+});
+
+describe('fully collapsed split', () => {
+  it('lines its strips up along the rail or header it becomes, not its own direction', () => {
+    // a side-by-side pair collapsed into a rail beside the 3D view stacks top to bottom
+    expect(collapsedStripAxis('row')).toBe('column');
+    expect(collapsedStripAxis('column')).toBe('row');
   });
 });
 
