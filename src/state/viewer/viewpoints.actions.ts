@@ -258,14 +258,26 @@ function mainInUse(kind: TransferKind): string | null {
   return n > 0 ? `The Set Color panel has ${n} rule(s)` : null;
 }
 
-function viewpointCount(vp: Viewpoint, kind: TransferKind): string {
+/** How many items a viewpoint's set holds: its labels, its measurements, or
+ *  its Set Color rules. */
+export function viewpointSetSize(vp: Viewpoint, kind: TransferKind): number {
   if (kind === 'labels') {
-    return `${vp.labels.length} label(s)`;
+    return vp.labels.length;
   }
   if (kind === 'measurements') {
-    return `${vp.measurements.length} measurement(s)`;
+    return vp.measurements.length;
   }
-  return `${vp.colorRules.rules.length} rule(s)`;
+  return vp.colorRules.rules.length;
+}
+
+const SET_UNIT: Record<TransferKind, string> = {
+  colors: 'rule(s)',
+  labels: 'label(s)',
+  measurements: 'measurement(s)',
+};
+
+function viewpointCount(vp: Viewpoint, kind: TransferKind): string {
+  return `${viewpointSetSize(vp, kind)} ${SET_UNIT[kind]}`;
 }
 
 /** Undo one Get (the viewpoint's set back) or Return (the main panel's). */
@@ -642,6 +654,12 @@ export const viewpointsActions = {
     if (!vp) {
       return;
     }
+    if (viewpointSetSize(vp, kind) === 0) {
+      // nothing to return (the button is disabled; this guards the hotkey)
+      consoleActions.log('info', `Viewpoints: this viewpoint has no ${TRANSFER_NAME[kind]} to return`);
+      return;
+    }
+
     const used = mainInUse(kind);
     if (used) {
       const ok = await dialogs.confirm(`${used}. Replace them with this viewpoint's ${viewpointCount(vp, kind)}?`, {

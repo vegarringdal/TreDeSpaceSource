@@ -1,8 +1,8 @@
 import { IconArrowBackUp, IconArrowBarToLeft, IconMapPinPlus, IconPalette, IconRuler } from '@tabler/icons-react';
 import { Button } from '@treDeSpaceUI/widgets';
 import { Fragment, type ReactNode } from 'react';
-import { viewpointsActions as act } from '../../../state/viewer/viewpoints.actions';
-import { type TransferKind, viewpointsState } from '../../../state/viewer/viewpoints.state';
+import { viewpointsActions as act, viewpointSetSize } from '../../../state/viewer/viewpoints.actions';
+import { type TransferKind, type Viewpoint, viewpointsState } from '../../../state/viewer/viewpoints.state';
 
 // -----------------------------------------------------------------------------
 // Types
@@ -71,8 +71,11 @@ const ROWS: readonly TransferRow[] = [
 /** The viewpoint editor's exchange with the MAIN Labels, Measurements and Set
  *  Color panels (the ones the host API reads and writes): per set, Get
  *  (main → viewpoint), Return (viewpoint → main, confirmed when the main panel
- *  holds something) and Undo of the last of the two. */
-export function ViewpointTransfer({ vpId }: Readonly<{ vpId: string }>) {
+ *  holds something) and Undo of the last of the two. Each Get shows how many
+ *  items the viewpoint's set holds now — "Get labels (3)", "(0)" when empty —
+ *  and Return is disabled while that set is empty. */
+export function ViewpointTransfer({ vp }: Readonly<{ vp: Viewpoint }>) {
+  const vpId = vp.id;
   const undo = viewpointsState.use().transferUndo[vpId];
 
   return (
@@ -82,18 +85,20 @@ export function ViewpointTransfer({ vpId }: Readonly<{ vpId: string }>) {
         {ROWS.map((row) => (
           <Fragment key={row.kind}>
             <Button
-              className="w-full"
+              className="w-full min-w-0"
               icon={row.icon}
-              tooltip={`Copy the main ${row.panel} panel's ${row.what} into this viewpoint — replaces the viewpoint's ${row.what}`}
+              tooltip={`Copy the main ${row.panel} panel's ${row.what} into this viewpoint — replaces the viewpoint's ${row.what}. The number is how many ${row.what} this viewpoint holds now`}
               shortcut={row.getKey}
               onClick={() => row.onGet(vpId)}
             >
-              {row.get}
+              <span className="min-w-0 truncate">{row.get}</span>
+              <span className="shrink-0">({viewpointSetSize(vp, row.kind)})</span>
             </Button>
             <Button
               className="w-full"
               icon={<IconArrowBarToLeft size={ICON_SIZE} />}
-              tooltip={`Put this viewpoint's saved ${row.what} back into the main ${row.panel} panel, where the host API sees them — asks first when that panel has ${row.what}`}
+              disabled={viewpointSetSize(vp, row.kind) === 0}
+              tooltip={`Put this viewpoint's saved ${row.what} back into the main ${row.panel} panel, where the host API sees them — asks first when that panel has ${row.what}. Disabled while this viewpoint has none`}
               shortcut={row.retKey}
               onClick={() => void act.returnToMain(row.kind, vpId)}
             >

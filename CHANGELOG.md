@@ -18,6 +18,11 @@ Entries from before the stable pilot (0.26.1) have been removed.
   and every row now has a tooltip saying what it does. A host app can show
   its hotkey on a row with the dock's new `menuRows` option; here Collapse
   all and Expand all show ALT 637 / ALT 639.
+  Viewpoint editor: the Get buttons show how many items the viewpoint holds
+  — "Get color set (2)" counts its Set Color rules, "Get labels (5)" its
+  labels, "Get measurements (0)" its measurements, (0) when it has none.
+  A Return button is disabled while the viewpoint has nothing of that kind
+  to return (its hotkey then only logs that).
 
 - **2026.12.04** (>0.26.15):
   A column whose groups are all collapsed turns into one thin rail with
