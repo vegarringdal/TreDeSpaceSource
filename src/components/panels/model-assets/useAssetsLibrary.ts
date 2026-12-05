@@ -14,7 +14,7 @@ export type AssetsLibraryModel = Readonly<{
   searching: boolean;
   totalAssets: number;
   visibleAssets: AssetEntry[];
-  /** Ids of the selected VISIBLE assets (the filter applies). */
+  /** Ids of the selected assets shown in the list (the search filter applies). */
   visibleIds: string[];
   selCount: number;
   selectedSet: Set<string>;

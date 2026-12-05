@@ -50,6 +50,7 @@ import { getRenderer, loadModelBytes, viewerActions } from '../viewer/viewer.act
 import { viewerState } from '../viewer/viewer.state';
 import { vramBudgetMb } from '../viewer/vramBudget';
 import { readAssetBytes } from './assetBytes';
+import { planAssetExport } from './assetExportPaths';
 import {
   type AssetBounds,
   type AssetEntry,
@@ -2047,9 +2048,10 @@ export const assetsActions = {
     consoleActions.log('info', `Assets: deleted ${ids.length} asset(s)`);
   },
 
-  /** Write the selected assets as .tdp files (the cooked bytes, verbatim)
-   *  into a directory the user picks — ONE permission prompt, and the store's
-   *  virtual folder tree is recreated as real subdirectories. */
+  /** Write the selected assets as .tdp files (the stored bytes, verbatim —
+   *  no model needs to be loaded) into a directory the user picks — ONE
+   *  permission prompt. Each lands under its store's folder, then its library
+   *  folders (planAssetExport); a taken name gets " (2)", never overwritten. */
   async exportSelected(only?: string[]) {
     const s = assetsState.get();
     // laser scans are GB-sized and opened from OPFS in place — not exported here
@@ -2072,8 +2074,7 @@ export const assetsActions = {
     } catch {
       return; // user cancelled
     }
-    // strip filesystem-hostile characters from a single path segment
-    const clean = (seg: string) => seg.replace(/[\\/:*?"<>|]/g, '_').trim() || '_';
+    const targets = planAssetExport(entries);
     dialogs.loading(`File 0 of ${entries.length}`, 'Exporting assets');
     try {
       for (let i = 0; i < entries.length; i++) {
@@ -2081,11 +2082,10 @@ export const assetsActions = {
         dialogs.loading(`File ${i + 1} of ${entries.length}`, 'Exporting assets');
         const bytes = await readFile(await modelStoreDir(a.store), `${a.id}.tdp`);
         let dir = root;
-        for (const seg of a.folder.split('/').filter(Boolean)) {
-          dir = await dir.getDirectoryHandle(clean(seg), { create: true });
+        for (const seg of targets[i].dirs) {
+          dir = await dir.getDirectoryHandle(seg, { create: true });
         }
-        const base = clean(a.name.replace(/^\/+/, '')) || a.id;
-        await writeFile(dir, `${base}.tdp`, bytes);
+        await writeFile(dir, targets[i].fileName, bytes);
       }
       consoleActions.log('info', `Assets: exported ${entries.length} .tdp file(s) to "${root.name}"`);
     } catch (e) {

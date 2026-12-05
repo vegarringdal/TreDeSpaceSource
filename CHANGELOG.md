@@ -7,6 +7,14 @@ version at release time. See CLAUDE.md for the rule.
 Entries from before the stable pilot (0.26.1) have been removed.
 
 - **2026.12.05** (>0.26.15):
+  Model Assets → Export always writes each model under a folder named after
+  its store, then its library folders. Before, two stores' models with the
+  same folder and name (`aa/HA-STRU.RVM/_HA-STRU.tdp` and
+  `bb/HA-STRU.RVM/_HA-STRU.tdp`) went to one path and the second silently
+  overwrote the first; a name still taken in one folder now gets " (2)". It
+  stays a plain copy of the stored files (no model needs to be loaded); the
+  row's tooltips say "shown in the list" instead of "VISIBLE", which read as
+  visible in 3D.
   SQL Assets: an Export Selected button (ALT 684) beside Import Database
   downloads the selected databases as SQLite files, one file each; Delete
   Selected moved to its own row. A database a running query is writing to is
