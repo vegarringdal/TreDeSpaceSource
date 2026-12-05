@@ -23,6 +23,11 @@ describe('planAssetExport', () => {
     expect(out.map((t) => t.fileName)).toEqual(['Pump.tdp', 'pump (2).tdp', 'Pump (3).tdp']);
   });
 
+  it('does not add .tdp to a name that already ends in it, and numbers before the extension', () => {
+    const out = planAssetExport([asset('1', 'aa', '', '_HA-STRU.tdp'), asset('2', 'aa', '', '_HA-STRU.TDP')]);
+    expect(out.map((t) => t.fileName)).toEqual(['_HA-STRU.tdp', '_HA-STRU (2).tdp']);
+  });
+
   it('cleans characters a file system refuses, and falls back to the id for an empty name', () => {
     expect(cleanSegment('a:b*c')).toBe('a_b_c');
     expect(planAssetExport([asset('id9', 'aa', '', '/')])[0].fileName).toBe('id9.tdp');

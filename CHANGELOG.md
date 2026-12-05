@@ -11,7 +11,8 @@ Entries from before the stable pilot (0.26.1) have been removed.
   its store, then its library folders. Before, two stores' models with the
   same folder and name (`aa/HA-STRU.RVM/_HA-STRU.tdp` and
   `bb/HA-STRU.RVM/_HA-STRU.tdp`) went to one path and the second silently
-  overwrote the first; a name still taken in one folder now gets " (2)". It
+  overwrote the first; a name still taken in one folder now gets " (2)", and
+  a name that already ends in .tdp no longer gets a second `.tdp`. It
   stays a plain copy of the stored files (no model needs to be loaded); the
   row's tooltips say "shown in the list" instead of "VISIBLE", which read as
   visible in 3D.
