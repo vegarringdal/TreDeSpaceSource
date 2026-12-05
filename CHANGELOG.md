@@ -6,6 +6,104 @@ version at release time. See CLAUDE.md for the rule.
 
 Entries from before the stable pilot (0.26.1) have been removed.
 
+- **2026.12.05** (>0.26.15):
+  SQL Assets → Export Selected copies the databases into a folder you pick
+  instead of downloading them: each is streamed while its shared lock is
+  held, so a query writing to it can no longer break the copy halfway (that
+  database is skipped and listed), and the copy shows progress in %. Import
+  Database now hashes and copies each file in one streamed read, with
+  progress in %. The progress text is shared with Model Assets → Export.
+  A Container Branch image workflow: build a test image of any work branch
+  before merging it into dev — `tredespace-branch:BRANCHBUILD-<run number>`,
+  newest 5 kept. It stops at once when run from dev, main or a tag. Every
+  container build now also shows the branch and commit it was built from
+  after the version (About, Console banner, `/build.version`):
+  `BRANCHBUILD-12 (ui/improvments_des4#1a2b3c4)`. The shared workflow's
+  `dev-build` input became `build-tag` (DEVBUILD / BRANCHBUILD).
+  Model Assets → Export failed with "An operation that depends on state
+  cached in an interface object was made but the state had changed since it
+  was read from disk": it opened every file before copying the first, and
+  the browser refuses to read a file that changed after it was opened. Each
+  file is now opened right before its own copy (the progress takes the sizes
+  from the library), a failed read is retried once with the file opened
+  again, and a file that still fails is skipped and listed at the end instead
+  of stopping the export; a failed copy leaves no empty file behind. Import
+  TDPP likewise opens each scan right before importing it.
+  Plan for importing `.tdpp` laser scans over the host API
+  (`plans/api_import_tdpp.md`): a `tdpp` import format for `assets.import` /
+  the chunked upload, then streaming `assets.importUrl` downloads into
+  browser storage so a GB scan never sits in memory. Not scheduled.
+  Plan for streaming the `.tdp` import (`plans/improve_tdp_read.md`): stream
+  the copy, hash and header check now and leave only the coarse-variant
+  rebuild reading the file whole; optionally carry the coarse file through
+  Export / Import so nothing is read whole. Not scheduled.
+  Import Manager: a new Import TDPP section imports `.tdpp` laser scans —
+  picked files, a folder or a whole folder tree (such as a Model Assets
+  export) — into the store chosen there, streamed; Import TDP stays `.tdp`
+  only, and Import LGSX / E57 no longer takes `.tdpp` (one place per type).
+  Hotkeys ALT 697 / 698 / 699. Model Assets → Export shows its progress in
+  %: the file's percentage and size copied, and the whole export's percentage
+  on the bar.
+  Model Assets → Export always writes each model under a folder named after
+  its store, then its library folders. Before, two stores' models with the
+  same folder and name (`aa/HA-STRU.RVM/_HA-STRU.tdp` and
+  `bb/HA-STRU.RVM/_HA-STRU.tdp`) went to one path and the second silently
+  overwrote the first; a name still taken in one folder now gets " (2)", and
+  a name that already ends in .tdp no longer gets a second `.tdp`. Laser
+  scans are exported too (`.tdpp`), and every file is now streamed — copied
+  a piece at a time with a per-file progress bar — instead of read whole
+  into memory, so a GB scan is fine. It
+  stays a plain copy of the stored files (no model needs to be loaded); the
+  row's tooltips say "shown in the list" instead of "VISIBLE", which read as
+  visible in 3D.
+  SQL Assets: an Export Selected button (ALT 684) beside Import Database
+  downloads the selected databases as SQLite files, one file each; Delete
+  Selected moved to its own row. A database a running query is writing to is
+  skipped (read under a shared lock); same-named files from two stores get
+  the store name in front.
+  SQL Report: Save… and Load… at the bottom of the panel for the selected
+  store (ALT 682 / ALT 683), with the usual Filename field. Load accepts a
+  saved file or a store's own SQL_Reports.json; it warns and asks
+  Continue / Cancel when the file was saved from another store or a report's
+  main database is not in this store, and asks Append / Replace / Cancel when
+  the store already has reports (an appended report whose id is taken gets a
+  new one). For this the confirm dialog can take a third answer
+  (`ConfirmDialogCore` `altLabel` + `onAlt`, the app's `dialogs.ask`).
+  Dock library: a panel can opt out of the bulk actions with
+  `bulkActions: false` on its definition. Collapse all / Expand all skip its
+  group, Close all skips the panel, and the right-click menu's group and
+  column rows count it out; its own ×, chevron and Close / Collapse rows
+  still work. An app using the library marks its main view once instead of
+  passing it to every call. The 3D view is marked so here, and ALT 637 now
+  just calls `collapseAll()`.
+  The panel right-click menu gained a Collapse all row (the same as ALT 637),
+  and every row now has a tooltip saying what it does. A host app can show
+  its hotkey on a row with the dock's new `menuRows` option; here Collapse
+  all and Expand all show ALT 637 / ALT 639.
+  Viewpoint editor: the Get buttons show how many items the viewpoint holds
+  — "Get color set (2)" counts its Set Color rules, "Get labels (5)" its
+  labels, "Get measurements (0)" its measurements, (0) when it has none.
+  A Return button is disabled while the viewpoint has nothing of that kind
+  to return (its hotkey then only logs that).
+
+- **2026.12.04** (>0.26.15):
+  A column whose groups are all collapsed turns into one thin rail with
+  every panel's label stacked on it. Groups that sat side by side inside it
+  (Set Color beside the Console, above the Label panel) were laid out side by
+  side in the narrow rail too, so one of them got squeezed out of sight, and
+  the rail still reserved their side-by-side width, clipping their labels and
+  ▸ buttons.
+  Panel groups get a right-click menu on their tabs and headers: close the
+  tab, the others, the group or every panel stacked in its column; float it;
+  collapse the group, the others in its column or the whole column; expand
+  all. A middle click closes a tab, and ALT 637 / ALT 639 collapse every
+  group except the 3D view / expand them all. A collapsed group whose tabs
+  had wrapped onto two rows now keeps both rows instead of cutting the
+  second off. For @tredespace/ui: `closeAll`, `collapseAll`, `expandAll`,
+  `columnOf`, `panelsIn`, `groupsIn`, `canClose`, `canCollapse`, and typed
+  events — `manager.on(type, fn)` / `onAny` / `useDockEvent` report open,
+  close (real or a layout swap), activate, collapse, float and dock from
+  every route.
 - **2026.12.04** (>0.26.14):
   Clipping planes follow the plane tool all the time: moving one plane's cut
   (arrow, Position, Center) takes the other planes' helper squares along to

@@ -98,7 +98,7 @@ export const SCAN_HOTKEYS: HotkeyDef[] = [
     category: 'Home',
     label: 'Scan import: pick files',
     defaultKeys: 'ALT 1708',
-    description: 'Open the Import Manager panel to import laser scans (.lgsx / .e57 / .tdpp)',
+    description: 'Open the Import Manager panel to import Leica laser scans (.lgsx / .e57)',
     run: () => openImportManagerPanel(),
   },
   {

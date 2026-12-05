@@ -11,6 +11,7 @@ import { RvmSection } from './RvmSection';
 import { ScanSection } from './ScanSection';
 import { StdGlbSection } from './StdGlbSection';
 import { StepSection } from './StepSection';
+import { TdppSection } from './TdppSection';
 import { TdpSection } from './TdpSection';
 import { useStagedImport } from './useStagedImport';
 
@@ -50,6 +51,7 @@ export function ImportManager() {
 
       <MergedGlbSection si={si} />
       <TdpSection si={si} />
+      <TdppSection si={si} />
       <StdGlbSection />
       <RvmSection />
       <StepSection />

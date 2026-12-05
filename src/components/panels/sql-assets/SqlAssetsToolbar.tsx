@@ -1,4 +1,4 @@
-import { IconTrash, IconUpload } from '@tabler/icons-react';
+import { IconFileExport, IconTrash, IconUpload } from '@tabler/icons-react';
 import { Button, Select, useMultiFilePicker } from '@treDeSpaceUI/widgets';
 import { useEffect, useState } from 'react';
 import { sqlAssetsActions as act } from '../../../state/sqlAssets/sqlAssets.actions';
@@ -10,8 +10,8 @@ import { registerSqlImport } from './sqlAssetsPanel';
 const DB_ACCEPT = '.db,.sqlite,.sqlite3,.db3,.sqlite-db';
 
 /** The unified SQL Assets toolbar: import destination, then one row each for
- *  import/delete (over the one global selection), collapse/expand all and
- *  select all/none, then the selection count. */
+ *  import/export, delete (both over the one global selection), collapse/expand
+ *  all and select all/none, then the selection count. */
 export function SqlAssetsToolbar() {
   const { dbs, selected, busy } = sqlAssetsState.use();
   const { stores } = storesState.use();
@@ -53,10 +53,23 @@ export function SqlAssetsToolbar() {
           disabled={busy}
           shortcut="sql.import"
           onClick={picker.open}
-          tooltip={`Copy one or more SQLite files into "${importStore}" (locked while other tabs read them)`}
+          tooltip={`Copy one or more SQLite files into "${importStore}", streamed with progress in % (locked while other tabs read them)`}
         >
           Import Database
         </Button>
+        <Button
+          icon={<IconFileExport size={14} />}
+          wrap
+          grow
+          disabled={busy || selCount === 0}
+          shortcut="sql.exportSelected"
+          onClick={() => void act.exportSelected()}
+          tooltip="Copy the selected databases as SQLite files into a folder you pick — one file each, streamed with progress in %. A database a running query is writing is skipped and listed"
+        >
+          Export Selected
+        </Button>
+      </div>
+      <div className="flex shrink-0 items-center gap-2">
         <Button
           icon={<IconTrash size={14} />}
           wrap

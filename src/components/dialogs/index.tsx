@@ -5,7 +5,7 @@ import { ErrorDialog } from './ErrorDialog';
 import { LoadingDialog } from './LoadingDialog';
 import { PromptDialog } from './PromptDialog';
 
-export { type ConfirmOptions, dialogs } from './dialogs.actions';
+export { type AskAnswer, type AskOptions, type ConfirmOptions, dialogs } from './dialogs.actions';
 export { type DialogsState, dialogsState } from './dialogs.state';
 export { ConfirmDialog, ErrorDialog, LoadingDialog, PromptDialog };
 

@@ -1,6 +1,7 @@
 import { type ComponentType, createContext, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { DockManager } from './DockManager';
+import type { DockEventOf, DockEventType } from './events';
 import type { DockManagerOptions, PanelContext, PanelDefinition, PanelRenderer } from './types';
 
 /* -------------------------------------------------------------- panel content */
@@ -87,6 +88,21 @@ export function useDockLayout(manager: DockManager): number {
     useMemo(() => (cb: () => void) => manager.subscribe(cb), [manager]),
     () => manager.version,
   );
+}
+
+/**
+ * Run `handler` on every dock event of one type (`manager.on`) while the
+ * component is mounted. The latest `handler` is always called, so it may
+ * close over state without re-subscribing.
+ */
+export function useDockEvent<K extends DockEventType>(
+  manager: DockManager,
+  type: K,
+  handler: (e: DockEventOf<K>) => void,
+): void {
+  const latest = useRef(handler);
+  latest.current = handler;
+  useEffect(() => manager.on(type, (e) => latest.current(e)), [manager, type]);
 }
 
 export { DockView } from './DockView';

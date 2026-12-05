@@ -284,6 +284,19 @@
             Reports are stored in the store's own file, <code class="inline">SQL_Reports.json</code>, next to its
             databases in the browser storage. Anyone using the app in this browser sees the same reports.
           </p>
+          <p>
+            To move reports to another browser or keep a copy, use the buttons at the bottom of the panel. They work
+            on the store picked at the top:
+          </p>
+          <ul class="plain">
+            <li><b>Save…</b> (<kbd>ALT 682</kbd>) — saves the store's reports to a JSON file named as in
+              <b>Filename</b>, with the date and time added.</li>
+            <li><b>Load…</b> (<kbd>ALT 683</kbd>) — loads reports from such a file (or from a store's own
+              <code class="inline">SQL_Reports.json</code>) into the picked store. If the file was saved from
+              another store, or a report's <b>Main db</b> is not in this store, you are told and asked whether to
+              <b>Continue</b> or <b>Cancel</b>. If the store already has reports, you choose <b>Append</b> (keep
+              them and add the file's) or <b>Replace</b> (only the file's remain).</li>
+          </ul>
         </section>
 
         <section id="editor" class="g-sec">

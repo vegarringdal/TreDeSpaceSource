@@ -1,5 +1,6 @@
 import { IconBook2, IconBrandGithub } from '@tabler/icons-react';
 import { Button, Collapsible } from '@treDeSpaceUI/widgets';
+import { versionLabel } from '../../../../lib/appVersion';
 import { openProductPage } from '../../../../lib/productUrl';
 import { LicenseDialog } from './LicenseDialog';
 import { ThirdPartyNotices } from './ThirdPartyNotices';
@@ -12,7 +13,7 @@ export function AboutTab() {
         <div className="flex flex-col gap-1 text-slate-300 text-xs">
           <div className="font-medium text-slate-100 text-sm">TreDeSpace Web Viewer</div>
           <div>Made by Vegar Ringdal</div>
-          <div className="text-slate-400">Version {__APP_VERSION__}</div>
+          <div className="text-slate-400">Version {versionLabel()}</div>
           <p className="mt-1 text-slate-400 leading-relaxed">
             All processing happens in your browser and the viewer uploads nothing. Only pages and apps you allow on the
             API (Settings → External) can read your models and data.

@@ -1,4 +1,4 @@
-import { DockView, useDockManager } from '@treDeSpaceUI/dockable';
+import { type DockManagerOptions, DockView, useDockManager } from '@treDeSpaceUI/dockable';
 import { initTooltips } from '@treDeSpaceUI/widgets';
 import { panels } from './appPanels';
 import { DialogHost } from './components/dialogs';
@@ -16,10 +16,17 @@ installHotkeys(); // global keyboard shortcuts (validates defaults, starts the e
 // no matter what the persisted viewer settings (or another tab) say
 viewerState.set({ orthographic: false, sketch: false });
 
+/** The right-click menu's whole-dock rows show their hotkeys (ALT 637 / 639);
+ *  the bindings' descriptions become the row tooltips. */
+const DOCK_MENU_ROWS: DockManagerOptions['menuRows'] = {
+  collapseAll: { shortcut: 'view.collapsePanels' },
+  expandAll: { shortcut: 'view.expandPanels' },
+};
+
 /** Root shell: the dock (all panels + viewport), external-app modals, and the
  *  dialog host. All boot wiring lives in useAppStartup. */
 export function App() {
-  const manager = useDockManager(() => ({ panels, layout: defaultLayout }));
+  const manager = useDockManager(() => ({ panels, layout: defaultLayout, menuRows: DOCK_MENU_ROWS }));
 
   useAppStartup(manager);
 

@@ -179,7 +179,7 @@ async function captureEditor(ctx) {
     marks: [
       { n: 1, el: { ...row, css: 'input' } },
       { n: 2, el: { ...row, css: 'textarea', nth: 0 } },
-      { n: 3, el: { ...row, text: 'Get color set' } },
+      { n: 3, el: { ...row, re: '^Get color set\\s*\\(\\d+\\)$' } },
       { n: 4, el: { ...row, text: 'Return color set' } },
       { n: 5, el: { ...row, tooltip: 'Undo the last Get or Return of rules' } },
       { n: 6, el: { ...row, css: 'textarea', nth: 1 } },

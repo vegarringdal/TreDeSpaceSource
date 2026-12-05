@@ -14,7 +14,7 @@ jobs:
       branch: dev
       image: tredespace-dev
       prefix: ${{ vars.CONTAINER_IMAGE_PREFIX }}
-      dev-build: true
+      build-tag: DEVBUILD
       keep: 5
     secrets:
       CONTAINER_REGISTRY_USERNAME: ${{ secrets.CONTAINER_REGISTRY_USERNAME }}

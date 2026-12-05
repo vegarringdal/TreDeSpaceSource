@@ -39,7 +39,12 @@ import { ribbonClippingBoxState } from '../components/panels/ribbon-clipping-box
 import { ribbonClippingPlaneActions as plane } from '../components/panels/ribbon-clipping-plane/ribbonClippingPlane.actions';
 import { ribbonClippingPlaneState } from '../components/panels/ribbon-clipping-plane/ribbonClippingPlane.state';
 import { ribbonHomeActions as home } from '../components/panels/ribbon-home/ribbonHome.actions';
-import { toggleKiosk, toggleSoloPanels } from '../components/panels/ribbon-home/soloPanels';
+import {
+  collapsePanels,
+  expandPanels,
+  toggleKiosk,
+  toggleSoloPanels,
+} from '../components/panels/ribbon-home/soloPanels';
 import { ribbonMeasurementsActions as measure } from '../components/panels/ribbon-measurements/ribbonMeasurements.actions';
 import { PANEL_TOGGLES, panelToggleHotkeyId, togglePanelById } from '../components/panels/ribbon-panels/panelToggle';
 import { ribbonSelectionColorActions as colorNum } from '../components/panels/ribbon-selection-color/ribbonSelectionColor.actions';
@@ -58,7 +63,11 @@ import { loadSettingsFile, saveSettingsFile } from '../components/panels/setting
 import { callSqlImport, openSqlAssetsPanel } from '../components/panels/sql-assets/sqlAssetsPanel';
 import { openSqlDetailPanel, toggleAllDetailListening } from '../components/panels/sql-detail/sqlDetailPanel';
 import { callSqlRun, openSqlEditorPanel } from '../components/panels/sql-editor/sqlEditorPanel';
-import { callReportSetEditor, openSqlReportsPanel } from '../components/panels/sql-reports/sqlReportsPanel';
+import {
+  callReportSetEditor,
+  callSqlReportsLoad,
+  openSqlReportsPanel,
+} from '../components/panels/sql-reports/sqlReportsPanel';
 import { callTableAction, openSqlTablePanel } from '../components/panels/sql-table/sqlTablePanel';
 import { requestTransformObjectsLoad } from '../components/panels/transform-objects/transformObjectsPanel';
 import { transformObjectsUiActions as transformObjectsUi } from '../components/panels/transform-objects/transformObjectsUi.actions';
@@ -76,6 +85,7 @@ import { pickerSwatchesActions } from '../state/pickerSwatches.state';
 import { sqlAssetsActions } from '../state/sqlAssets/sqlAssets.actions';
 import { sqlEditorActions } from '../state/sqlAssets/sqlEditor.actions';
 import { sqlEditorState } from '../state/sqlAssets/sqlEditor.state';
+import { sqlReportsFileActions } from '../state/sqlReports/sqlReportsFile.actions';
 import { storageActions } from '../state/storage/storage.actions';
 import { storesActions } from '../state/stores/stores.actions';
 import { transformActions as transformObjects } from '../state/transform/transform.actions';
@@ -808,6 +818,22 @@ export const HOTKEYS: HotkeyDef[] = [
     defaultKeys: 'ALT+F11',
     description: 'Close every panel except the main one (click again to restore)',
     run: () => toggleSoloPanels(),
+  },
+  {
+    id: 'view.collapsePanels',
+    category: 'View',
+    label: 'Collapse all panels',
+    defaultKeys: 'ALT 637',
+    description: "Collapse every panel group to its tab strip except the 3D view's (the ribbon stays)",
+    run: () => collapsePanels(),
+  },
+  {
+    id: 'view.expandPanels',
+    category: 'View',
+    label: 'Expand all panels',
+    defaultKeys: 'ALT 639',
+    description: 'Open every collapsed panel group back up',
+    run: () => expandPanels(),
   },
   ...(
     [
@@ -1889,6 +1915,30 @@ export const HOTKEYS: HotkeyDef[] = [
     run: () => openImportManagerPanel(),
   },
   {
+    id: 'assets.tdpp.pickFiles',
+    category: 'Home',
+    label: 'Assets: import TDPP files',
+    defaultKeys: 'ALT 697',
+    description: 'Open the Import Manager panel to import .tdpp laser scans',
+    run: () => openImportManagerPanel(),
+  },
+  {
+    id: 'assets.tdpp.pickFolder',
+    category: 'Home',
+    label: 'Assets: import TDPP folder',
+    defaultKeys: 'ALT 698',
+    description: 'Open the Import Manager panel to import a folder of .tdpp laser scans (top level)',
+    run: () => openImportManagerPanel(),
+  },
+  {
+    id: 'assets.tdpp.pickFolderSub',
+    category: 'Home',
+    label: 'Assets: import TDPP folder tree',
+    defaultKeys: 'ALT 699',
+    description: 'Open the Import Manager panel to import .tdpp laser scans from a whole folder tree',
+    run: () => openImportManagerPanel(),
+  },
+  {
     id: 'assets.unloadSelected',
     category: 'Home',
     label: 'Assets: unload selected',
@@ -2168,6 +2218,23 @@ export const HOTKEYS: HotkeyDef[] = [
     run: () => callReportSetEditor(),
   },
   {
+    id: 'sql.reports.save',
+    category: 'SQL',
+    label: 'SQL Reports: save…',
+    defaultKeys: 'ALT 682',
+    description: "Save the selected store's SQL reports to a JSON file",
+    run: () => void sqlReportsFileActions.save(),
+  },
+  {
+    id: 'sql.reports.load',
+    category: 'SQL',
+    label: 'SQL Reports: load…',
+    defaultKeys: 'ALT 683',
+    description:
+      'Load SQL reports from a JSON file into the selected store (asks whether to append or replace, and before reports from another store)',
+    run: () => callSqlReportsLoad(),
+  },
+  {
     id: 'sql.table.open',
     category: 'SQL',
     label: 'SQL: open SQL Table',
@@ -2302,6 +2369,14 @@ export const HOTKEYS: HotkeyDef[] = [
     defaultKeys: 'ALT 633',
     description: 'Pick SQLite files to import into the main store',
     run: () => callSqlImport(),
+  },
+  {
+    id: 'sql.exportSelected',
+    category: 'SQL',
+    label: 'SQL: export checked databases',
+    defaultKeys: 'ALT 684',
+    description: 'Copy every checked database as a SQLite file into a folder you pick, one file each (SQL Assets)',
+    run: () => void sqlAssetsActions.exportSelected(),
   },
   {
     id: 'sql.deleteSelected',

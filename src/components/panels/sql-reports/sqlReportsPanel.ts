@@ -9,3 +9,8 @@ export const openSqlReportsPanel = opener.call;
 const setEditor = makeCallbackSlot();
 export const registerReportSetEditor = setEditor.register;
 export const callReportSetEditor = setEditor.call;
+
+/** Load… of the SQL Reports file footer (hotkey; the footer owns the picker). */
+const load = makeCallbackSlot();
+export const registerSqlReportsLoad = load.register;
+export const callSqlReportsLoad = load.call;

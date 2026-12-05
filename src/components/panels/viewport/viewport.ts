@@ -103,6 +103,8 @@ export const viewport: PanelDefinition = {
   minWidth: 260,
   minHeight: 180,
   closable: false,
+  // collapse-all (ALT 637, the strip menu) never folds the 3D view away
+  bulkActions: false,
 
   render(host, ctx) {
     host.style.position = 'relative';

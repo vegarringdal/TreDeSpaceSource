@@ -1242,6 +1242,8 @@ type TitleBarProps = { icon: ReactNode; children: ReactNode; onClose?: () => voi
 
 type ConfirmDialogCoreProps = { title: string; message: string; okLabel: string; cancelLabel: string;
                                 onResult: (ok: boolean) => void;  // true = OK, false = Cancel / Escape / backdrop / ✕
+                                altLabel?: string; onAlt?: () => void; // a third answer between Cancel and OK
+                                                                  // (Append | Replace | Cancel) — both or neither
                                 z?: number };                     // default 2000
 type ErrorDialogCoreProps   = { title: string; message: string;
                                 onDismiss: () => void;            // OK, Escape, backdrop and ✕
@@ -2377,6 +2379,8 @@ type PanelDefinition = {
   minHeight?: number;           // excludes the tab strip (default 60)
   closable?: boolean;           // default true
   floatable?: boolean;          // default true
+  bulkActions?: boolean;        // default true; false = left out of closeAll / collapseAll / expandAll
+                                // and the menu's group + column rows (a main view) — own ×/chevron still work
   dockableIn?: string | string[]; // pin to node id(s) — no floating/splitting elsewhere
   home?: string;                // soft default node to reopen into (does NOT pin)
   tabMinWidth?: number;         // align a strip of tabs (replaces the dock's tabMinWidth)
@@ -2411,6 +2415,7 @@ useMinSize(w?, h?)     // how small the content may be squeezed — replaces the
 usePanelTitle(title)   // rename the tab from inside (layout subscribers are notified — read manager.title(id))
 useIsFloating(manager, panelId) // reactive: true while in a floating window
 useDockLayout(manager) // re-render on ANY layout change; returns the version counter
+useDockEvent(manager, 'collapse', (e) => …) // run a handler on one typed dock event (see Events)
 
 type PanelContext = {
   readonly id: string;
@@ -2446,6 +2451,8 @@ type DockManagerOptions = {
   splitterSize?: number;      // default 6; hit area widens on touch
   windowBarHeight?: number;   // default 26
   defaultWindowSize?: Size;   // window from dragging a tab out; default 340×260
+  menuRows?: { [row in DockMenuAction]?: { tooltip?, shortcut? } }; // context-menu row hotkey / text,
+                              // e.g. { collapseAll: { shortcut: 'view.collapsePanels' } } — see Context menu
 };
 ```
 
@@ -2479,6 +2486,7 @@ manager.saveLayout()                   // → DockState (plain JSON: { root, win
 manager.loadLayout(stateOrRoot)        // restore (accepts DockState or bare LayoutNode)
 manager.resetLayout()                  // back to the constructor layout
 manager.subscribe(cb)                  // any change; → unsubscriber
+manager.on(type, fn); manager.onAny(fn) // typed events (see Events below); → unsubscriber
 
 // node-level controls
 manager.toggleCollapse(nodeId); manager.setCollapsed(nodeId, c); manager.isCollapsed(nodeId)
@@ -2486,6 +2494,18 @@ manager.toggleSizeLock(nodeId)         // padlock: capture current size as the n
 manager.toggleSolo(); manager.isSolo() // hide every unlocked panel outside the biggest group / restore —
                                        // a layout swap: no beforeClose / onClose
 manager.nodeOf(panelId)                // containing tabs-node id, or null
+
+// groups and columns (the tab-strip context menu is built from exactly these)
+manager.panelsIn(nodeId?)              // panels in a group or any split (none = every open panel)
+manager.groupsIn(nodeId?)              // tabs-node ids in a node (none = the dock and every window)
+manager.columnOf(nodeId)               // the column split a group is stacked in, or null
+manager.canClose(panelId); manager.canCollapse(nodeId) // what the strip shows a × / chevron for
+manager.canBulkClose(panelId); manager.canBulkCollapse(nodeId) // what the bulk actions below touch
+manager.closeAll(nodeId, { except? })  // real closes of every closable panel in a group / column / split
+manager.collapseAll({ within?, except? }) // one change; default the docked layout; furniture untouched
+manager.expandAll({ within? })         // one change; default the dock and every window
+// bulk actions skip locked furniture and every panel / group with a `bulkActions: false` panel —
+// mark a main view on its definition once instead of passing `except` at every call
 manager.registerPanel(def)             // add a panel definition at runtime, or replace one (an OPEN
                                        // panel keeps its mounted content until remountPanel(id))
 manager.unregisterPanel(id)            // forget one (closes it first, silently)
@@ -2547,10 +2567,52 @@ Pure layout helpers are exported too: `allPanels`, `findNode`,
 merges same-axis nested splits, replaces non-positive weights with 1); it
 mutates its argument, so pass it a `cloneLayout` copy if you keep the original.
 
+### Events
+
+`manager.on(type, fn)` (or `useDockEvent` in React) reports one kind of change
+with its ids; `onAny(fn)` gets them all as `{ type, ...payload }`:
+
+| type       | payload                                   | when |
+| ---------- | ----------------------------------------- | ---- |
+| `open`     | `panelId`                                 | a panel appeared in the dock or a window |
+| `close`    | `panelId`, `real`                         | it left the layout — `real` for a real close (where `onClose` runs), false for a layout swap / silent close |
+| `activate` | `panelId`, `nodeId`                       | it became the visible tab of its group (a new panel reports `open` only) |
+| `collapse` | `nodeId`, `collapsed`, `panels`           | a group collapsed or opened back up |
+| `float`    | `panelId`, `windowId`                     | a docked panel moved into a window |
+| `dock`     | `panelId`, `nodeId`                       | a floating panel went back into the dock |
+
+The manager compares where every panel was before and after each change, so
+every route reports the same way — the API, the tab strip and its menu,
+drags, `loadLayout`, solo — and nothing has to remember to emit. Events fire
+after the change is committed (after `subscribe` listeners), in the order
+close, open, float, dock, collapse, activate. Use `subscribe` /
+`useDockLayout` to re-render on anything; use events to react to one thing.
+
+```ts
+useDockEvent(manager, 'collapse', (e) => {
+  if (e.panels.includes('viewport')) { /* the 3D view was folded away */ }
+});
+const off = manager.on('close', (e) => { if (e.real) forget(e.panelId); });
+```
+
 ### Behavior notes
 
 - **Collapse** detaches (not destroys) panel content — React state and WebGL
-  contexts survive; the group shrinks to a header (column) or rail (row).
+  contexts survive; the group shrinks to a header (column) or rail (row). A
+  collapsed strip whose tabs wrapped keeps all its rows.
+- **Context menu**: right-click a tab, a strip's empty part or a collapsed
+  rail. Rows: Close, Close others, Close group, Close all in column; Float;
+  Collapse / Expand, Collapse others in column, Collapse column, Collapse all,
+  Expand all. Every row has a tooltip saying what it does (shown by
+  `installTooltips()`). A host shows its hotkey for a row with
+  `menuRows: { collapseAll: { shortcut: 'my.collapseAll' } }` — the live
+  combo becomes the tooltip's footer and, unless `tooltip` is given too, the
+  binding's description replaces the built-in text. The dock only displays
+  it: bind the hotkey to `collapseAll()` / `expandAll()` yourself.
+  Rows that cannot apply are left out (no column rows for a group that is not
+  stacked under anything, no Close for an unclosable panel), rows with
+  nothing to do are disabled. Escape, a click elsewhere or leaving the window
+  closes it. A **middle click** on a tab closes it.
 - **Size lock** (tab-strip padlock) captures the group's current size as its
   minimum only — it can still grow; divider drags cascade past it.
 - **Drop targets**: dragging a tab shows a compass over the panel under the

@@ -8,7 +8,8 @@ type StoreActionRowsProps = Readonly<{
 }>;
 
 /** The destructive and load/export button rows, acting on the selected
- *  VISIBLE assets across every store (the search filter applies). To clear a
+ *  assets SHOWN in the list across every store (the search filter applies —
+ *  "shown" is about the list, not the 3D view). To clear a
  *  whole store, click its section band (selects everything under it), then
  *  Delete. */
 export function StoreActionRows({ visibleIds }: StoreActionRowsProps) {
@@ -30,7 +31,7 @@ export function StoreActionRows({ visibleIds }: StoreActionRowsProps) {
         grow
         disabled={visibleIds.length === 0}
         onClick={handleDelete}
-        tooltip="Delete the selected VISIBLE assets from their stores (filter applies)"
+        tooltip="Delete the selected assets shown in the list from their stores (the search filter applies)"
       >
         Delete
       </Button>
@@ -40,7 +41,7 @@ export function StoreActionRows({ visibleIds }: StoreActionRowsProps) {
         grow
         disabled={visibleIds.length === 0}
         onClick={() => void act.loadSelected(visibleIds)}
-        tooltip="Load the selected VISIBLE assets into the viewer (filter applies)"
+        tooltip="Load the selected assets shown in the list into the viewer (the search filter applies)"
       >
         Load
       </Button>
@@ -50,7 +51,7 @@ export function StoreActionRows({ visibleIds }: StoreActionRowsProps) {
         grow
         disabled={visibleIds.length === 0}
         onClick={() => void act.unloadSelected(visibleIds)}
-        tooltip="Unload the selected VISIBLE assets from the viewer (files stay in the store)"
+        tooltip="Unload the selected assets shown in the list from the viewer (files stay in the store)"
       >
         Unload
       </Button>
@@ -60,7 +61,7 @@ export function StoreActionRows({ visibleIds }: StoreActionRowsProps) {
         grow
         disabled={visibleIds.length === 0}
         onClick={() => void act.exportSelected(visibleIds)}
-        tooltip="Write the selected VISIBLE assets as .tdp files into a folder you pick — the folder structure is recreated (filter applies)"
+        tooltip="A pure export of the files: copies the selected files shown in the list — models as .tdp, laser scans as .tdpp — as stored, into a folder you pick. The folders include the store — <store>/<library folders>/<name>.tdp. Files are streamed, so large scans are fine. Nothing needs to be loaded, and 3D colours or hidden items do not matter (the search filter applies)"
       >
         Export
       </Button>

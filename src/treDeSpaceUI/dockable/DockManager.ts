@@ -2,9 +2,21 @@ import { html, nothing, render, type TemplateResult } from 'lit-html';
 import { classMap } from 'lit-html/directives/class-map.js';
 import { repeat } from 'lit-html/directives/repeat.js';
 import { styleMap } from 'lit-html/directives/style-map.js';
+import { type DockMenuTarget, dockMenuEntries, dockMenuTpl } from './dockMenu';
+import {
+  type DockEvent,
+  type DockEventOf,
+  type DockEventType,
+  type DockSnapshot,
+  diffDock,
+  isDockEvent,
+  snapshotDock,
+} from './events';
 import * as L from './layout';
 import type {
   DockManagerOptions,
+  DockMenuAction,
+  DockMenuRow,
   DockState,
   DropZone,
   FloatingWindow,
@@ -118,6 +130,9 @@ interface WindowDrag {
 
 type Drag = ResizeDrag | PanelDrag | WindowDrag;
 
+/** `MouseEvent.button` of the middle button (wheel click): closes a tab. */
+const MIDDLE_BUTTON = 1;
+
 const coarse = () => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
 /**
@@ -145,6 +160,15 @@ export class DockManager {
   /** The layout passed at construction, for resetLayout(). */
   private initialLayout: LayoutNode;
   private listeners = new Set<() => void>();
+  /** Typed-event listeners (`on` / `onAny`). */
+  private eventListeners = new Set<(e: DockEvent) => void>();
+  /** Where every panel was at the last commit — the typed events are the
+   *  difference to the next one. */
+  private snapshot: DockSnapshot;
+  /** Panels closed for real since the last commit (their `close` is `real`). */
+  private realCloses = new Set<string>();
+  /** The open tab-strip context menu, if any. */
+  private menu: DockMenuTarget | null = null;
 
   private container: HTMLElement | null = null;
   private drag: Drag | null = null;
@@ -160,6 +184,8 @@ export class DockManager {
   readonly splitterSize: number;
   readonly windowBarHeight: number;
   readonly defaultWindowSize: Size;
+  /** The host's hotkeys / tooltips for the context-menu rows. */
+  readonly menuRows: Readonly<Partial<Record<DockMenuAction, DockMenuRow>>>;
 
   constructor(options: DockManagerOptions) {
     for (const p of options.panels) {
@@ -173,9 +199,11 @@ export class DockManager {
     this.tabMinWidth = options.tabMinWidth ?? 0;
     this.windowBarHeight = options.windowBarHeight ?? 26;
     this.defaultWindowSize = options.defaultWindowSize ?? { width: 340, height: 260 };
+    this.menuRows = options.menuRows ?? {};
     for (const w of this.windows) {
       this.zTop = Math.max(this.zTop, w.z + 1);
     }
+    this.snapshot = snapshotDock(this.root, this.windows);
   }
 
   // ---------------------------------------------------------------- lifecycle
@@ -196,6 +224,7 @@ export class DockManager {
     this.stripHeights.clear();
     this.onWindowFocus(); // stop the iframe-focus poll
     this.unbindDragListeners();
+    this.closeMenu();
     for (const host of this.hosts.values()) {
       host.dispose?.();
     }
@@ -211,6 +240,25 @@ export class DockManager {
   subscribe(fn: () => void): () => void {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);
+  }
+
+  /** Listen for one kind of dock event — `open`, `close` (with `real`: a real
+   *  close vs a layout swap), `activate`, `collapse`, `float`, `dock`. Every
+   *  route reports: the API, the tab strip, the context menu, drags,
+   *  `loadLayout`. Fired after the change is committed. Returns an
+   *  unsubscribe. */
+  on<K extends DockEventType>(type: K, fn: (e: DockEventOf<K>) => void): () => void {
+    return this.onAny((e) => {
+      if (isDockEvent(e, type)) {
+        fn(e);
+      }
+    });
+  }
+
+  /** Listen for every dock event (see `on`). Returns an unsubscribe. */
+  onAny(fn: (e: DockEvent) => void): () => void {
+    this.eventListeners.add(fn);
+    return () => this.eventListeners.delete(fn);
   }
 
   // ------------------------------------------------------------------- panels
@@ -372,6 +420,9 @@ export class DockManager {
       this.hosts.delete(panelId);
     }
     this.runtimeMin.delete(panelId);
+    if (!silent) {
+      this.realCloses.add(panelId);
+    }
     this.commit();
     if (!silent) {
       this.defs.get(panelId)?.onClose?.(panelId);
@@ -523,6 +574,192 @@ export class DockManager {
       }
     }
     return null;
+  }
+
+  // ------------------------------------------------------------ group actions
+
+  /** Every panel in a node — a group, or a whole split (a column, a row) —
+   *  or, without a node, every open panel. */
+  panelsIn(nodeId?: string): string[] {
+    if (nodeId === undefined) {
+      return this.openPanels();
+    }
+    const node = this.findNodeAnywhere(nodeId);
+    return node ? this.shownPanels({ panels: L.allPanels(node) }) : [];
+  }
+
+  /** Every group (tabs node) id in a node, or without one in the whole dock
+   *  and every window. */
+  groupsIn(nodeId?: string): string[] {
+    const roots = nodeId === undefined ? this.trees() : [this.findNodeAnywhere(nodeId)];
+    return roots.flatMap((root) => (root ? this.groupsInTree(root) : []));
+  }
+
+  /** The column a group is stacked in — its parent split when that runs top
+   *  to bottom — or null when the group is not stacked under anything. */
+  columnOf(nodeId: string): string | null {
+    for (const tree of this.trees()) {
+      const parent = L.findParent(tree, nodeId);
+      if (parent) {
+        return parent.direction === 'column' ? parent.id : null;
+      }
+    }
+    return null;
+  }
+
+  /** The panel's tab has a close button: not `closable: false`, not in a
+   *  locked node. */
+  canClose(panelId: string): boolean {
+    const node = this.nodeOf(panelId);
+    return this.defs.get(panelId)?.closable !== false && !this.isNodeLocked(node ?? undefined);
+  }
+
+  /** The group shows a collapse chevron (the same rule as the tab strip). */
+  canCollapse(nodeId: string): boolean {
+    const node = this.findNodeAnywhere(nodeId);
+    if (node?.type !== 'tabs' || node.hideTabs) {
+      return false;
+    }
+    return node.collapsible === true || (node.collapsible !== false && !this.isNodeLocked(nodeId));
+  }
+
+  /** A bulk action (`closeAll`, the menu's group / column rows) may close
+   *  the panel: it can close, and its definition has no `bulkActions: false`. */
+  canBulkClose(panelId: string): boolean {
+    return this.canClose(panelId) && this.defs.get(panelId)?.bulkActions !== false;
+  }
+
+  /** A bulk action (`collapseAll` / `expandAll`, the menu's column rows) may
+   *  fold or open the group: it can collapse, it is not locked furniture, and
+   *  none of its panels has `bulkActions: false`. */
+  canBulkCollapse(nodeId: string): boolean {
+    const node = this.findNodeAnywhere(nodeId);
+    if (node?.type !== 'tabs' || !this.canCollapse(nodeId) || this.isNodeLocked(nodeId)) {
+      return false;
+    }
+    return node.panels.every((id) => this.defs.get(id)?.bulkActions !== false);
+  }
+
+  /** Close every closable panel in a node — a group, a column, any split —
+   *  except `except` and panels with `bulkActions: false`. Real closes:
+   *  `beforeClose` / `onClose` run for each. */
+  closeAll(nodeId: string, opts: { except?: string } = {}) {
+    for (const id of this.panelsIn(nodeId)) {
+      if (id !== opts.except && this.canBulkClose(id)) {
+        this.closePanel(id);
+      }
+    }
+  }
+
+  /** Collapse every collapsible group in `within` (default: the docked
+   *  layout, not windows) except the `except` group ids, in one change.
+   *  Locked furniture (a ribbon strip) and groups holding a
+   *  `bulkActions: false` panel are left as they are. */
+  collapseAll(opts: { within?: string; except?: readonly string[] } = {}) {
+    const groups = opts.within === undefined ? this.groupsInTree(this.root) : this.groupsIn(opts.within);
+    this.setManyCollapsed(
+      groups.filter((id) => !opts.except?.includes(id)),
+      true,
+    );
+  }
+
+  /** Open every collapsed group in `within` (default: the dock and every
+   *  window) back up, in one change. Locked furniture and groups holding a
+   *  `bulkActions: false` panel are left as they are. */
+  expandAll(opts: { within?: string } = {}) {
+    this.setManyCollapsed(this.groupsIn(opts.within), false);
+  }
+
+  private groupsInTree(tree: LayoutNode): string[] {
+    const out: string[] = [];
+    L.walk(tree, (n) => {
+      if (n.type === 'tabs') {
+        out.push(n.id);
+      }
+    });
+    return out;
+  }
+
+  /** Collapse or expand several groups with ONE commit (one render, one
+   *  batch of events), skipping the groups `canBulkCollapse` rules out. */
+  private setManyCollapsed(nodeIds: readonly string[], collapsed: boolean) {
+    let changed = false;
+    for (const id of nodeIds) {
+      const node = this.findNodeAnywhere(id);
+      if (node?.type !== 'tabs' || !this.canBulkCollapse(id) || !!node.collapsed === collapsed) {
+        continue;
+      }
+      node.collapsed = collapsed;
+      changed = true;
+    }
+    if (changed) {
+      this.commit();
+    }
+  }
+
+  // ------------------------------------------------------------ context menu
+
+  /** Right-click on a tab (`panelId`) or a strip / rail (null): open the
+   *  strip menu there (dockMenu.ts). */
+  private openMenu(e: MouseEvent, nodeId: string, panelId: string | null) {
+    e.preventDefault();
+    e.stopPropagation();
+    this.menu = { x: e.clientX, y: e.clientY, nodeId, panelId };
+    window.addEventListener('pointerdown', this.onMenuOutside, true);
+    window.addEventListener('keydown', this.onMenuKey, true);
+    window.addEventListener('blur', this.onMenuBlur);
+    this.requestRender();
+  }
+
+  private closeMenu() {
+    if (!this.menu) {
+      return;
+    }
+    this.menu = null;
+    window.removeEventListener('pointerdown', this.onMenuOutside, true);
+    window.removeEventListener('keydown', this.onMenuKey, true);
+    window.removeEventListener('blur', this.onMenuBlur);
+    this.requestRender();
+  }
+
+  private readonly onMenuOutside = (e: PointerEvent) => {
+    if (!(e.target instanceof Element && e.target.closest('.dock-menu'))) {
+      this.closeMenu();
+    }
+  };
+
+  private readonly onMenuKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      this.closeMenu();
+    }
+  };
+
+  private readonly onMenuBlur = () => this.closeMenu();
+
+  private menuTpl(): TemplateResult | typeof nothing {
+    const menu = this.menu;
+    if (!menu || !this.findNodeAnywhere(menu.nodeId)) {
+      return nothing;
+    }
+    return dockMenuTpl(menu, dockMenuEntries(this, menu), (run) => {
+      this.closeMenu();
+      run();
+    });
+  }
+
+  /** Keep the menu inside the dock's window: flip it left / up when it
+   *  would run off the right / bottom edge. */
+  private placeMenu() {
+    const el = this.container?.querySelector<HTMLElement>('.dock-menu');
+    if (!el || !this.menu) {
+      return;
+    }
+    const r = el.getBoundingClientRect();
+    const x = this.menu.x + r.width > window.innerWidth ? Math.max(0, this.menu.x - r.width) : this.menu.x;
+    const y = this.menu.y + r.height > window.innerHeight ? Math.max(0, this.menu.y - r.height) : this.menu.y;
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
   }
 
   focusPanel(panelId: string) {
@@ -883,6 +1120,27 @@ export class DockManager {
     for (const fn of this.listeners) {
       fn();
     }
+    this.emitEvents();
+  }
+
+  /** Report the difference to the last commit as typed events. The new
+   *  snapshot is taken first, so a listener that changes the layout again
+   *  starts a fresh, correct diff. */
+  private emitEvents() {
+    if (this.eventListeners.size === 0) {
+      this.snapshot = snapshotDock(this.root, this.windows);
+      this.realCloses.clear();
+      return;
+    }
+    const next = snapshotDock(this.root, this.windows);
+    const events = diffDock(this.snapshot, next, this.realCloses);
+    this.snapshot = next;
+    this.realCloses.clear();
+    for (const e of events) {
+      for (const fn of [...this.eventListeners]) {
+        fn(e);
+      }
+    }
   }
 
   requestRender() {
@@ -902,6 +1160,7 @@ export class DockManager {
       return;
     }
     render(this.template(), this.container);
+    this.placeMenu();
     this.watchStrips();
   }
 
@@ -998,6 +1257,7 @@ export class DockManager {
         (w) => this.windowTpl(w, order.get(w.id) ?? 0),
       )}
       ${this.dropIndicator()}
+      ${this.menuTpl()}
     `;
   }
 
@@ -1018,7 +1278,9 @@ export class DockManager {
     // siblings to hand the space to. Inside a fully collapsed subtree, the
     // strips share the space instead, so their labels stay readable.
     const collapsed = shrink && L.isCollapsedTree(child);
-    const fixed = collapsed ? this.headerHeight : child.fixedSize;
+    // in a column the strip is the size: a strip whose tabs wrapped onto more
+    // rows keeps them all (a rail in a row is one header wide)
+    const fixed = collapsed ? (axis === 'column' ? this.collapsedHeight(child) : this.headerHeight) : child.fixedSize;
     if (fixed != null) {
       return styleMap({
         flex: `0 0 ${fixed}px`,
@@ -1029,11 +1291,24 @@ export class DockManager {
     return styleMap({ flex: `${size} 1 0`, minWidth: `${min.width}px`, minHeight: `${min.height}px` });
   }
 
+  /** Height of a collapsed node in a column: its strip's measured height
+   *  (more than one row when its tabs wrapped), never less than one row. A
+   *  collapsed split's strips sit side by side there (collapsedStripAxis),
+   *  so it is as tall as its tallest. */
+  private collapsedHeight(node: LayoutNode): number {
+    if (node.type === 'tabs') {
+      return Math.max(this.headerHeight, this.stripHeights.get(node.id) ?? 0);
+    }
+    return Math.max(this.headerHeight, ...node.children.map((c) => this.collapsedHeight(c)));
+  }
+
   private splitTpl(node: SplitNode, parentAxis: 'row' | 'column'): TemplateResult {
-    const axis = node.direction;
-    // If everything inside is collapsed, this split collapses as a unit: its
-    // children keep the parent's axis and share the space along ours.
+    // If everything inside is collapsed, this split collapses as a unit into
+    // ONE strip: its children keep the parent's axis (rails in a row, headers
+    // in a column) and line up ALONG that strip, whatever this split's own
+    // direction — a side-by-side pair in a narrow rail would squeeze one out.
     const whole = L.isCollapsedTree(node);
+    const axis = whole ? L.collapsedStripAxis(parentAxis) : node.direction;
     const childAxis = whole ? parentAxis : axis;
     const parts: unknown[] = [];
 
@@ -1081,7 +1356,11 @@ export class DockManager {
     // Collapsed inside a row: a vertical rail. Click a label to open it back up.
     if (node.collapsed && axis === 'row') {
       return html`
-        <section class="dock-tabs is-collapsed is-rail" data-node=${node.id}>
+        <section
+          class="dock-tabs is-collapsed is-rail"
+          data-node=${node.id}
+          @contextmenu=${(e: MouseEvent) => this.openMenu(e, node.id, null)}
+        >
           <button
             class="dock-collapse"
             title="Expand"
@@ -1100,6 +1379,7 @@ export class DockManager {
                   data-tooltip=${this.defs.get(id)?.tooltip ?? nothing}
                   data-shortcut=${this.defs.get(id)?.shortcut ?? nothing}
                   @click=${() => this.focusPanel(id)}
+                  @contextmenu=${(e: MouseEvent) => this.openMenu(e, node.id, id)}
                 >
                   ${this.title(id)}
                 </button>
@@ -1141,12 +1421,13 @@ export class DockManager {
                 class=${classMap({ 'dock-tabstrip': true, 'is-wrapped': this.stripWrapped(node.id) })}
                 role="tablist"
                 data-node=${node.id}
+                @contextmenu=${(e: MouseEvent) => this.openMenu(e, node.id, null)}
                 style=${styleMap({ minHeight: `${this.headerHeight}px`, '--dock-header-h': `${this.headerHeight}px` })}
               >
                 ${repeat(
                   shown,
                   (id) => id,
-                  (id, i) => this.tabTpl(id, i, id === active, locked),
+                  (id, i) => this.tabTpl(id, i, id === active, locked, node.id),
                 )}
                 <div class="dock-tabstrip-fill"></div>
                 <div class="dock-strip-actions" style=${styleMap({ height: `${this.headerHeight}px` })}>
@@ -1209,7 +1490,7 @@ export class DockManager {
     `;
   }
 
-  private tabTpl(id: string, index: number, active: boolean, locked: boolean): TemplateResult {
+  private tabTpl(id: string, index: number, active: boolean, locked: boolean, nodeId: string): TemplateResult {
     const def = this.defs.get(id);
     const closable = !locked && def?.closable !== false;
     return html`
@@ -1223,11 +1504,22 @@ export class DockManager {
         data-tooltip=${def?.tooltip ?? nothing}
         data-shortcut=${def?.shortcut ?? nothing}
         @pointerdown=${(e: PointerEvent) => {
+          if (e.button === MIDDLE_BUTTON) {
+            e.preventDefault(); // no autoscroll: a middle click closes (auxclick)
+            return;
+          }
           this.focusPanel(id);
           if (!locked) {
             this.startPanelDrag(e, id);
           }
         }}
+        @auxclick=${(e: MouseEvent) => {
+          if (e.button === MIDDLE_BUTTON && closable) {
+            e.preventDefault();
+            this.closePanel(id);
+          }
+        }}
+        @contextmenu=${(e: MouseEvent) => this.openMenu(e, nodeId, id)}
         @dblclick=${() => {
           if (!locked && this.canFloat(id)) {
             this.floatPanel(id);
