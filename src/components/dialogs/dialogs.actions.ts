@@ -10,6 +10,18 @@ export interface ConfirmOptions {
   onResult?: (ok: boolean) => void;
 }
 
+/** A three-way question's buttons: Cancel, the alternative, OK. */
+export interface AskOptions {
+  title?: string;
+  okLabel: string;
+  altLabel: string;
+  cancelLabel?: string;
+}
+
+/** Which button answered a {@link dialogs.ask} — Escape, the backdrop and ✕
+ *  answer 'cancel'. */
+export type AskAnswer = 'ok' | 'alt' | 'cancel';
+
 /**
  * The state holds ONE confirm and ONE prompt, so concurrent asks queue behind
  * the one on screen instead of replacing it — a second `confirm()` used to
@@ -18,7 +30,7 @@ export interface ConfirmOptions {
  */
 type Pending<D, R> = { dialog: D; resolve: (result: R) => void };
 
-const confirmQueue: Pending<NonNullable<DialogsState['confirm']>, boolean>[] = [];
+const confirmQueue: Pending<NonNullable<DialogsState['confirm']>, AskAnswer>[] = [];
 const promptQueue: Pending<NonNullable<DialogsState['prompt']>, string | null>[] = [];
 let promptSeq = 0;
 
@@ -112,10 +124,11 @@ export const dialogs = {
           title: opts.title ?? 'Are you sure?',
           okLabel: opts.okLabel ?? 'OK',
           cancelLabel: opts.cancelLabel ?? 'Cancel',
+          altLabel: null,
         },
-        resolve: (ok) => {
-          opts.onResult?.(ok);
-          resolve(ok);
+        resolve: (answer) => {
+          opts.onResult?.(answer === 'ok');
+          resolve(answer === 'ok');
         },
       });
       if (confirmQueue.length === 1) {
@@ -123,11 +136,34 @@ export const dialogs = {
       }
     });
   },
-  /** The confirm buttons land here. */
+  /** A question with three answers — Cancel, `altLabel`, `okLabel` (e.g.
+   *  Cancel / Replace / Append). Queues with the confirms. */
+  ask(message: string, opts: AskOptions): Promise<AskAnswer> {
+    return new Promise((resolve) => {
+      confirmQueue.push({
+        dialog: {
+          message,
+          title: opts.title ?? 'Choose',
+          okLabel: opts.okLabel,
+          cancelLabel: opts.cancelLabel ?? 'Cancel',
+          altLabel: opts.altLabel,
+        },
+        resolve,
+      });
+      if (confirmQueue.length === 1) {
+        showNextConfirm();
+      }
+    });
+  },
+  /** The confirm buttons land here: OK / Cancel. */
   resolveConfirm(ok: boolean) {
+    dialogs.answerConfirm(ok ? 'ok' : 'cancel');
+  },
+  /** Any of the three answers of the dialog on screen. */
+  answerConfirm(answer: AskAnswer) {
     const answered = confirmQueue.shift();
     showNextConfirm();
-    answered?.resolve(ok);
+    answered?.resolve(answer);
   },
 
   /** One-line text input. Resolves the entered string, or null on cancel.

@@ -1,6 +1,7 @@
 import './dockable.css';
 
 export { DockManager } from './DockManager';
+export { type DockEvent, type DockEventMap, type DockEventOf, type DockEventType, isDockEvent } from './events';
 export {
   allPanels,
   cloneLayout,
@@ -19,6 +20,7 @@ export {
   definePanel,
   PanelBody,
   reactPanel,
+  useDockEvent,
   useDockLayout,
   useDockManager,
   useIsFloating,
@@ -28,6 +30,8 @@ export {
 } from './react';
 export type {
   DockManagerOptions,
+  DockMenuAction,
+  DockMenuRow,
   DockState,
   DropZone,
   FloatingWindow,

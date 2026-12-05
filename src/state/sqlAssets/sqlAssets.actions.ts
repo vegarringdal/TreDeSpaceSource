@@ -7,9 +7,11 @@
 
 import { dialogs } from '../../components/dialogs/dialogs.actions';
 import { consoleActions } from '../../components/panels/console/console.actions';
+import { copyProgressLabel, throttledProgress } from '../../lib/copyProgress';
 import { Md5 } from '../../lib/md5';
-import { listFiles, readJson, sqlDbPath, sqlStoreDir, writeFile, writeJson } from '../../lib/opfs/opfs';
+import { copyFileStream, listFiles, readJson, sqlDbPath, sqlStoreDir, writeJson } from '../../lib/opfs/opfs';
 import { withJsonLock } from '../../lib/opfs/sharedJson';
+import type { Result } from '../../lib/result';
 import { sqliteClient, sqlOptions } from '../../lib/sqlite/client';
 import { storesState } from '../stores/stores.state';
 import { type SqlDbEntry, sqlAssetsState } from './sqlAssets.state';
@@ -66,16 +68,6 @@ function dropMeta(store: string, fileName: string): Promise<void> {
   });
 }
 
-/** Incremental md5 of a whole stream — constant memory, GB-safe. */
-async function md5OfStream(stream: ReadableStream<Uint8Array>): Promise<string> {
-  const h = new Md5();
-  const reader = stream.getReader();
-  for (let r = await reader.read(); !r.done; r = await reader.read()) {
-    h.update(r.value);
-  }
-  return h.hex();
-}
-
 /** Take a just-imported database OUT of WAL journal mode. Our OPFS VFS has no
  *  shared-memory (`-shm`) support, so a WAL database can only be read with
  *  `locking_mode=exclusive` — which means shared/read-only queries fail with
@@ -107,6 +99,35 @@ async function withDbLock<T>(path: string, body: () => Promise<T>): Promise<T | 
       return null;
     }
     return body();
+  });
+}
+
+/** Copy one stored database into `dir/name` as a stream, holding a SHARED
+ *  lock on its path for the whole copy (writers hold it exclusively): a query
+ *  that only reads does not block it, and nothing can change the file while
+ *  it is being read. The File is opened inside the lock, right before the
+ *  copy. A busy or unreadable file is an error, logged to the Console. */
+async function copyDbShared(
+  d: SqlDbEntry,
+  dir: FileSystemDirectoryHandle,
+  name: string,
+  onBytes: (written: number) => void,
+): Promise<Result<true>> {
+  return navigator.locks.request(d.path, { ifAvailable: true, mode: 'shared' }, async (lock) => {
+    if (!lock) {
+      const msg = 'in use — a running query or another tab is writing it';
+      consoleActions.log('error', `SQL: ${d.path} is ${msg} — not exported`);
+      return { error: { err: null, msg } };
+    }
+    try {
+      const file = await (await (await sqlStoreDir(d.store)).getFileHandle(d.fileName)).getFile();
+      await copyFileStream(file, dir, name, onBytes);
+      return { data: true };
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      consoleActions.log('error', `SQL: could not export ${d.path}: ${msg}`);
+      return { error: { err: e, msg } };
+    }
   });
 }
 
@@ -209,10 +230,15 @@ export const sqlAssetsActions = {
     let completed = 0;
     const tick = (index: number, fileName: string, phase: SqlImportProgress['phase']) =>
       opts.onProgress?.({ completed, total: files.length, index, fileName, phase });
+    const totalBytes = files.reduce((sum, f) => sum + f.size, 0);
+    let before = 0;
     try {
       for (const [index, file] of files.entries()) {
         tick(index, file.name, 'import');
         if (existing.has(file.name)) {
+          if (opts.replace === undefined) {
+            dialogs.hideLoading();
+          }
           const replace =
             opts.replace ??
             (await dialogs.confirm(`"${file.name}" already exists in "${store}" — replace it?`, {
@@ -220,6 +246,7 @@ export const sqlAssetsActions = {
             }));
           if (!replace) {
             result.skipped.push(file.name);
+            before += file.size;
             completed++;
             tick(index, file.name, 'done');
             continue;
@@ -227,15 +254,33 @@ export const sqlAssetsActions = {
           result.replaced++;
         }
         const path = sqlDbPath(store, file.name);
-        // hash the bytes AS DELIVERED — before the write and before the WAL
-        // normalization below rewrites the stored file
-        const md5 = await md5OfStream(file.stream());
+        const show = (written: number) => {
+          if (!opts.quiet) {
+            const label = copyProgressLabel(
+              index,
+              files.length,
+              file.name,
+              written,
+              file.size,
+              before + written,
+              totalBytes,
+            );
+            dialogs.loading(label, 'Importing databases', totalBytes > 0 ? (before + written) / totalBytes : 1);
+          }
+        };
+        show(0);
+        // hash the bytes AS DELIVERED, in the same streamed read as the copy —
+        // before the WAL normalization below rewrites the stored file
+        const hash = new Md5();
         const done = await withDbLock(path, async () => {
-          await writeFile(await sqlStoreDir(store), file.name, file);
+          await copyFileStream(file, await sqlStoreDir(store), file.name, throttledProgress(file.size, show), (chunk) =>
+            hash.update(chunk),
+          );
           return true;
         });
+        before += file.size;
         if (done) {
-          await recordMeta(store, file.name, md5, opts.meta);
+          await recordMeta(store, file.name, hash.hex(), opts.meta);
           result.imported.push(path);
           consoleActions.log('info', `SQL: imported ${path} (${(file.size / 1048576).toFixed(1)} MB)`);
           // convert out of WAL so it reads in shared/read-only mode later
@@ -255,6 +300,9 @@ export const sqlAssetsActions = {
         dialogs.error(msg, 'Import failed');
       }
     } finally {
+      if (!opts.quiet) {
+        dialogs.hideLoading();
+      }
       sqlAssetsState.set({ busy: false });
       await this.refresh();
     }
@@ -433,6 +481,74 @@ export const sqlAssetsActions = {
     } finally {
       sqlAssetsState.set({ busy: false });
       await this.refresh();
+    }
+    return result;
+  },
+
+  /**
+   * Copy the checked databases (all stores), as stored, into a folder the
+   * user picks — one file each, streamed, with progress in %. Each is copied
+   * under a SHARED lock (copyDbShared), so a running query that only reads
+   * does not block it, but one that writes does: that file is skipped and
+   * listed. Two selected files with the same name in different stores are
+   * saved as `<store>_<name>`. A file of that name already in the folder is
+   * replaced.
+   */
+  async exportSelected(): Promise<{ exported: string[]; skipped: string[] }> {
+    const s = sqlAssetsState.get();
+    const chosen = s.dbs.filter((d) => s.selected[d.path]);
+    const result = { exported: [] as string[], skipped: [] as string[] };
+    if (chosen.length === 0) {
+      return result;
+    }
+    let root: FileSystemDirectoryHandle;
+    try {
+      root = await (
+        window as unknown as { showDirectoryPicker(o: object): Promise<FileSystemDirectoryHandle> }
+      ).showDirectoryPicker({ mode: 'readwrite' });
+    } catch {
+      return result; // user cancelled
+    }
+    const nameCount = new Map<string, number>();
+    for (const d of chosen) {
+      nameCount.set(d.fileName, (nameCount.get(d.fileName) ?? 0) + 1);
+    }
+    // sizes from the last scan, for the progress over the whole export — no
+    // file is opened before its own copy
+    const totalBytes = chosen.reduce((sum, d) => sum + d.size, 0);
+    let before = 0;
+    const failed: string[] = [];
+    try {
+      for (const [i, d] of chosen.entries()) {
+        const name = (nameCount.get(d.fileName) ?? 0) > 1 ? `${d.store}_${d.fileName}` : d.fileName;
+        const show = (written: number) =>
+          dialogs.loading(
+            copyProgressLabel(i, chosen.length, name, written, d.size, before + written, totalBytes),
+            'Exporting databases',
+            totalBytes > 0 ? (before + written) / totalBytes : 1,
+          );
+        show(0);
+        const copied = await copyDbShared(d, root, name, throttledProgress(d.size, show));
+        if (copied.error) {
+          result.skipped.push(d.path);
+          failed.push(`${d.path}: ${copied.error.msg}`);
+        } else {
+          result.exported.push(d.path);
+        }
+        before += d.size;
+      }
+    } finally {
+      dialogs.hideLoading();
+    }
+    consoleActions.log(
+      failed.length ? 'warn' : 'info',
+      `SQL: exported ${result.exported.length} of ${chosen.length} database(s) to "${root.name}"`,
+    );
+    if (failed.length > 0) {
+      dialogs.warn(
+        `Exported ${result.exported.length} of ${chosen.length} database(s). Not exported:\n${failed.join('\n')}`,
+        'Export incomplete',
+      );
     }
     return result;
   },

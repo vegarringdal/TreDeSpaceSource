@@ -144,6 +144,15 @@ export interface PanelDefinition {
   /** Default true. False keeps the panel docked. */
   floatable?: boolean;
   /**
+   * Default true. False leaves the panel out of the dock's bulk actions —
+   * `collapseAll` / `expandAll` skip its group, `closeAll` skips the panel —
+   * and so out of the context menu's group and column rows (Close others,
+   * Close all in column, Collapse column…). Its own ×, chevron and the menu's
+   * Close / Collapse still work. Use it for a main view (a 3D viewport, an
+   * editor) that "collapse everything" must never fold away.
+   */
+  bulkActions?: boolean;
+  /**
    * Pin the panel to one or more nodes, by id. It can then only ever be dropped
    * into those nodes — no floating, no splitting, no docking elsewhere — which
    * leaves reordering its own tab strip as the only move. Give the node a stable
@@ -182,6 +191,31 @@ export interface PanelDefinition {
   render: PanelRenderer;
 }
 
+/** A row of the tab-strip context menu (right-click a tab, strip or rail). */
+export type DockMenuAction =
+  | 'close'
+  | 'closeOthers'
+  | 'closeGroup'
+  | 'closeColumn'
+  | 'float'
+  | 'collapse'
+  | 'collapseOthers'
+  | 'collapseColumn'
+  | 'collapseAll'
+  | 'expandAll';
+
+/** What a host adds to a context-menu row. */
+export interface DockMenuRow {
+  /** Replaces the row's built-in tooltip (what the row does). */
+  tooltip?: string;
+  /** Hotkey id shown as the row tooltip's footer (`data-shortcut`), the same
+   *  contract as a panel's `shortcut`: the live combo is appended, and without
+   *  a `tooltip` the binding's description replaces the built-in text. The
+   *  dock only displays it — bind the hotkey to the matching manager call
+   *  (`collapseAll()`…) yourself. */
+  shortcut?: string;
+}
+
 export interface DockManagerOptions {
   /** Every panel the dock can show (more can come later with registerPanel). */
   panels: PanelDefinition[];
@@ -202,4 +236,7 @@ export interface DockManagerOptions {
   windowBarHeight?: number;
   /** Size of a window created by dragging a tab out. Default 340×260. */
   defaultWindowSize?: Size;
+  /** Per context-menu row: a hotkey to show and/or a tooltip to replace the
+   *  built-in one, e.g. `{ collapseAll: { shortcut: 'view.collapsePanels' } }`. */
+  menuRows?: Partial<Record<DockMenuAction, DockMenuRow>>;
 }

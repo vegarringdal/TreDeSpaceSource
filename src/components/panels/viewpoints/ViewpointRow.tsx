@@ -62,7 +62,7 @@ export function ViewpointRow({
         placeholder="What this viewpoint shows…"
         onChange={(v) => act.setDescription(vp.id, v)}
       />
-      <ViewpointTransfer vpId={vp.id} />
+      <ViewpointTransfer vp={vp} />
 
       <TextArea
         label="Selected on activation — one fullname per line"

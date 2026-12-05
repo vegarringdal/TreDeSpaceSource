@@ -16,11 +16,13 @@ import {
   withCookerPool,
 } from '../../lib/cooker/cookerPool';
 import type { CookerApi } from '../../lib/cooker/cookerWorker';
+import { copyProgressLabel, throttledProgress } from '../../lib/copyProgress';
 import type { Ifc2GlbApi } from '../../lib/ifc2glb/ifc2glbWorker';
 import type { Nwd2TdpApi } from '../../lib/nwd2tdp/nwd2tdpWorker';
 import { mergeGroupedStrings, mergeKeyed } from '../../lib/opfs/keyedMerge';
 import {
   clearDir,
+  copyFileStream,
   deleteFile,
   modelAssetsDir,
   modelStoreDir,
@@ -50,6 +52,7 @@ import { getRenderer, loadModelBytes, viewerActions } from '../viewer/viewer.act
 import { viewerState } from '../viewer/viewer.state';
 import { vramBudgetMb } from '../viewer/vramBudget';
 import { readAssetBytes } from './assetBytes';
+import { exportExtension, planAssetExport } from './assetExportPaths';
 import {
   type AssetBounds,
   type AssetEntry,
@@ -82,6 +85,41 @@ const IMPORT_LOCK = 'asset-import';
 /** Largest panorama level a scan cook keeps, px (an E57 face above it is dropped,
  *  not downscaled — the viewer downscales to ≤ 1536 itself). */
 const PANO_MAX_PX = 4096;
+/** Reads of one stored file before Model Assets → Export gives up on it. */
+const EXPORT_READ_ATTEMPTS = 2;
+
+/** An asset's stored file (.tdp, or .tdpp for a scan), opened now — an OPFS
+ *  File is a snapshot, so it is opened right before it is read. */
+async function openStoredFile(a: AssetEntry): Promise<File> {
+  return (await (await modelStoreDir(a.store)).getFileHandle(`${a.id}${exportExtension(a.kind)}`)).getFile();
+}
+
+/**
+ * Stream an asset's stored file into `dir/name`. Chrome refuses to read an
+ * OPFS File whose file changed after it was opened — NotReadableError ("state
+ * cached in an interface object … had changed since it was read from disk"),
+ * or, read as a stream, a TypeError "network error" — so a failed copy opens
+ * the file afresh and is retried once. copyFileStream leaves no half file.
+ */
+async function copyStoredFile(
+  a: AssetEntry,
+  dir: FileSystemDirectoryHandle,
+  name: string,
+  onBytes: (written: number) => void,
+): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await copyFileStream(await openStoredFile(a), dir, name, onBytes);
+      return;
+    } catch (e) {
+      if (attempt >= EXPORT_READ_ATTEMPTS) {
+        throw e;
+      }
+      const msg = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+      consoleActions.log('warn', `Assets: reading ${name} failed (${msg}) — opening it again`);
+    }
+  }
+}
 
 /** A globally-unique asset id — the OPFS file name is `<id>.tdp`, so a
  *  collision would silently overwrite another asset. crypto.randomUUID gives
@@ -2047,21 +2085,19 @@ export const assetsActions = {
     consoleActions.log('info', `Assets: deleted ${ids.length} asset(s)`);
   },
 
-  /** Write the selected assets as .tdp files (the cooked bytes, verbatim)
-   *  into a directory the user picks — ONE permission prompt, and the store's
-   *  virtual folder tree is recreated as real subdirectories. */
+  /** Write the selected assets — models as .tdp, laser scans as .tdpp —
+   *  as stored (no model needs to be loaded) into a directory the user picks,
+   *  ONE permission prompt. Every file is STREAMED, so a GB scan never sits in
+   *  memory. Each lands under its store's folder, then its library folders
+   *  (planAssetExport); a taken name gets " (2)", never overwritten. */
   async exportSelected(only?: string[]) {
     const s = assetsState.get();
-    // laser scans are GB-sized and opened from OPFS in place — not exported here
-    let entries = s.assets.filter((a) => s.selected[a.id] && a.kind !== 'points');
+    let entries = s.assets.filter((a) => s.selected[a.id]);
     if (only) {
       const allow = new Set(only);
       entries = entries.filter((a) => allow.has(a.id));
     }
     if (entries.length === 0) {
-      if (s.assets.some((a) => s.selected[a.id] && a.kind === 'points')) {
-        consoleActions.log('warn', 'Assets: laser scans are not exported — only models are');
-      }
       return;
     }
     let root: FileSystemDirectoryHandle;
@@ -2072,22 +2108,49 @@ export const assetsActions = {
     } catch {
       return; // user cancelled
     }
-    // strip filesystem-hostile characters from a single path segment
-    const clean = (seg: string) => seg.replace(/[\\/:*?"<>|]/g, '_').trim() || '_';
+    const targets = planAssetExport(entries);
     dialogs.loading(`File 0 of ${entries.length}`, 'Exporting assets');
+    const failed: string[] = [];
     try {
+      // sizes from the library index, for the progress over the whole
+      // export — no file is opened before its own copy (openStoredFile)
+      const sizes = entries.map((a) => a.size);
+      const total = sizes.reduce((sum, n) => sum + n, 0);
+      let before = 0;
       for (let i = 0; i < entries.length; i++) {
-        const a = entries[i];
-        dialogs.loading(`File ${i + 1} of ${entries.length}`, 'Exporting assets');
-        const bytes = await readFile(await modelStoreDir(a.store), `${a.id}.tdp`);
-        let dir = root;
-        for (const seg of a.folder.split('/').filter(Boolean)) {
-          dir = await dir.getDirectoryHandle(clean(seg), { create: true });
+        const size = sizes[i];
+        const show = (written: number) =>
+          dialogs.loading(
+            copyProgressLabel(i, entries.length, targets[i].fileName, written, size, before + written, total),
+            'Exporting assets',
+            total > 0 ? (before + written) / total : 1,
+          );
+        show(0);
+        try {
+          let dir = root;
+          for (const seg of targets[i].dirs) {
+            dir = await dir.getDirectoryHandle(seg, { create: true });
+          }
+          await copyStoredFile(entries[i], dir, targets[i].fileName, throttledProgress(size, show));
+        } catch (e) {
+          // one unreadable file must not stop the rest of the export
+          const msg = e instanceof Error ? e.message : String(e);
+          consoleActions.log('error', `Assets: export of ${targets[i].fileName} failed: ${msg}`);
+          failed.push(`${[...targets[i].dirs, targets[i].fileName].join('/')}: ${msg}`);
         }
-        const base = clean(a.name.replace(/^\/+/, '')) || a.id;
-        await writeFile(dir, `${base}.tdp`, bytes);
+        before += size;
       }
-      consoleActions.log('info', `Assets: exported ${entries.length} .tdp file(s) to "${root.name}"`);
+      const ok = entries.length - failed.length;
+      consoleActions.log(
+        failed.length ? 'warn' : 'info',
+        `Assets: exported ${ok} of ${entries.length} file(s) to "${root.name}"`,
+      );
+      if (failed.length > 0) {
+        dialogs.warn(
+          `Exported ${ok} of ${entries.length} file(s). Not exported:\n${failed.join('\n')}`,
+          'Export incomplete',
+        );
+      }
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       consoleActions.log('error', `Assets: export failed: ${msg}`);

@@ -197,8 +197,8 @@
 
           <h3 id="task-share">Share models with a colleague</h3>
           <ol class="steps">
-            <li>In Model Assets, select the models and press <b>Export</b>. Choose a folder on your computer (the browser asks for permission). Each model is written as a <code class="inline">.tdp</code> file, in sub-folders that follow the folders in the library.</li>
-            <li>Your colleague imports them with <b>Import TDP</b> → <b>Folder + subfolders…</b>. This is the fastest import there is: the files are already converted.</li>
+            <li>In Model Assets, select the models and press <b>Export</b>. Choose a folder on your computer (the browser asks for permission). Each model is copied as its <code class="inline">.tdp</code> file (a laser scan as its <code class="inline">.tdpp</code>) — nothing needs to be loaded in the 3D view — into a folder named after its store, then sub-folders that follow the folders in the library. Two models with the same name in the same place are kept as <i>name</i> and <i>name (2)</i>.</li>
+            <li>Your colleague imports them with <b>Import TDP</b> → <b>Folder + subfolders…</b>, and the laser scans with <b>Import TDPP</b> → <b>Folder + subfolders…</b> on the same folder, choosing the store for each. This is the fastest import there is: the files are already converted.</li>
           </ol>
           <p class="note">
             To share a model <b>as you see it</b> — with your colours and hidden items left out — use <b>Export merged TDP</b>
@@ -228,7 +228,7 @@
             <li><b>Delete</b> — removes the selected models from the library, after you confirm. A model that is loaded stays in the 3D view until you unload it (with <b>Clear</b> or the Hierarchy's right-click menu, since it is no longer in the library).</li>
             <li><b>Load</b> — loads the selected models into the 3D view.</li>
             <li><b>Unload</b> — takes the selected models out of the 3D view. The files stay in the library.</li>
-            <li><b>Export</b> — writes the selected models as <code class="inline">.tdp</code> files into a folder you choose, with the library's folders recreated as real folders.</li>
+            <li><b>Export</b> — copies the selected files, as they are stored, into a folder you choose: models as <code class="inline">.tdp</code>, laser scans as <code class="inline">.tdpp</code>. There is one folder per store, with the library's folders inside it. Files are copied a piece at a time, so a scan of several GB is fine; the progress window shows each file's percentage and size copied, and the whole export's percentage. Nothing needs to be loaded, and colours or hidden items do not matter. Like Delete, Load and Unload it works on the selected models the search lets through.</li>
             <li><b>Select all</b> — selects every model the search lets through, in every store.</li>
             <li><b>Deselect all</b> — clears the selection. <b>Selected</b> shows how many are selected.</li>
             <li><b>Keep camera</b> — don't move the camera when models load. Off, the view frames the models you just loaded. The same setting as in the Import Manager.</li>
@@ -287,8 +287,9 @@
               <tr><td><b>Import standard GLB</b></td><td>glTF binary files from any 3D program (<code class="inline">.glb</code>). One file at a time.</td></tr>
               <tr><td><b>Import merged glb</b></td><td>GLB files made by the <i>rvm2glb</i> tool in its "merged" mode. A whole folder at once.</td></tr>
               <tr><td><b>Import NWD</b></td><td>Navisworks models (<code class="inline">.nwd</code>, <code class="inline">.nwc</code>). One file at a time.</td></tr>
-              <tr><td><b>Import LGSX / E57</b></td><td>Laser scans: Leica <code class="inline">.lgsx</code>, <code class="inline">.e57</code>, or already converted <code class="inline">.tdpp</code>. One or several files at once. See the <a href="panel-scans.html">Scans guide</a>.</td></tr>
-              <tr><td><b>Import TDP</b></td><td>TreDeSpace's own files (<code class="inline">.tdp</code>), for example exported from this app. No conversion, so this is the fastest.</td></tr>
+              <tr><td><b>Import LGSX / E57</b></td><td>Laser scans: Leica <code class="inline">.lgsx</code> and <code class="inline">.e57</code>, converted in the browser. One or several files at once; already converted <code class="inline">.tdpp</code> files go through Import TDPP. See the <a href="panel-scans.html">Scans guide</a>.</td></tr>
+              <tr><td><b>Import TDP</b></td><td>TreDeSpace's own model files (<code class="inline">.tdp</code>), for example exported from this app. No conversion, so this is the fastest.</td></tr>
+              <tr><td><b>Import TDPP</b></td><td>TreDeSpace's own laser-scan files (<code class="inline">.tdpp</code>), for example exported from this app, into the store you choose. Copied a piece at a time, so large scans are fine.</td></tr>
             </tbody>
           </table></div>
           <div class="concept">
@@ -387,7 +388,7 @@
             result is described in the <a href="panel-scans.html">Scans guide</a>.
           </p>
           <ol class="legend-list">
-            <li><b>Select LGSX / E57 file(s)…</b> (<kbd>ALT 1708</kbd>) — pick <code class="inline">.lgsx</code> or <code class="inline">.e57</code> scans to convert, or <code class="inline">.tdpp</code> files to copy as they are.</li>
+            <li><b>Select LGSX / E57 file(s)…</b> (<kbd>ALT 1708</kbd>) — pick <code class="inline">.lgsx</code> or <code class="inline">.e57</code> scans to convert. Already converted <code class="inline">.tdpp</code> files are imported under <b>Import TDPP</b>.</li>
             <li><b>Panorama photos</b> (<kbd>ALT 1717</kbd>) — keep each scan sphere's photo (on by default). Needed to step into a scan sphere and see the photo.</li>
             <li><b>16-bit intensity</b> (<kbd>ALT 1734</kbd>) — keep the scanner's full intensity value. Off (default) keeps the 8 bits the viewer shows, and the file is about 15% smaller.</li>
             <li><b>Workers</b> (<kbd>ALT 1721</kbd> / <kbd>ALT 1722</kbd>) — how many helpers share the conversion (0–8). The default is as many as the computer has processor cores to spare, up to 8. More is faster; each uses about 0.35 GB of memory, so lower it if the tab runs out of memory.</li>
@@ -419,8 +420,14 @@
             <li><b>Select folder…</b> (merged glb) — pick a folder. Its sub-folders are searched too; tick the files you want in the list that appears. The <b>Folder</b> box defaults to the picked folder's name, and <b>Pool</b> sets how many files are converted at the same time.</li>
             <li><b>Select files…</b> — pick one or more <code class="inline">.tdp</code> files. They go into a folder called <b>misc</b> unless you change it.</li>
             <li><b>Select folder…</b> (TDP) — the <code class="inline">.tdp</code> files in one folder, not its sub-folders.</li>
-            <li><b>Folder + subfolders…</b> — every <code class="inline">.tdp</code> file below a folder. The sub-folders are kept as folders in the library.</li>
+            <li><b>Folder + subfolders…</b> — every <code class="inline">.tdp</code> file below a folder, such as a Model Assets export. The sub-folders are kept as folders in the library.</li>
           </ol>
+          <p>
+            <b>Import TDPP</b> has the same three buttons for <code class="inline">.tdpp</code> laser scans (<kbd>ALT 697</kbd>
+            / <kbd>ALT 698</kbd> / <kbd>ALT 699</kbd>), with its own <b>Store</b> list — so scans can go to a different
+            store than models. Scans are copied a piece at a time, so large ones are fine. Leica
+            <code class="inline">.lgsx</code> / <code class="inline">.e57</code> scans are converted under Import LGSX / E57.
+          </p>
           <p>
             With a folder picked, the list starts with nothing ticked: use <b>Select all</b>, or click, <kbd>Ctrl</kbd> + click
             and <kbd>Shift</kbd> + click. <b>Import (n)</b> shows how many files will be imported.
@@ -438,7 +445,11 @@
           <ol class="legend-list">
             <li><b>Store Config</b> — the same as in Model Assets (<a href="#store-config">see above</a>).</li>
             <li><b>Import to</b> — the store that <b>Import Database</b> copies into. It goes back to <b>main</b> whenever the panel is opened again.</li>
-            <li><b>Import Database</b> (<kbd>ALT 633</kbd>) — copy one or more SQLite files (<code class="inline">.db</code>, <code class="inline">.sqlite</code>, <code class="inline">.sqlite3</code>, <code class="inline">.db3</code>) into that store.</li>
+            <li><b>Import Database</b> (<kbd>ALT 633</kbd>) — copy one or more SQLite files (<code class="inline">.db</code>, <code class="inline">.sqlite</code>, <code class="inline">.sqlite3</code>, <code class="inline">.db3</code>) into that store. Large files are fine: the copy shows its progress in %.</li>
+            <li><b>Export Selected</b> (<kbd>ALT 684</kbd>) — copy the selected databases as SQLite files into a
+              folder you pick, one file per database, to import elsewhere or keep as a copy. The copy shows its
+              progress in %. Two selected files with the same name from different stores get the store name in
+              front. A database that a running query is writing to is skipped, and you are told which.</li>
             <li><b>Delete Selected</b> (<kbd>ALT 634</kbd>) — delete the selected databases, after you confirm.</li>
             <li><b>Collapse all / Expand all</b> — fold or unfold every store.</li>
             <li><b>Select all / Deselect all</b> — the selection count is shown under them.</li>
@@ -446,7 +457,7 @@
           </ol>
           <p class="note">
             A database that is in use — by a query that is running, or by the app in another tab — is skipped when you
-            import over it or delete it; the Console says so. The line under the list gives the path to use when you
+            import over it or delete it, and when you export it while a query writes to it; the Console says so. The line under the list gives the path to use when you
             attach a database in the <a href="f12-sql-editor.html">SQL Editor</a>:
             <code class="inline">sql_assets/&lt;store&gt;/&lt;file&gt;</code>.
           </p>

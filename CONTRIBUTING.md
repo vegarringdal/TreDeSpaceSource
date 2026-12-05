@@ -284,18 +284,30 @@ The image takes no runtime configuration (no env file, no config endpoint): a
 host that embeds the viewer sets what it needs over the postMessage API
 (`settings.*`, `externalApps.set`, … — see EVENTS.md).
 
-Two manual GitHub workflows (Actions → *Run workflow*) build and push it. Both
-call the shared `.github/workflows/container-image.yml`.
+Three manual GitHub workflows (Actions → *Run workflow*) build and push it.
+All call the shared `.github/workflows/container-image.yml`.
 
 | Workflow | Runs from | Image | Tag |
 |---|---|---|---|
 | Container Prod image | `main` only | `<prefix>/tredespace-prod` | `package.json` version; an existing tag is never overwritten |
 | Container Dev image | `dev` only | `<prefix>/tredespace-dev` | `DEVBUILD-<run number>`; only the newest 5 are kept (ghcr.io only) |
+| Container Branch image | any work branch — never `dev`, `main` or a tag | `<prefix>/tredespace-branch` | `BRANCHBUILD-<run number>`; only the newest 5 are kept (ghcr.io only) |
 
-The tag is also the version the app shows (About, `/build.version`). It is
-passed in as the `APP_VERSION` build argument; `package.json` is not changed.
+The branch image is for trying an experiment before it is merged into `dev`.
+Pick the branch under *Use workflow from*; the run stops at once when that is
+`dev`, `main` or a tag. The branch must contain `container-branch.yml`
+(true for any branch made from a `dev` that has it), because GitHub runs the
+workflow file of the branch you pick.
+
+The tag is also the version the app shows (About, the Console banner,
+`/build.version`). It is passed in as the `APP_VERSION` build argument;
+`package.json` is not changed. Every image also gets `APP_BUILD_REF`, the
+branch and short commit it was built from, shown after the version:
+`BRANCHBUILD-12 (ui/improvments_des4#1a2b3c4)`, and as `BUILD_REF:` in
+`/build.version`. A local build shows the version alone.
 Production images carry a build provenance attestation (SLSA, `mode=max`);
-dev builds do not, so the keep-5 cleanup counts builds, not attestations.
+dev and branch builds do not, so the keep-5 cleanup counts builds, not
+attestations.
 
 ### Security headers
 

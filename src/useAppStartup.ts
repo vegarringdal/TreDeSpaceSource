@@ -16,7 +16,12 @@ import {
   newExternalPanelId,
   registerExternalPanels,
 } from './components/panels/ribbon-external/externalPanels';
-import { registerKioskToggle, registerSoloToggle } from './components/panels/ribbon-home/soloPanels';
+import {
+  registerCollapsePanels,
+  registerExpandPanels,
+  registerKioskToggle,
+  registerSoloToggle,
+} from './components/panels/ribbon-home/soloPanels';
 import { ribbonMeasurementsActions } from './components/panels/ribbon-measurements/ribbonMeasurements.actions';
 import { registerPanelEnsurer, registerPanelToggler } from './components/panels/ribbon-panels/panelToggle';
 import { ribbonSelectionTransformActions } from './components/panels/ribbon-selection-transform/ribbonSelectionTransform.actions';
@@ -46,6 +51,7 @@ import {
   registerViewpointViewerRightOpener,
 } from './components/panels/viewpoints/viewpointsPanel';
 import { viewportOnly } from './lib/appLayout';
+import { versionLabel } from './lib/appVersion';
 import { initMessageApi, markApiReady, registerKiosk, registerPanelControl } from './lib/messageApi';
 import { initAnimation } from './state/animation/animationStartup';
 import { externalAppsState, registerExternalAppOpener } from './state/externalApps.state';
@@ -68,7 +74,7 @@ function printWelcome() {
     'info',
     `© ${new Date().getFullYear()} Vegar Ringdal — TreDeSpace License (Elastic License 2.0 + attribution and public-improvement terms).`,
   );
-  consoleActions.log('info', `Version: ${__APP_VERSION__}`);
+  consoleActions.log('info', `Version: ${versionLabel()}`);
 }
 
 /** One-shot app boot wiring, run once per DockManager: welcome banner, ribbon
@@ -239,6 +245,8 @@ export function useAppStartup(manager: DockManager): void {
     registerMeasurementsViewpointOpener(() => manager.openPanel('measurementsViewpoint'));
     registerMultiColorViewpointOpener(() => manager.openPanel('multiColorViewpoint'));
     registerSoloToggle(() => manager.toggleSolo());
+    registerCollapsePanels(() => manager.collapseAll());
+    registerExpandPanels(() => manager.expandAll());
     // animation tool: panel access for actions / hotkeys / the mini-player,
     // the overlay library and the draft check
     registerAnimationDock({

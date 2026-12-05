@@ -196,7 +196,8 @@ export function measureMin(node: LayoutNode, env: MeasureEnv): Size {
   if (node.type === 'tabs') {
     // Collapsed: the strip is the whole node, in either orientation.
     if (node.collapsed) {
-      return { width: env.headerHeight, height: env.headerHeight };
+      // a strip whose tabs wrapped stays as tall as its rows
+      return { width: env.headerHeight, height: Math.max(env.headerHeight, env.stripHeight?.(node.id) ?? 0) };
     }
     let width = 60;
     let height = 0;
@@ -215,6 +216,18 @@ export function measureMin(node: LayoutNode, env: MeasureEnv): Size {
       };
     }
     return { width, height: height + header };
+  }
+
+  // Fully collapsed: one strip whose groups line up along it — stacked in a
+  // rail, side by side in a header (collapsedStripAxis), never along this
+  // split's own direction — so nothing adds up across it: summing the
+  // strips' widths here made a 22 px rail hold a 50 px block and clipped it.
+  if (isCollapsedTree(node)) {
+    const mins = node.children.map((c) => measureMin(c, env));
+    return {
+      width: Math.max(env.headerHeight, ...mins.map((m) => m.width)),
+      height: Math.max(env.headerHeight, ...mins.map((m) => m.height)),
+    };
   }
 
   // A child with an explicit fixedSize is exactly that big along our axis; the
@@ -495,6 +508,13 @@ export function normalizeLayout(node: LayoutNode): LayoutNode {
   node.children = children;
   node.sizes = sizes;
   return node;
+}
+
+/** How the strips of a fully collapsed split line up, given the axis of the
+ *  split it sits in: one vertical rail in a row (strips stacked top to
+ *  bottom), one header in a column (side by side) — never its own direction. */
+export function collapsedStripAxis(parentAxis: 'row' | 'column'): 'row' | 'column' {
+  return parentAxis === 'row' ? 'column' : 'row';
 }
 
 export function isCollapsedTree(node: LayoutNode): boolean {

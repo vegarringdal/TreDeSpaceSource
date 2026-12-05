@@ -198,6 +198,57 @@ export async function writeFile(parent: FileSystemDirectoryHandle, name: string,
   }
 }
 
+/**
+ * Copy `src` into `parent/name` as a stream — a piece at a time, so a file of
+ * any size (a GB laser scan) never sits in memory. `onBytes` gets the running
+ * byte count; `onChunk` sees each piece as it passes (to hash the copy in the
+ * same read). A failed copy leaves no half-open writable and no half file: a
+ * file it created is removed again, one it was overwriting keeps its old
+ * content (the writable only lands on close).
+ */
+export async function copyFileStream(
+  src: Blob,
+  parent: FileSystemDirectoryHandle,
+  name: string,
+  onBytes?: (written: number) => void,
+  onChunk?: (chunk: Uint8Array) => void,
+): Promise<void> {
+  const existed = await parent.getFileHandle(name).then(
+    () => true,
+    () => false,
+  );
+  try {
+    await pipeIntoFile(src, parent, name, onBytes, onChunk);
+  } catch (e) {
+    if (!existed) {
+      await parent.removeEntry(name).catch(() => undefined);
+    }
+    throw e;
+  }
+}
+
+async function pipeIntoFile(
+  src: Blob,
+  parent: FileSystemDirectoryHandle,
+  name: string,
+  onBytes?: (written: number) => void,
+  onChunk?: (chunk: Uint8Array) => void,
+): Promise<void> {
+  const handle = await parent.getFileHandle(name, { create: true });
+  const w = await handle.createWritable();
+  let written = 0;
+  const counter = new TransformStream<Uint8Array, Uint8Array>({
+    transform(chunk, ctl) {
+      onChunk?.(chunk);
+      written += chunk.byteLength;
+      onBytes?.(written);
+      ctl.enqueue(chunk);
+    },
+  });
+  // pipeTo closes the writable on success and aborts it on an error
+  await src.stream().pipeThrough(counter).pipeTo(w);
+}
+
 export async function readFile(parent: FileSystemDirectoryHandle, name: string): Promise<ArrayBuffer> {
   const handle = await parent.getFileHandle(name);
   return (await handle.getFile()).arrayBuffer();

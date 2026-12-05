@@ -1,7 +1,7 @@
 import type { TreeFile } from '@treDeSpaceUI/widgets';
 import { useState } from 'react';
 import { assetsActions as act, type ImportSource } from '../../../state/assets/assets.actions';
-import { allStagedPaths, type Staged, selectedStagedFiles } from './staging';
+import { allStagedPaths, groupByFolder, type Staged, selectedStagedFiles, stagedFolder } from './staging';
 
 export type StagedImport = Readonly<{
   staged: Staged | null;
@@ -16,9 +16,24 @@ export type StagedImport = Readonly<{
   doImport: () => Promise<void>;
 }>;
 
-/** Shared staging state + import flow for the merged-GLB and TDP sections:
+/** Import staged laser scans one at a time, each into its library folder.
+ *  A file is opened from its handle right before its own import — never
+ *  earlier, so a long batch never reads a stale snapshot — and the File is
+ *  disk-backed, so the copy into the store streams. */
+async function importScans(groups: ReadonlyMap<string, readonly TreeFile[]>): Promise<void> {
+  for (const [folder, files] of groups) {
+    for (const f of files) {
+      if (f.handle) {
+        await act.importTdpp([await f.handle.getFile()], { folder });
+      }
+    }
+  }
+}
+
+/** Shared staging state + import flow for the merged-GLB, TDP and TDPP sections:
  *  one staged tree/pick-list at a time, a selection set over it, and the
- *  folder name imports land under. */
+ *  folder name imports land under. A TDPP staging goes through the scan
+ *  import (streamed into the scan store), one call per library folder. */
 export function useStagedImport(): StagedImport {
   const [staged, setStaged] = useState<Staged | null>(null);
   const [treeSel, setTreeSel] = useState<Set<string>>(new Set());
@@ -38,20 +53,20 @@ export function useStagedImport(): StagedImport {
   const selectedFiles = () => selectedStagedFiles(staged, treeSel);
 
   const doImport = async () => {
-    const files = selectedFiles();
-    if (files.length === 0) {
+    const picked = selectedFiles();
+    if (picked.length === 0) {
       return;
     }
-    const sources: ImportSource[] = files
+    if (staged?.kind === 'tdpp') {
+      await importScans(groupByFolder(staged, folder, picked));
+      setStaged(null);
+      return;
+    }
+    const sources: ImportSource[] = picked
       .filter((f) => f.handle != null)
       .map((f) => ({
         name: f.name,
-        // TDP tree picks keep the scanned subfolder structure under the base
-        // folder (the Folder input, defaulting to the picked directory's name)
-        folder:
-          staged?.kind === 'tdp' && staged.tree
-            ? [folder, ...f.path.split('/').slice(0, -1)].filter(Boolean).join('/')
-            : undefined,
+        folder: stagedFolder(staged, folder, f),
         bytes: async () => {
           const h = f.handle;
           if (!h) {
