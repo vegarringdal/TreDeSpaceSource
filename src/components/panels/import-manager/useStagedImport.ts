@@ -1,7 +1,7 @@
 import type { TreeFile } from '@treDeSpaceUI/widgets';
 import { useState } from 'react';
 import { assetsActions as act, type ImportSource } from '../../../state/assets/assets.actions';
-import { allStagedPaths, type Staged, selectedStagedFiles } from './staging';
+import { allStagedPaths, type Staged, selectedStagedFiles, splitStagedImport, stagedFolder } from './staging';
 
 export type StagedImport = Readonly<{
   staged: Staged | null;
@@ -18,7 +18,8 @@ export type StagedImport = Readonly<{
 
 /** Shared staging state + import flow for the merged-GLB and TDP sections:
  *  one staged tree/pick-list at a time, a selection set over it, and the
- *  folder name imports land under. */
+ *  folder name imports land under. A TDP staging may hold laser scans
+ *  (.tdpp) too: those go through the scan import (streamed, its own store). */
 export function useStagedImport(): StagedImport {
   const [staged, setStaged] = useState<Staged | null>(null);
   const [treeSel, setTreeSel] = useState<Set<string>>(new Set());
@@ -38,20 +39,16 @@ export function useStagedImport(): StagedImport {
   const selectedFiles = () => selectedStagedFiles(staged, treeSel);
 
   const doImport = async () => {
-    const files = selectedFiles();
-    if (files.length === 0) {
+    const picked = selectedFiles();
+    if (picked.length === 0) {
       return;
     }
-    const sources: ImportSource[] = files
+    const { models, scans } = splitStagedImport(staged, folder, picked);
+    const sources: ImportSource[] = models
       .filter((f) => f.handle != null)
       .map((f) => ({
         name: f.name,
-        // TDP tree picks keep the scanned subfolder structure under the base
-        // folder (the Folder input, defaulting to the picked directory's name)
-        folder:
-          staged?.kind === 'tdp' && staged.tree
-            ? [folder, ...f.path.split('/').slice(0, -1)].filter(Boolean).join('/')
-            : undefined,
+        folder: stagedFolder(staged, folder, f),
         bytes: async () => {
           const h = f.handle;
           if (!h) {
@@ -60,8 +57,15 @@ export function useStagedImport(): StagedImport {
           return (await h.getFile()).arrayBuffer();
         },
       }));
-    const store = await act.importTargetStore(staged?.kind === 'tdp' ? 'tdp' : 'glb');
-    await act.importSources(sources, { folder, store });
+    if (sources.length > 0) {
+      const store = await act.importTargetStore(staged?.kind === 'tdp' ? 'tdp' : 'glb');
+      await act.importSources(sources, { folder, store });
+    }
+    for (const [scanFolder, scanFiles] of scans) {
+      // disk-backed Files from their handles: the scan import streams them
+      const opened = await Promise.all(scanFiles.flatMap((f) => (f.handle ? [f.handle.getFile()] : [])));
+      await act.importTdpp(opened, { folder: scanFolder });
+    }
     setStaged(null);
   };
 

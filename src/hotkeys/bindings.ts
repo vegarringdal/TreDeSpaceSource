@@ -1895,7 +1895,7 @@ export const HOTKEYS: HotkeyDef[] = [
     category: 'Home',
     label: 'Assets: import TDP files',
     defaultKeys: 'ALT 648',
-    description: 'Open the Import Manager panel to import .tdp files',
+    description: 'Open the Import Manager panel to import .tdp / .tdpp files',
     run: () => openImportManagerPanel(),
   },
   {
@@ -1903,7 +1903,7 @@ export const HOTKEYS: HotkeyDef[] = [
     category: 'Home',
     label: 'Assets: import TDP folder',
     defaultKeys: 'ALT 649',
-    description: 'Open the Import Manager panel to import a folder of .tdp files (top level)',
+    description: 'Open the Import Manager panel to import a folder of .tdp / .tdpp files (top level)',
     run: () => openImportManagerPanel(),
   },
   {
@@ -1911,7 +1911,7 @@ export const HOTKEYS: HotkeyDef[] = [
     category: 'Home',
     label: 'Assets: import TDP folder tree',
     defaultKeys: 'ALT 650',
-    description: 'Open the Import Manager panel to import .tdp files from a whole folder tree',
+    description: 'Open the Import Manager panel to import .tdp / .tdpp files from a whole folder tree',
     run: () => openImportManagerPanel(),
   },
   {

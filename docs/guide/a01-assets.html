@@ -198,7 +198,7 @@
           <h3 id="task-share">Share models with a colleague</h3>
           <ol class="steps">
             <li>In Model Assets, select the models and press <b>Export</b>. Choose a folder on your computer (the browser asks for permission). Each model is copied as its <code class="inline">.tdp</code> file (a laser scan as its <code class="inline">.tdpp</code>) — nothing needs to be loaded in the 3D view — into a folder named after its store, then sub-folders that follow the folders in the library. Two models with the same name in the same place are kept as <i>name</i> and <i>name (2)</i>.</li>
-            <li>Your colleague imports them with <b>Import TDP</b> → <b>Folder + subfolders…</b>. This is the fastest import there is: the files are already converted.</li>
+            <li>Your colleague imports them with <b>Import TDP</b> → <b>Folder + subfolders…</b>, laser scans included. This is the fastest import there is: the files are already converted.</li>
           </ol>
           <p class="note">
             To share a model <b>as you see it</b> — with your colours and hidden items left out — use <b>Export merged TDP</b>
@@ -288,7 +288,7 @@
               <tr><td><b>Import merged glb</b></td><td>GLB files made by the <i>rvm2glb</i> tool in its "merged" mode. A whole folder at once.</td></tr>
               <tr><td><b>Import NWD</b></td><td>Navisworks models (<code class="inline">.nwd</code>, <code class="inline">.nwc</code>). One file at a time.</td></tr>
               <tr><td><b>Import LGSX / E57</b></td><td>Laser scans: Leica <code class="inline">.lgsx</code>, <code class="inline">.e57</code>, or already converted <code class="inline">.tdpp</code>. One or several files at once. See the <a href="panel-scans.html">Scans guide</a>.</td></tr>
-              <tr><td><b>Import TDP</b></td><td>TreDeSpace's own files (<code class="inline">.tdp</code>), for example exported from this app. No conversion, so this is the fastest.</td></tr>
+              <tr><td><b>Import TDP</b></td><td>TreDeSpace's own files — <code class="inline">.tdp</code> models and <code class="inline">.tdpp</code> laser scans — for example exported from this app. No conversion, so this is the fastest.</td></tr>
             </tbody>
           </table></div>
           <div class="concept">
@@ -417,9 +417,9 @@
           <figure class="shot" data-shot="a01-glb-tdp"></figure>
           <ol class="legend-list">
             <li><b>Select folder…</b> (merged glb) — pick a folder. Its sub-folders are searched too; tick the files you want in the list that appears. The <b>Folder</b> box defaults to the picked folder's name, and <b>Pool</b> sets how many files are converted at the same time.</li>
-            <li><b>Select files…</b> — pick one or more <code class="inline">.tdp</code> files. They go into a folder called <b>misc</b> unless you change it.</li>
-            <li><b>Select folder…</b> (TDP) — the <code class="inline">.tdp</code> files in one folder, not its sub-folders.</li>
-            <li><b>Folder + subfolders…</b> — every <code class="inline">.tdp</code> file below a folder. The sub-folders are kept as folders in the library.</li>
+            <li><b>Select files…</b> — pick one or more <code class="inline">.tdp</code> models or <code class="inline">.tdpp</code> laser scans. They go into a folder called <b>misc</b> unless you change it.</li>
+            <li><b>Select folder…</b> (TDP) — the <code class="inline">.tdp</code> and <code class="inline">.tdpp</code> files in one folder, not its sub-folders.</li>
+            <li><b>Folder + subfolders…</b> — every <code class="inline">.tdp</code> and <code class="inline">.tdpp</code> file below a folder, such as a Model Assets export. The sub-folders are kept as folders in the library. Laser scans go into the store set for scans, and are copied a piece at a time, so large ones are fine.</li>
           </ol>
           <p>
             With a folder picked, the list starts with nothing ticked: use <b>Select all</b>, or click, <kbd>Ctrl</kbd> + click

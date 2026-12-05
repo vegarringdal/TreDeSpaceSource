@@ -5,7 +5,8 @@ import { FolderField, ImportCancelRow, ImportOptionsRows, StagingSelectButtons, 
 import { pickTdpFiles, pickTdpFolder } from './staging';
 import type { StagedImport } from './useStagedImport';
 
-/** Import Manager → cooked .tdp files (imported verbatim, no cooking). */
+/** Import Manager → cooked .tdp models and .tdpp laser scans (imported
+ *  verbatim, no cooking) — what Model Assets → Export writes. */
 export function TdpSection({ si }: { si: StagedImport }) {
   return (
     <Collapsible
@@ -13,8 +14,9 @@ export function TdpSection({ si }: { si: StagedImport }) {
       defaultOpen={false}
       info={
         <>
-          Cooked TreDeSpace <code>.tdp</code> files — imported verbatim, no cooking needed (fastest import). Pick
-          individual files, one folder, or a whole folder tree; then tick the files you want and Import.
+          Cooked TreDeSpace files — <code>.tdp</code> models and <code>.tdpp</code> laser scans — imported verbatim, no
+          cooking needed (fastest import). Pick individual files, one folder, or a whole folder tree (such as a Model
+          Assets export); then tick the files you want and Import. Scans are copied as a stream, so large ones are fine.
         </>
       }
     >
@@ -23,7 +25,7 @@ export function TdpSection({ si }: { si: StagedImport }) {
           <Button
             icon={<IconUpload size={14} />}
             onClick={() => void pickTdpFiles().then(si.stage)}
-            tooltip="Pick individual .tdp files to import"
+            tooltip="Pick individual .tdp / .tdpp files to import"
             shortcut="assets.tdp.pickFiles"
           >
             Select files…
@@ -31,7 +33,7 @@ export function TdpSection({ si }: { si: StagedImport }) {
           <Button
             icon={<IconFolderPlus size={14} />}
             onClick={() => void pickTdpFolder(false).then(si.stage)}
-            tooltip="Pick a folder — .tdp files at its top level only"
+            tooltip="Pick a folder — .tdp / .tdpp files at its top level only"
             shortcut="assets.tdp.pickFolder"
           >
             Select folder…
@@ -39,7 +41,7 @@ export function TdpSection({ si }: { si: StagedImport }) {
           <Button
             icon={<IconFolderPlus size={14} />}
             onClick={() => void pickTdpFolder(true).then(si.stage)}
-            tooltip="Pick a folder and scan every subfolder for .tdp files"
+            tooltip="Pick a folder and scan every subfolder for .tdp / .tdpp files — e.g. a Model Assets export"
             shortcut="assets.tdp.pickFolderSub"
           >
             Folder + subfolders…
@@ -56,9 +58,9 @@ export function TdpSection({ si }: { si: StagedImport }) {
             {!si.staged.tree && (
               <div className="text-[11px] text-slate-500">{si.selectedFiles().length} file(s) staged</div>
             )}
-            <ImportOptionsRows formats={['tdp']} />
+            <ImportOptionsRows formats={['tdp', 'tdpp']} />
             <FolderField value={si.folder} onChange={si.setFolder} />
-            <ImportCancelRow si={si} tooltip="Import the selected .tdp files into the chosen store" />
+            <ImportCancelRow si={si} tooltip="Import the selected .tdp models and .tdpp scans into their stores" />
           </>
         )}
       </div>
