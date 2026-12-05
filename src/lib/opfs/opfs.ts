@@ -201,9 +201,31 @@ export async function writeFile(parent: FileSystemDirectoryHandle, name: string,
 /**
  * Copy `src` into `parent/name` as a stream — a piece at a time, so a file of
  * any size (a GB laser scan) never sits in memory. `onBytes` gets the running
- * byte count. A failed copy leaves no half-open writable behind.
+ * byte count. A failed copy leaves no half-open writable and no half file: a
+ * file it created is removed again, one it was overwriting keeps its old
+ * content (the writable only lands on close).
  */
 export async function copyFileStream(
+  src: Blob,
+  parent: FileSystemDirectoryHandle,
+  name: string,
+  onBytes?: (written: number) => void,
+): Promise<void> {
+  const existed = await parent.getFileHandle(name).then(
+    () => true,
+    () => false,
+  );
+  try {
+    await pipeIntoFile(src, parent, name, onBytes);
+  } catch (e) {
+    if (!existed) {
+      await parent.removeEntry(name).catch(() => undefined);
+    }
+    throw e;
+  }
+}
+
+async function pipeIntoFile(
   src: Blob,
   parent: FileSystemDirectoryHandle,
   name: string,

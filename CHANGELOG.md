@@ -14,6 +14,15 @@ Entries from before the stable pilot (0.26.1) have been removed.
   after the version (About, Console banner, `/build.version`):
   `BRANCHBUILD-12 (ui/improvments_des4#1a2b3c4)`. The shared workflow's
   `dev-build` input became `build-tag` (DEVBUILD / BRANCHBUILD).
+  Model Assets → Export failed with "An operation that depends on state
+  cached in an interface object was made but the state had changed since it
+  was read from disk": it opened every file before copying the first, and
+  the browser refuses to read a file that changed after it was opened. Each
+  file is now opened right before its own copy (the progress takes the sizes
+  from the library), a failed read is retried once with the file opened
+  again, and a file that still fails is skipped and listed at the end instead
+  of stopping the export; a failed copy leaves no empty file behind. Import
+  TDPP likewise opens each scan right before importing it.
   Plan for importing `.tdpp` laser scans over the host API
   (`plans/api_import_tdpp.md`): a `tdpp` import format for `assets.import` /
   the chunked upload, then streaming `assets.importUrl` downloads into

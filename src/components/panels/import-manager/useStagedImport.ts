@@ -16,13 +16,16 @@ export type StagedImport = Readonly<{
   doImport: () => Promise<void>;
 }>;
 
-/** Import staged laser scans, one call per library folder. Each File comes
- *  from its handle, disk-backed, so the copy into the store streams. */
+/** Import staged laser scans one at a time, each into its library folder.
+ *  A file is opened from its handle right before its own import — never
+ *  earlier, so a long batch never reads a stale snapshot — and the File is
+ *  disk-backed, so the copy into the store streams. */
 async function importScans(groups: ReadonlyMap<string, readonly TreeFile[]>): Promise<void> {
   for (const [folder, files] of groups) {
-    const opened = await Promise.all(files.flatMap((f) => (f.handle ? [f.handle.getFile()] : [])));
-    if (opened.length > 0) {
-      await act.importTdpp(opened, { folder });
+    for (const f of files) {
+      if (f.handle) {
+        await act.importTdpp([await f.handle.getFile()], { folder });
+      }
     }
   }
 }

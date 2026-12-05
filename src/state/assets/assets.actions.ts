@@ -86,6 +86,41 @@ const IMPORT_LOCK = 'asset-import';
 const PANO_MAX_PX = 4096;
 /** Model Assets → Export updates its progress every 1% of a file. */
 const EXPORT_PROGRESS_STEP = 0.01;
+/** Reads of one stored file before Model Assets → Export gives up on it. */
+const EXPORT_READ_ATTEMPTS = 2;
+
+/** An asset's stored file (.tdp, or .tdpp for a scan), opened now — an OPFS
+ *  File is a snapshot, so it is opened right before it is read. */
+async function openStoredFile(a: AssetEntry): Promise<File> {
+  return (await (await modelStoreDir(a.store)).getFileHandle(`${a.id}${exportExtension(a.kind)}`)).getFile();
+}
+
+/**
+ * Stream an asset's stored file into `dir/name`. Chrome refuses to read an
+ * OPFS File whose file changed after it was opened — NotReadableError ("state
+ * cached in an interface object … had changed since it was read from disk"),
+ * or, read as a stream, a TypeError "network error" — so a failed copy opens
+ * the file afresh and is retried once. copyFileStream leaves no half file.
+ */
+async function copyStoredFile(
+  a: AssetEntry,
+  dir: FileSystemDirectoryHandle,
+  name: string,
+  onBytes: (written: number) => void,
+): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await copyFileStream(await openStoredFile(a), dir, name, onBytes);
+      return;
+    } catch (e) {
+      if (attempt >= EXPORT_READ_ATTEMPTS) {
+        throw e;
+      }
+      const msg = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+      consoleActions.log('warn', `Assets: reading ${name} failed (${msg}) — opening it again`);
+    }
+  }
+}
 
 /** Model Assets → Export's progress text: the file, how far into it, and how
  *  far into the whole export — "File 2 of 3 — Deck A.tdpp\n42 % — 1.2 GB of
@@ -2099,39 +2134,54 @@ export const assetsActions = {
     }
     const targets = planAssetExport(entries);
     dialogs.loading(`File 0 of ${entries.length}`, 'Exporting assets');
+    const failed: string[] = [];
     try {
-      // every source first: the sizes give the progress over the whole export
-      const sources = await Promise.all(
-        entries.map(async (a) =>
-          (await (await modelStoreDir(a.store)).getFileHandle(`${a.id}${exportExtension(a.kind)}`)).getFile(),
-        ),
-      );
-      const total = sources.reduce((sum, f) => sum + f.size, 0);
+      // sizes from the library index, for the progress over the whole
+      // export — no file is opened before its own copy (openStoredFile)
+      const sizes = entries.map((a) => a.size);
+      const total = sizes.reduce((sum, n) => sum + n, 0);
       let before = 0;
       for (let i = 0; i < entries.length; i++) {
-        const src = sources[i];
+        const size = sizes[i];
         const show = (written: number) =>
           dialogs.loading(
-            exportProgressLabel(i, entries.length, targets[i].fileName, written, src.size, before + written, total),
+            exportProgressLabel(i, entries.length, targets[i].fileName, written, size, before + written, total),
             'Exporting assets',
             total > 0 ? (before + written) / total : 1,
           );
         show(0);
-        let dir = root;
-        for (const seg of targets[i].dirs) {
-          dir = await dir.getDirectoryHandle(seg, { create: true });
-        }
         let shown = 0;
-        await copyFileStream(src, dir, targets[i].fileName, (written) => {
-          const done = src.size > 0 ? written / src.size : 1;
-          if (done - shown >= EXPORT_PROGRESS_STEP) {
-            shown = done;
-            show(written);
+        try {
+          let dir = root;
+          for (const seg of targets[i].dirs) {
+            dir = await dir.getDirectoryHandle(seg, { create: true });
           }
-        });
-        before += src.size;
+          await copyStoredFile(entries[i], dir, targets[i].fileName, (written) => {
+            const done = size > 0 ? written / size : 1;
+            if (done - shown >= EXPORT_PROGRESS_STEP) {
+              shown = done;
+              show(written);
+            }
+          });
+        } catch (e) {
+          // one unreadable file must not stop the rest of the export
+          const msg = e instanceof Error ? e.message : String(e);
+          consoleActions.log('error', `Assets: export of ${targets[i].fileName} failed: ${msg}`);
+          failed.push(`${[...targets[i].dirs, targets[i].fileName].join('/')}: ${msg}`);
+        }
+        before += size;
       }
-      consoleActions.log('info', `Assets: exported ${entries.length} file(s) to "${root.name}"`);
+      const ok = entries.length - failed.length;
+      consoleActions.log(
+        failed.length ? 'warn' : 'info',
+        `Assets: exported ${ok} of ${entries.length} file(s) to "${root.name}"`,
+      );
+      if (failed.length > 0) {
+        dialogs.warn(
+          `Exported ${ok} of ${entries.length} file(s). Not exported:\n${failed.join('\n')}`,
+          'Export incomplete',
+        );
+      }
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       consoleActions.log('error', `Assets: export failed: ${msg}`);
