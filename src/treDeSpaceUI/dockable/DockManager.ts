@@ -618,11 +618,29 @@ export class DockManager {
     return node.collapsible === true || (node.collapsible !== false && !this.isNodeLocked(nodeId));
   }
 
+  /** A bulk action (`closeAll`, the menu's group / column rows) may close
+   *  the panel: it can close, and its definition has no `bulkActions: false`. */
+  canBulkClose(panelId: string): boolean {
+    return this.canClose(panelId) && this.defs.get(panelId)?.bulkActions !== false;
+  }
+
+  /** A bulk action (`collapseAll` / `expandAll`, the menu's column rows) may
+   *  fold or open the group: it can collapse, it is not locked furniture, and
+   *  none of its panels has `bulkActions: false`. */
+  canBulkCollapse(nodeId: string): boolean {
+    const node = this.findNodeAnywhere(nodeId);
+    if (node?.type !== 'tabs' || !this.canCollapse(nodeId) || this.isNodeLocked(nodeId)) {
+      return false;
+    }
+    return node.panels.every((id) => this.defs.get(id)?.bulkActions !== false);
+  }
+
   /** Close every closable panel in a node — a group, a column, any split —
-   *  except `except`. Real closes: `beforeClose` / `onClose` run for each. */
+   *  except `except` and panels with `bulkActions: false`. Real closes:
+   *  `beforeClose` / `onClose` run for each. */
   closeAll(nodeId: string, opts: { except?: string } = {}) {
     for (const id of this.panelsIn(nodeId)) {
-      if (id !== opts.except && this.canClose(id)) {
+      if (id !== opts.except && this.canBulkClose(id)) {
         this.closePanel(id);
       }
     }
@@ -630,7 +648,8 @@ export class DockManager {
 
   /** Collapse every collapsible group in `within` (default: the docked
    *  layout, not windows) except the `except` group ids, in one change.
-   *  Locked furniture (a ribbon strip) is left as it is. */
+   *  Locked furniture (a ribbon strip) and groups holding a
+   *  `bulkActions: false` panel are left as they are. */
   collapseAll(opts: { within?: string; except?: readonly string[] } = {}) {
     const groups = opts.within === undefined ? this.groupsInTree(this.root) : this.groupsIn(opts.within);
     this.setManyCollapsed(
@@ -640,7 +659,8 @@ export class DockManager {
   }
 
   /** Open every collapsed group in `within` (default: the dock and every
-   *  window) back up, in one change. Locked furniture is left as it is. */
+   *  window) back up, in one change. Locked furniture and groups holding a
+   *  `bulkActions: false` panel are left as they are. */
   expandAll(opts: { within?: string } = {}) {
     this.setManyCollapsed(this.groupsIn(opts.within), false);
   }
@@ -656,12 +676,12 @@ export class DockManager {
   }
 
   /** Collapse or expand several groups with ONE commit (one render, one
-   *  batch of events), skipping groups that cannot and locked furniture. */
+   *  batch of events), skipping the groups `canBulkCollapse` rules out. */
   private setManyCollapsed(nodeIds: readonly string[], collapsed: boolean) {
     let changed = false;
     for (const id of nodeIds) {
       const node = this.findNodeAnywhere(id);
-      if (node?.type !== 'tabs' || !this.canCollapse(id) || this.isNodeLocked(id) || !!node.collapsed === collapsed) {
+      if (node?.type !== 'tabs' || !this.canBulkCollapse(id) || !!node.collapsed === collapsed) {
         continue;
       }
       node.collapsed = collapsed;

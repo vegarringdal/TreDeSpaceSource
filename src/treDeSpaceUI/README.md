@@ -2377,6 +2377,8 @@ type PanelDefinition = {
   minHeight?: number;           // excludes the tab strip (default 60)
   closable?: boolean;           // default true
   floatable?: boolean;          // default true
+  bulkActions?: boolean;        // default true; false = left out of closeAll / collapseAll / expandAll
+                                // and the menu's group + column rows (a main view) — own ×/chevron still work
   dockableIn?: string | string[]; // pin to node id(s) — no floating/splitting elsewhere
   home?: string;                // soft default node to reopen into (does NOT pin)
   tabMinWidth?: number;         // align a strip of tabs (replaces the dock's tabMinWidth)
@@ -2494,9 +2496,12 @@ manager.panelsIn(nodeId?)              // panels in a group or any split (none =
 manager.groupsIn(nodeId?)              // tabs-node ids in a node (none = the dock and every window)
 manager.columnOf(nodeId)               // the column split a group is stacked in, or null
 manager.canClose(panelId); manager.canCollapse(nodeId) // what the strip shows a × / chevron for
+manager.canBulkClose(panelId); manager.canBulkCollapse(nodeId) // what the bulk actions below touch
 manager.closeAll(nodeId, { except? })  // real closes of every closable panel in a group / column / split
 manager.collapseAll({ within?, except? }) // one change; default the docked layout; furniture untouched
 manager.expandAll({ within? })         // one change; default the dock and every window
+// bulk actions skip locked furniture and every panel / group with a `bulkActions: false` panel —
+// mark a main view on its definition once instead of passing `except` at every call
 manager.registerPanel(def)             // add a panel definition at runtime, or replace one (an OPEN
                                        // panel keeps its mounted content until remountPanel(id))
 manager.unregisterPanel(id)            // forget one (closes it first, silently)

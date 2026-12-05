@@ -102,6 +102,49 @@ describe('group and column actions', () => {
   });
 });
 
+describe('panels left out of bulk actions', () => {
+  /** `main` opts out; `b` opts out but shares g1 with `a`. */
+  function makeOptOutDock(): DockManager {
+    return new DockManager({
+      panels: ['ribbon', 'a', 'b', 'c', 'd', 'main'].map((id) =>
+        panel(id, id === 'main' || id === 'b' ? { bulkActions: false } : {}),
+      ),
+      layout: split('column', [
+        tabs(['ribbon'], { id: 'top', locked: true, collapsible: true }),
+        split('row', [split('column', [tabs(['a', 'b'], { id: 'g1' }), tabs(['c'], { id: 'g2' }), tabs(['d'], { id: 'g3' })], undefined, { id: 'left' }), tabs(['main'], { id: 'center' })]),
+      ]),
+    });
+  }
+
+  it('collapse all and expand all skip a group holding one, without naming it', () => {
+    const m = makeOptOutDock();
+    m.collapseAll();
+    expect(['g1', 'g2', 'g3', 'center'].map((id) => m.isCollapsed(id))).toEqual([false, true, true, false]);
+    m.toggleCollapse('center');
+    m.expandAll();
+    expect(m.isCollapsed('center')).toBe(true);
+    expect(m.isCollapsed('g2')).toBe(false);
+  });
+
+  it('close all skips it, but its own close still works', () => {
+    const m = makeOptOutDock();
+    m.closeAll('left');
+    expect(m.openPanels().filter((id) => ['a', 'b', 'c', 'd'].includes(id))).toEqual(['b']);
+    m.closePanel('b');
+    expect(m.isOpen('b')).toBe(false);
+  });
+
+  it('keeps its own menu rows, and counts it out of the group rows', () => {
+    const m = makeOptOutDock();
+    const rows = dockMenuEntries(m, { x: 0, y: 0, nodeId: 'center', panelId: 'main' }).filter((e) => e !== 'separator');
+    expect(rows.map((e) => e.label)).toContain('Close');
+    expect(rows.find((e) => e.label === 'Collapse')?.isDisabled).toBe(false);
+    m.closePanel('a');
+    const g1 = dockMenuEntries(m, { x: 0, y: 0, nodeId: 'g1', panelId: 'b' }).filter((e) => e !== 'separator');
+    expect(g1.find((e) => e.label === 'Collapse others in column')?.isDisabled).toBe(false);
+  });
+});
+
 describe('strip context menu', () => {
   const labels = (m: DockManager, nodeId: string, panelId: string | null) =>
     dockMenuEntries(m, { x: 0, y: 0, nodeId, panelId }).map((e) => (e === 'separator' ? '—' : e.label));

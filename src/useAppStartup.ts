@@ -244,10 +244,7 @@ export function useAppStartup(manager: DockManager): void {
     registerMeasurementsViewpointOpener(() => manager.openPanel('measurementsViewpoint'));
     registerMultiColorViewpointOpener(() => manager.openPanel('multiColorViewpoint'));
     registerSoloToggle(() => manager.toggleSolo());
-    registerCollapsePanels(() => {
-      const viewportGroup = manager.nodeOf('viewport');
-      manager.collapseAll({ except: viewportGroup ? [viewportGroup] : [] });
-    });
+    registerCollapsePanels(() => manager.collapseAll());
     registerExpandPanels(() => manager.expandAll());
     // animation tool: panel access for actions / hotkeys / the mini-player,
     // the overlay library and the draft check

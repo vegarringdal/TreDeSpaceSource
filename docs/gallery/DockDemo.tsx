@@ -32,7 +32,13 @@ const dockPanels: PanelDefinition[] = [
     id: 'properties',
     title: 'Properties',
     minWidth: 150,
-    component: () => <div className="p-2 text-slate-400">Panels keep React state across re-docking.</div>,
+    bulkActions: false,
+    component: () => (
+      <div className="p-2 text-slate-400">
+        Panels keep React state across re-docking. I have bulkActions: false — Collapse column, Close all and Expand all
+        leave me alone.
+      </div>
+    ),
   }),
   definePanel({
     id: 'log',
@@ -83,7 +89,7 @@ export function DockDemo() {
   return (
     <Section
       title="Dockable"
-      note="The other half of @treDeSpaceUI: the dockable panel shell the whole app runs in. Define panels, build a layout from split()/tabs(), and mount a DockView — then drag tabs to re-dock, split, or float them. Divider drags CASCADE: when the shrinking panel reaches its minimum size, the next one yields, until the side is exhausted. The tab-strip padlock size-locks a group: its current size becomes its minimum — it can grow, but never shrinks below it, so drags cascade straight past. Right-click a tab or strip for its menu: close the tab, the others, the group or the whole column it is stacked in; float it; collapse the group, the others in the column or the column; expand all. A middle click closes a tab. manager.on(type, fn) / onAny(fn) / useDockEvent report open, close (real or a layout swap), activate, collapse, float and dock from every route. Layouts serialize to plain JSON via saveLayout()/loadLayout()."
+      note="The other half of @treDeSpaceUI: the dockable panel shell the whole app runs in. Define panels, build a layout from split()/tabs(), and mount a DockView — then drag tabs to re-dock, split, or float them. Divider drags CASCADE: when the shrinking panel reaches its minimum size, the next one yields, until the side is exhausted. The tab-strip padlock size-locks a group: its current size becomes its minimum — it can grow, but never shrinks below it, so drags cascade straight past. Right-click a tab or strip for its menu: close the tab, the others, the group or the whole column it is stacked in; float it; collapse the group, the others in the column or the column; expand all. A panel with bulkActions: false (Properties here) is left out of those group and column actions and of closeAll / collapseAll / expandAll. A middle click closes a tab. manager.on(type, fn) / onAny(fn) / useDockEvent report open, close (real or a layout swap), activate, collapse, float and dock from every route. Layouts serialize to plain JSON via saveLayout()/loadLayout()."
       props={[
         'DockManagerOptions',
         'PanelDefinition',
@@ -94,6 +100,8 @@ export function DockDemo() {
         'LayoutNode',
       ]}
       code={`const panels = [
+  // bulkActions: false = collapseAll / closeAll / the menu's column rows leave it alone
+  definePanel({ id: 'view', title: 'View', closable: false, bulkActions: false, component: ViewPanel }),
   definePanel({ id: 'tree', title: 'Hierarchy', minWidth: 140, component: TreePanel }),
   definePanel({ id: 'props', title: 'Properties', minWidth: 150, component: PropsPanel }),
 ];
@@ -112,7 +120,7 @@ function Workspace() {
 
 // group actions (the context menu uses the same API)
 manager.closeAll(manager.columnOf(groupId) ?? groupId); // a column, or one group
-manager.collapseAll({ except: [manager.nodeOf('viewport') ?? ''] });
+manager.collapseAll(); // every group but the 'view' one
 manager.expandAll();`}
     >
       <div className="h-72 overflow-hidden rounded border border-slate-800">

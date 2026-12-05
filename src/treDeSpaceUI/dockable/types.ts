@@ -144,6 +144,15 @@ export interface PanelDefinition {
   /** Default true. False keeps the panel docked. */
   floatable?: boolean;
   /**
+   * Default true. False leaves the panel out of the dock's bulk actions —
+   * `collapseAll` / `expandAll` skip its group, `closeAll` skips the panel —
+   * and so out of the context menu's group and column rows (Close others,
+   * Close all in column, Collapse column…). Its own ×, chevron and the menu's
+   * Close / Collapse still work. Use it for a main view (a 3D viewport, an
+   * editor) that "collapse everything" must never fold away.
+   */
+  bulkActions?: boolean;
+  /**
    * Pin the panel to one or more nodes, by id. It can then only ever be dropped
    * into those nodes — no floating, no splitting, no docking elsewhere — which
    * leaves reordering its own tab strip as the only move. Give the node a stable

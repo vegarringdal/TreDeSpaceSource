@@ -28,10 +28,10 @@ export type DockMenuEntry = Readonly<{ label: string; isDisabled: boolean; run: 
 // -----------------------------------------------------------------------------
 
 const countClosable = (m: DockManager, nodeId: string, except?: string): number =>
-  m.panelsIn(nodeId).filter((id) => id !== except && m.canClose(id)).length;
+  m.panelsIn(nodeId).filter((id) => id !== except && m.canBulkClose(id)).length;
 
 const countCollapsible = (m: DockManager, nodeId: string, collapsed: boolean, except?: string): number =>
-  m.groupsIn(nodeId).filter((id) => id !== except && m.canCollapse(id) && m.isCollapsed(id) === collapsed).length;
+  m.groupsIn(nodeId).filter((id) => id !== except && m.canBulkCollapse(id) && m.isCollapsed(id) === collapsed).length;
 
 /** Joins the row groups with dividers, skipping empty groups. */
 function withSeparators(groups: readonly (readonly DockMenuEntry[])[]): DockMenuEntry[] {
@@ -100,7 +100,7 @@ export function dockMenuEntries(m: DockManager, target: DockMenuTarget): DockMen
   }
   collapse.push({
     label: 'Expand all',
-    isDisabled: m.groupsIn().every((id) => !m.canCollapse(id) || !m.isCollapsed(id)),
+    isDisabled: m.groupsIn().every((id) => !m.canBulkCollapse(id) || !m.isCollapsed(id)),
     run: () => m.expandAll(),
   });
 

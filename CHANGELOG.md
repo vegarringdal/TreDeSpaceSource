@@ -6,6 +6,15 @@ version at release time. See CLAUDE.md for the rule.
 
 Entries from before the stable pilot (0.26.1) have been removed.
 
+- **2026.12.05** (>0.26.15):
+  Dock library: a panel can opt out of the bulk actions with
+  `bulkActions: false` on its definition. Collapse all / Expand all skip its
+  group, Close all skips the panel, and the right-click menu's group and
+  column rows count it out; its own ×, chevron and Close / Collapse rows
+  still work. An app using the library marks its main view once instead of
+  passing it to every call. The 3D view is marked so here, and ALT 637 now
+  just calls `collapseAll()`.
+
 - **2026.12.04** (>0.26.15):
   A column whose groups are all collapsed turns into one thin rail with
   every panel's label stacked on it. Groups that sat side by side inside it
