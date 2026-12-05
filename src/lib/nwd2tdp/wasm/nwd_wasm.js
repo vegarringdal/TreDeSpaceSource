@@ -52,6 +52,16 @@ export class Options {
         return ret;
     }
     /**
+     * A root estimated above this many triangles is cut into spatially
+     * compact pieces along the file's BVH, each its own `.tdp`; 0 (the
+     * default) = never. Bounds what one model costs to build and cook.
+     * @returns {number}
+     */
+    get max_model_triangles() {
+        const ret = wasm.__wbg_get_options_max_model_triangles(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
      * @returns {number}
      */
     get meshopt_target_error() {
@@ -73,6 +83,25 @@ export class Options {
     get mode() {
         const ret = wasm.__wbg_get_options_mode(this.__wbg_ptr);
         return ret;
+    }
+    /**
+     * This worker's shard (`0 .. shards`) when several workers convert the
+     * same file side by side; each cooks only its share of the models, and
+     * together they write what one run writes. A file the per-root path
+     * does not take is converted by shard 0 alone.
+     * @returns {number}
+     */
+    get shard() {
+        const ret = wasm.__wbg_get_options_shard(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * Workers converting the file side by side (default 1).
+     * @returns {number}
+     */
+    get shards() {
+        const ret = wasm.__wbg_get_options_shards(this.__wbg_ptr);
+        return ret >>> 0;
     }
     /**
      * Unit factor, model units → metres. `0.0` (the default) = automatic:
@@ -125,6 +154,15 @@ export class Options {
         wasm.__wbg_set_options_line_width(this.__wbg_ptr, arg0);
     }
     /**
+     * A root estimated above this many triangles is cut into spatially
+     * compact pieces along the file's BVH, each its own `.tdp`; 0 (the
+     * default) = never. Bounds what one model costs to build and cook.
+     * @param {number} arg0
+     */
+    set max_model_triangles(arg0) {
+        wasm.__wbg_set_options_max_model_triangles(this.__wbg_ptr, arg0);
+    }
+    /**
      * @param {number} arg0
      */
     set meshopt_target_error(arg0) {
@@ -143,6 +181,23 @@ export class Options {
      */
     set mode(arg0) {
         wasm.__wbg_set_options_mode(this.__wbg_ptr, arg0);
+    }
+    /**
+     * This worker's shard (`0 .. shards`) when several workers convert the
+     * same file side by side; each cooks only its share of the models, and
+     * together they write what one run writes. A file the per-root path
+     * does not take is converted by shard 0 alone.
+     * @param {number} arg0
+     */
+    set shard(arg0) {
+        wasm.__wbg_set_options_shard(this.__wbg_ptr, arg0);
+    }
+    /**
+     * Workers converting the file side by side (default 1).
+     * @param {number} arg0
+     */
+    set shards(arg0) {
+        wasm.__wbg_set_options_shards(this.__wbg_ptr, arg0);
     }
     /**
      * Unit factor, model units → metres. `0.0` (the default) = automatic:
@@ -192,6 +247,10 @@ export function convert_streaming(io, opts, source_name) {
  * NWD/NWC → cooked `.tdp` files through the same io object: every root's
  * merged model is cooked straight from memory (no GLB) into `<root>.tdp`,
  * plus `<root>.coarse.tdp` with `coarsen`; `status_file.json` follows last.
+ * `opts.max_model_triangles` cuts large roots into several models, and
+ * `opts.shard` / `opts.shards` restrict this call to one worker's share (a
+ * shard that has nothing to do still writes its status file, unless shard 0
+ * converts the file whole — then it writes nothing).
  * @param {any} io
  * @param {Options} opts
  * @param {string} source_name

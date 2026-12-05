@@ -1,5 +1,8 @@
 // NWD / NWC → cooked .tdp worker, via the prebuilt nwd wasm (./wasm — see its
-// README for how it is built). Nothing is held in this worker's memory: the
+// README for how it is built). Several of these may convert one file side by
+// side, each cooking its shard of the models (see nwdShards.ts); roots over
+// NWD_MODEL_TRIANGLES are cut into several models along the file's BVH.
+// Nothing is held in this worker's memory: the
 // converter pulls the picked file through io.read in slices, straight from
 // disk (FileReaderSync), and every cooked output leaves through io.write to a
 // writer sub-worker that appends it to OPFS temp/nwd-import/ while the
@@ -12,6 +15,7 @@ import { NWD_TEMP_DIR } from '../opfs/opfs';
 import { openTempFileSink } from '../opfs/tempFileSink';
 import { describeConverterFailure } from '../worker/converterFailure';
 import { fileInputIo } from '../worker/fileInput';
+import { NWD_MODEL_TRIANGLES, type NwdShard, type NwdShardOutput } from './nwdShards';
 import { nwdMeshoptOptions } from './nwdSimplify';
 import { type NwdUnits, nwdUnitScale } from './nwdUnits';
 import init, { convert_streaming_tdp, Options } from './wasm/nwd_wasm.js';
@@ -42,13 +46,10 @@ export interface NwdOptions {
   units: NwdUnits;
 }
 
-export interface NwdOutput {
-  /** Cooked files written to OPFS temp/nwd-import/ — `<name>.tdp` and its
-   *  `<name>.coarse.tdp` sibling. */
-  readonly files: { name: string; size: number }[];
-  /** status_file.json text, if the converter emitted one. */
-  readonly status: string | null;
-}
+/** Cooked files written to OPFS temp/nwd-import/ — `<name>.tdp` and its
+ *  `<name>.coarse.tdp` sibling — and the status_file.json text, if the
+ *  converter emitted one. */
+export type NwdOutput = NwdShardOutput;
 
 // -----------------------------------------------------------------------------
 // Constants
@@ -60,12 +61,14 @@ const api = {
   /** Startup handshake for spawnComlinkWorker. */
   ping: () => true,
 
-  /** Convert + cook `file` into OPFS temp/nwd-import/ (the caller clears it
-   *  before and after); `onProgress` fires once per cooked model. */
+  /** Convert + cook this worker's `shard` of `file` into OPFS
+   *  temp/nwd-import/ (the caller clears it before and after); `onProgress`
+   *  fires once per cooked model. */
   async convert(
     file: File,
     sourceName: string,
     opts: NwdOptions,
+    shard: NwdShard,
     onProgress: (outputs: number) => void,
   ): Promise<NwdOutput> {
     const wasm = await ready;
@@ -129,6 +132,9 @@ const api = {
     o.meshopt_threshold = meshopt.threshold;
     o.meshopt_target_error = meshopt.targetError;
     o.unit_scale = nwdUnitScale(opts.units);
+    o.max_model_triangles = NWD_MODEL_TRIANGLES;
+    o.shard = shard.index;
+    o.shards = shard.count;
     try {
       try {
         // compute_normals follows the option; coarsen=true like every cooked import

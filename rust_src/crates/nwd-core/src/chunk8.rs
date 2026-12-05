@@ -132,7 +132,7 @@ pub fn find(container: &crate::Container, frag_count: usize) -> Option<ObjectMap
     None
 }
 
-fn is_permutation(v: &[u32], n: usize) -> bool {
+pub(crate) fn is_permutation(v: &[u32], n: usize) -> bool {
     if v.len() != n {
         return false;
     }

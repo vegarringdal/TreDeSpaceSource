@@ -11,4 +11,5 @@ path = "src/main.rs"
 
 [dependencies]
 ifc-core = { path = "../ifc-core" }
+cli-threads = { path = "../cli-threads", features = ["rayon"] }
 clap = { version = "4", features = ["derive"] }

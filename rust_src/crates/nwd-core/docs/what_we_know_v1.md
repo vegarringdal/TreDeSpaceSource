@@ -96,7 +96,7 @@ on the three committed NWDs.
 | **Property stream** | n chunks (see Property stream) — new in writers that store attributes |
 | **LogicalHierarchy** | the selection tree (see Hierarchy) |
 | **Fragments** | placements (see Fragments) |
-| **Spatial BVH** (`chunk8.rs`) | `(tag,count)` grammar: partitions → leaf-groups → a permutation of all fragment indices. Spatial only — NOT a fragment→leaf link. Test-locked on Huldra (2 partitions, 80 groups, 852 ids) |
+| **Spatial BVH** (`chunk8.rs`) | `(tag,count)` grammar: partitions → leaf-groups → a permutation of all fragment indices. Spatial only — NOT a fragment→leaf link. Test-locked on Huldra (2 partitions, 80 groups, 852 ids). It directly follows the placement chunk and is a permutation of every placement row (frames included) in every file checked — RVM-loader, interned Revit/DWG and federated alike, 6–8 levels deep. Used to cut a large root into spatially compact pieces (`direct::cut_root`, see *Cutting and sharing the work*) |
 | GuidStore | 16-byte model GUID (reappears in the source-ref chunks); value OPAQUE |
 | import log | ASCII loader log (RVM: group/primitive/facet/line counts) |
 | source refs | source path + content hash of the source file |
@@ -546,7 +546,10 @@ metres (× 0.01)`; present only then — informational, unlike `warnings`).
   sanity caps must be derived (`first_id + chunk_len/12`), never fixed.
 - Name records: type **53** = container name, **22** = geometry-leaf name (`len==0xFFFFFFFF` ⇒
   unnamed → the node displays as its class: `Cylinder`, `Facet Group`, `Line` — real Navisworks
-  tree entries that keep those names), type **32** = File node (below).
+  tree entries that keep those names), type **32** = File node (below). A name can be
+  long: PDMS exports name elements by their whole ownership path, and names over 200 bytes
+  occur. `parse_nodes` accepts names of up to 4096 bytes (`MAX_NAME_LEN`); with a lower cap
+  it stopped silently at the first long name and lost the rest of the tree.
 - type 52 = class (display + internal string, e.g. `Group`/`lcldrvm_container`).
 - type 31 = material: `[id][31][len|-1][label][pad to 8-align][u64 = 0]` then a 14×f64 grid
   `[ambient RGB][diffuse RGB][specular RGB][emissive RGB][shininess][transparency]` at exactly
@@ -698,6 +701,30 @@ the NWD and are not used.
 
 `NWD_MEM_TRACE=1` prints RSS and elapsed time at each stage boundary.
 
+### Cutting and sharing the work (`Partition`, 2026-12-05)
+
+On the per-root streamed path, the output can be cut and dealt out to several workers
+(`convert::Partition`: `max_model_triangles`, `shard`, `shards`; CLI `--split-tris N` and
+`--shard K/N`; wasm `Options.max_model_triangles/shard/shards`):
+
+- **Plan.** Every root is one unit. A root estimated above the triangle budget is cut into
+  `k = ceil(estimate / budget)` pieces along the BVH: its leaves are ordered by their
+  earliest BVH position and cut at cost midpoints, so a piece is spatially compact and an
+  element is never split. A piece is named `"<root> (<k>)"`. The estimate is the index
+  count stored in each mesh record header (h4), read by the geometry probe without decoding;
+  it lands within 3 % of the decoded count. AUX records count 64 triangles, boxes 12.
+- **Deal.** Units go largest-first to the least-loaded shard (LPT). Every worker computes
+  the same plan from the same file, and the file stems are planned over all units first,
+  so N shards together write exactly what one unsharded run writes, with the same names.
+- **Whole-file path.** A file that does not take the streamed path is converted by shard 0
+  alone; the other shards return an empty report without reading the rest of the input.
+  They find out after the hierarchy and the geometry index (about 100 MB): an interned
+  placement stream is recognised by the streamed gate (the id chain plus dedicated
+  transform records) alone, without parsing its frames.
+
+A plain run (budget 0, one shard) writes byte-identical output to the build before this
+change. `tests/partition.rs` locks both properties on a committed sample.
+
 **Interned (non-RVM) files take the whole-file path** (measured 2026-11-27).
 `direct::scan_fragments` hands any file with an interned placement stream to
 `convert_inner_sink`, which keeps every placed part and every decoded prototype for the
@@ -763,6 +790,10 @@ bounds the model size. See *Open problems*.
      A fixed `--level` split does not fit this shape (see above).
    - **Spill the cook** (only if still needed): the STEP converter's OPFS spill
      (`MergedBuilder::add_bucket_spill`).
+   Progress (2026-12-05): roots on the *streamed* path are now cut along the BVH by a
+   triangle budget and dealt out over several workers (see *Cutting and sharing the work*);
+   the browser runs up to 8 workers (one per spare core) with a 4 M triangle budget. The whole-file path still
+   runs in one worker, so the first item above is still the open one.
    Acceptance: the federated model imports in Chrome; native peak under 1 GB, wasm under
    1.5 GB including the cook. Open questions: a small shareable federated fixture (an RVM
    sample plus a DWG appended in Navisworks) to commit, the default budget, and whether the

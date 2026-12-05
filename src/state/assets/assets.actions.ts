@@ -18,7 +18,8 @@ import {
 import type { CookerApi } from '../../lib/cooker/cookerWorker';
 import { copyProgressLabel, throttledProgress } from '../../lib/copyProgress';
 import type { Ifc2GlbApi } from '../../lib/ifc2glb/ifc2glbWorker';
-import type { Nwd2TdpApi } from '../../lib/nwd2tdp/nwd2tdpWorker';
+import type { NwdOutput } from '../../lib/nwd2tdp/nwd2tdpWorker';
+import { runNwdShards } from '../../lib/nwd2tdp/runNwdShards';
 import { mergeGroupedStrings, mergeKeyed } from '../../lib/opfs/keyedMerge';
 import {
   clearDir,
@@ -39,8 +40,8 @@ import type { Rvm2GlbApi } from '../../lib/rvm2glb/rvm2glbWorker';
 import { storeScanFile } from '../../lib/scan2tdpp/cookScan';
 import type { Step2GlbApi, StepProgress } from '../../lib/step2glb/step2glbWorker';
 import { liveTabIds, TAB_ID } from '../../lib/tabSession';
-import { describeConverterFailure } from '../../lib/worker/converterFailure';
 import { spawnComlinkWorker } from '../../lib/worker/spawnComlinkWorker';
+import { watchConverterWorker } from '../../lib/worker/watchConverterWorker';
 import { scansActions } from '../scans/scans.actions';
 import { scansState } from '../scans/scans.state';
 import { storageActions } from '../storage/storage.actions';
@@ -77,7 +78,7 @@ import {
   type StoreFormat,
   sourceFormatOf,
 } from './sourceImport';
-import { scanWorkerCap, workerPoolCap } from './workerPoolCap';
+import { nwdWorkerCap, scanWorkerCap, workerPoolCap } from './workerPoolCap';
 
 const INDEX = 'index.json';
 /** Web Lock every import path takes — one import at a time, across tabs. */
@@ -863,17 +864,39 @@ async function readWholeSource(file: File, converter: string): Promise<ArrayBuff
   }
 }
 
-/** Rejects when a converter worker dies under a call (a wasm trap or an
- *  out-of-memory kill does not reject the call itself), with a message that
- *  tells a crash from a file that was too large. */
-function watchConverterWorker(worker: Worker, file: File, converter: string): Promise<never> {
-  return new Promise<never>((_, reject) => {
-    worker.addEventListener('error', (e) => {
-      const error = new Error(e.message || `${converter} converter worker crashed`);
-      const msg = describeConverterFailure({ error, converter, sourceName: file.name, sourceBytes: file.size });
-      reject(msg ? new Error(msg) : error);
-    });
-  });
+/** The NWD worker option within 1..this machine's limit (a stored value may
+ *  come from a machine with more cores). */
+function clampNwdWorkers(n: number): number {
+  return Math.max(1, Math.min(nwdWorkerCap(), Math.round(n)));
+}
+
+/** Convert + cook an NWD into `temp` over the configured workers. If that
+ *  fails with several, it runs once more on a single worker — the least
+ *  memory a conversion can take — before the import gives up. */
+async function convertNwd(
+  file: File,
+  temp: FileSystemDirectoryHandle,
+  onProgress: (outputs: number) => void,
+): Promise<NwdOutput> {
+  const nwd = { ...assetsState.get().nwd };
+  const workers = clampNwdWorkers(nwd.workers);
+  const first = await runNwdShards(file, nwd, workers, onProgress);
+  if (first.data) {
+    return first.data;
+  }
+
+  if (workers <= 1) {
+    throw new Error(first.error?.msg);
+  }
+
+  consoleActions.log('warn', `NWD: ${first.error?.msg ?? 'conversion failed'} — retrying with one worker`);
+  await clearDir(temp);
+  const retry = await runNwdShards(file, nwd, 1, onProgress);
+  if (retry.data) {
+    return retry.data;
+  }
+
+  throw new Error(retry.error?.msg);
 }
 
 /** One cooked file a converter produced, read when it is stored: from memory
@@ -1078,7 +1101,10 @@ export const assetsActions = {
   },
 
   setNwdOptions(patch: Partial<NwdImportOptions>) {
-    assetsState.set((s) => ({ nwd: { ...s.nwd, ...patch } }));
+    assetsState.set((s) => {
+      const nwd = { ...s.nwd, ...patch };
+      return { nwd: { ...nwd, workers: clampNwdWorkers(nwd.workers) } };
+    });
   },
 
   setScanOptions(patch: Partial<ScanImportOptions>) {
@@ -1708,10 +1734,11 @@ export const assetsActions = {
   },
 
   /** Navisworks import (.nwd / .nwc), two phases under one lock: (1) the
-   *  worker pulls the picked file from disk in slices — only wasm holds it —
-   *  and cooks every root's merged model into `.tdp` + coarse in OPFS
-   *  temp/nwd-import/ (no GLB is built), and (2) those land in the store like
-   *  any cooked file. Temp is cleared before and after. */
+   *  workers pull the picked file from disk in slices — only wasm holds it —
+   *  and each cooks its share of the models (one per root, large roots cut
+   *  into pieces) into `.tdp` + coarse in OPFS temp/nwd-import/ (no GLB is
+   *  built), and (2) those land in the store like any cooked file. Temp is
+   *  cleared before and after. */
   async importNwd(file: File, opts: { folder: string; store?: string } & ImportBehaviour): Promise<boolean> {
     return importPrepared(file, 'nwd', opts, (o) => this.importNwdPrepared(file, o));
   },
@@ -1725,40 +1752,14 @@ export const assetsActions = {
         phaseLoading(opts, `Converting ${file.name}…`, 'Importing NWD — converting to local format');
         const temp = await nwdTempDir();
         await clearDir(temp);
-        let started: Worker | undefined;
         try {
-          const spawned = await spawnComlinkWorker<Nwd2TdpApi>(
-            () => new Worker(new URL('../../lib/nwd2tdp/nwd2tdpWorker.ts', import.meta.url), { type: 'module' }),
-            'nwd2tdp',
-          );
-          if (!spawned.data) {
-            throw new Error(spawned.error?.msg);
-          }
-          const { worker, api: nwd } = spawned.data;
-          started = worker;
-          // a wasm trap kills the worker without rejecting the Comlink call — race it
-          const workerDied = watchConverterWorker(worker, file, 'Navisworks');
-          const { files, status } = await Promise.race([
-            nwd.convert(
-              file,
-              file.name,
-              { ...assetsState.get().nwd },
-              Comlink.proxy((n: number) =>
-                phaseLoading(
-                  opts,
-                  `${n} file${n === 1 ? '' : 's'} cooked`,
-                  'Importing NWD — converting to local format',
-                ),
-              ),
-            ),
-            workerDied,
-          ]);
-          // the converter is done with its memory before the files are stored
-          worker.terminate();
+          const onProgress = (n: number) =>
+            phaseLoading(opts, `${n} file${n === 1 ? '' : 's'} cooked`, 'Importing NWD — converting to local format');
+          // every worker has ended — its memory freed — before the files are stored
+          const { files, status } = await convertNwd(file, temp, onProgress);
           const onDisk = files.map((f) => ({ name: f.name, bytes: () => readFile(temp, f.name) }));
           await landCookedOutputs(file, onDisk, status, 'NWD', t0, store, opts);
         } finally {
-          started?.terminate();
           await clearDir(temp).catch(() => undefined);
           phaseHideLoading(opts);
         }
