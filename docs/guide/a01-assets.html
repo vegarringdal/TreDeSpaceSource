@@ -439,6 +439,9 @@
             <li><b>Store Config</b> — the same as in Model Assets (<a href="#store-config">see above</a>).</li>
             <li><b>Import to</b> — the store that <b>Import Database</b> copies into. It goes back to <b>main</b> whenever the panel is opened again.</li>
             <li><b>Import Database</b> (<kbd>ALT 633</kbd>) — copy one or more SQLite files (<code class="inline">.db</code>, <code class="inline">.sqlite</code>, <code class="inline">.sqlite3</code>, <code class="inline">.db3</code>) into that store.</li>
+            <li><b>Export Selected</b> (<kbd>ALT 684</kbd>) — download the selected databases as SQLite files, one
+              file per database, to import elsewhere or keep as a copy. Two selected files with the same name from
+              different stores get the store name in front.</li>
             <li><b>Delete Selected</b> (<kbd>ALT 634</kbd>) — delete the selected databases, after you confirm.</li>
             <li><b>Collapse all / Expand all</b> — fold or unfold every store.</li>
             <li><b>Select all / Deselect all</b> — the selection count is shown under them.</li>
@@ -446,7 +449,7 @@
           </ol>
           <p class="note">
             A database that is in use — by a query that is running, or by the app in another tab — is skipped when you
-            import over it or delete it; the Console says so. The line under the list gives the path to use when you
+            import over it or delete it, and when you export it while a query writes to it; the Console says so. The line under the list gives the path to use when you
             attach a database in the <a href="f12-sql-editor.html">SQL Editor</a>:
             <code class="inline">sql_assets/&lt;store&gt;/&lt;file&gt;</code>.
           </p>

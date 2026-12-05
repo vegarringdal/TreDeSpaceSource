@@ -7,6 +7,11 @@ version at release time. See CLAUDE.md for the rule.
 Entries from before the stable pilot (0.26.1) have been removed.
 
 - **2026.12.05** (>0.26.15):
+  SQL Assets: an Export Selected button (ALT 684) beside Import Database
+  downloads the selected databases as SQLite files, one file each; Delete
+  Selected moved to its own row. A database a running query is writing to is
+  skipped (read under a shared lock); same-named files from two stores get
+  the store name in front.
   SQL Report: Save… and Load… at the bottom of the panel for the selected
   store (ALT 682 / ALT 683), with the usual Filename field. Load accepts a
   saved file or a store's own SQL_Reports.json; it warns and asks

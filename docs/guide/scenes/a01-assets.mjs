@@ -406,10 +406,11 @@ async function captureSqlAssets(ctx) {
       { n: 1, el: { ...SQ, section: 'Store Config' } },
       { n: 2, el: { ...SQ, tooltip: 'Which store' } },
       { n: 3, el: { ...SQ, text: 'Import Database' } },
-      { n: 4, el: { ...SQ, text: 'Delete Selected' } },
-      { n: 5, el: { ...SQ, text: 'Collapse all' } },
-      { n: 6, el: { ...SQ, text: 'Select all' } },
-      { n: 7, el: { ...SQ, text: 'plant-data.db' } },
+      { n: 4, el: { ...SQ, text: 'Export Selected' } },
+      { n: 5, el: { ...SQ, text: 'Delete Selected' } },
+      { n: 6, el: { ...SQ, text: 'Collapse all' } },
+      { n: 7, el: { ...SQ, text: 'Select all' } },
+      { n: 8, el: { ...SQ, text: 'plant-data.db' } },
     ],
   });
   await ctx.section('sqlAssets', 'Store Config', true);

@@ -2347,6 +2347,14 @@ export const HOTKEYS: HotkeyDef[] = [
     run: () => callSqlImport(),
   },
   {
+    id: 'sql.exportSelected',
+    category: 'SQL',
+    label: 'SQL: export checked databases',
+    defaultKeys: 'ALT 684',
+    description: 'Download every checked database as a SQLite file, one file each (SQL Assets)',
+    run: () => void sqlAssetsActions.exportSelected(),
+  },
+  {
     id: 'sql.deleteSelected',
     category: 'SQL',
     label: 'SQL: delete checked databases',

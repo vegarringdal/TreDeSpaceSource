@@ -7,6 +7,7 @@
 
 import { dialogs } from '../../components/dialogs/dialogs.actions';
 import { consoleActions } from '../../components/panels/console/console.actions';
+import { downloadBlob } from '../../lib/download';
 import { Md5 } from '../../lib/md5';
 import { listFiles, readJson, sqlDbPath, sqlStoreDir, writeFile, writeJson } from '../../lib/opfs/opfs';
 import { withJsonLock } from '../../lib/opfs/sharedJson';
@@ -107,6 +108,30 @@ async function withDbLock<T>(path: string, body: () => Promise<T>): Promise<T | 
       return null;
     }
     return body();
+  });
+}
+
+/** Between two downloads of one export — browsers drop downloads started in
+ *  the same instant. */
+const EXPORT_GAP_MS = 250;
+
+/** A database file as stored, opened while holding a SHARED lock on its path
+ *  (writers hold it exclusively); null (logged) when it is busy or unreadable.
+ *  The File streams from disk — a database can be large, so it is not copied
+ *  into memory. */
+async function readDbShared(d: SqlDbEntry): Promise<File | null> {
+  return navigator.locks.request(d.path, { ifAvailable: true, mode: 'shared' }, async (lock) => {
+    if (!lock) {
+      consoleActions.log('error', `SQL: ${d.path} is being written (a running query or another tab) — not exported`);
+      return null;
+    }
+    try {
+      const handle = await (await sqlStoreDir(d.store)).getFileHandle(d.fileName);
+      return await handle.getFile();
+    } catch (e) {
+      consoleActions.log('error', `SQL: could not read ${d.path}: ${e instanceof Error ? e.message : String(e)}`);
+      return null;
+    }
   });
 }
 
@@ -434,6 +459,41 @@ export const sqlAssetsActions = {
       sqlAssetsState.set({ busy: false });
       await this.refresh();
     }
+    return result;
+  },
+
+  /**
+   * Download the checked databases (all stores), one file each, as they are
+   * stored. Each is read under a SHARED lock, so a running query that only
+   * reads does not block it but one that writes does (that file is skipped,
+   * the Console says so). Two selected files with the same name in different
+   * stores are saved as `<store>_<name>`.
+   */
+  async exportSelected(): Promise<{ exported: string[]; skipped: string[] }> {
+    const s = sqlAssetsState.get();
+    const chosen = s.dbs.filter((d) => s.selected[d.path]);
+    const result = { exported: [] as string[], skipped: [] as string[] };
+    const nameCount = new Map<string, number>();
+    for (const d of chosen) {
+      nameCount.set(d.fileName, (nameCount.get(d.fileName) ?? 0) + 1);
+    }
+    for (const [i, d] of chosen.entries()) {
+      const name = (nameCount.get(d.fileName) ?? 0) > 1 ? `${d.store}_${d.fileName}` : d.fileName;
+      const file = await readDbShared(d);
+      if (!file) {
+        result.skipped.push(d.path);
+        continue;
+      }
+      if (i > 0) {
+        await new Promise((r) => setTimeout(r, EXPORT_GAP_MS));
+      }
+      downloadBlob(name, file);
+      result.exported.push(d.path);
+    }
+    consoleActions.log(
+      result.skipped.length ? 'warn' : 'info',
+      `SQL: exported ${result.exported.length} database(s)${result.skipped.length ? `, skipped ${result.skipped.length} in use` : ''}`,
+    );
     return result;
   },
 

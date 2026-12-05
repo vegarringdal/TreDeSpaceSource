@@ -1,4 +1,4 @@
-import { IconTrash, IconUpload } from '@tabler/icons-react';
+import { IconDownload, IconTrash, IconUpload } from '@tabler/icons-react';
 import { Button, Select, useMultiFilePicker } from '@treDeSpaceUI/widgets';
 import { useEffect, useState } from 'react';
 import { sqlAssetsActions as act } from '../../../state/sqlAssets/sqlAssets.actions';
@@ -10,8 +10,8 @@ import { registerSqlImport } from './sqlAssetsPanel';
 const DB_ACCEPT = '.db,.sqlite,.sqlite3,.db3,.sqlite-db';
 
 /** The unified SQL Assets toolbar: import destination, then one row each for
- *  import/delete (over the one global selection), collapse/expand all and
- *  select all/none, then the selection count. */
+ *  import/export, delete (both over the one global selection), collapse/expand
+ *  all and select all/none, then the selection count. */
 export function SqlAssetsToolbar() {
   const { dbs, selected, busy } = sqlAssetsState.use();
   const { stores } = storesState.use();
@@ -57,6 +57,19 @@ export function SqlAssetsToolbar() {
         >
           Import Database
         </Button>
+        <Button
+          icon={<IconDownload size={14} />}
+          wrap
+          grow
+          disabled={busy || selCount === 0}
+          shortcut="sql.exportSelected"
+          onClick={() => void act.exportSelected()}
+          tooltip="Download the selected databases as SQLite files — one file each when several are selected"
+        >
+          Export Selected
+        </Button>
+      </div>
+      <div className="flex shrink-0 items-center gap-2">
         <Button
           icon={<IconTrash size={14} />}
           wrap
