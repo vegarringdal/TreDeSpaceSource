@@ -7,6 +7,10 @@ version at release time. See CLAUDE.md for the rule.
 Entries from before the stable pilot (0.26.1) have been removed.
 
 - **2026.12.05** (>0.26.15):
+  Plan for streaming the `.tdp` import (`plans/improve_tdp_read.md`): stream
+  the copy, hash and header check now and leave only the coarse-variant
+  rebuild reading the file whole; optionally carry the coarse file through
+  Export / Import so nothing is read whole. Not scheduled.
   Import Manager: a new Import TDPP section imports `.tdpp` laser scans —
   picked files, a folder or a whole folder tree (such as a Model Assets
   export) — into the store chosen there, streamed; Import TDP stays `.tdp`
