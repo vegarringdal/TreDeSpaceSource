@@ -16,6 +16,7 @@ import { Section } from './Section';
  *  and the Modal + TitleBar shell they all render through. */
 export function DialogsDemo() {
   const [confirm, setConfirm] = useState(false);
+  const [threeWay, setThreeWay] = useState(false);
   const [prompt, setPrompt] = useState(false);
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -64,10 +65,20 @@ function ResetButton() {
       )}
     </>
   );
+}
+
+// a third answer: altLabel + onAlt (Escape / ✕ still answer Cancel)
+function MergeQuestion({ onDone }: { onDone: () => void }) {
+  return (
+    <ConfirmDialogCore title="Load" message="Append or replace?" okLabel="Append"
+      altLabel="Replace" onAlt={() => { onDone(); replace(); }}
+      cancelLabel="Cancel" onResult={(ok) => { onDone(); if (ok) { append(); } }} />
+  );
 }`}
     >
       <div className="flex flex-wrap gap-1.5">
         <Button onClick={() => setConfirm(true)}>Confirm</Button>
+        <Button onClick={() => setThreeWay(true)}>Confirm (3 answers)</Button>
         <Button onClick={() => setPrompt(true)}>Prompt</Button>
         <Button onClick={() => setError(true)}>Error</Button>
         <Button
@@ -90,6 +101,23 @@ function ResetButton() {
           cancelLabel="Cancel"
           onResult={(ok) => {
             setConfirm(false);
+            setLast(`confirm → ${ok}`);
+          }}
+        />
+      )}
+      {threeWay && (
+        <ConfirmDialogCore
+          title="Load reports"
+          message="The store already has 4 reports. Append the file's 2 reports, or replace them?"
+          okLabel="Append"
+          altLabel="Replace"
+          cancelLabel="Cancel"
+          onAlt={() => {
+            setThreeWay(false);
+            setLast('confirm → alt (Replace)');
+          }}
+          onResult={(ok) => {
+            setThreeWay(false);
             setLast(`confirm → ${ok}`);
           }}
         />

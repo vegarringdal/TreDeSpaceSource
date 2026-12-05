@@ -7,7 +7,8 @@ import { createStore } from '@treDeSpaceUI/lib/createStore';
 export interface DialogsState {
   error: { title: string; message: string } | null;
   loading: { title: string; label: string; progress: number | null } | null;
-  confirm: { title: string; message: string; okLabel: string; cancelLabel: string } | null;
+  /** `altLabel` = a third answer between Cancel and OK (`dialogs.ask`). */
+  confirm: { title: string; message: string; okLabel: string; cancelLabel: string; altLabel: string | null } | null;
   /** `seq` identifies THIS ask: the component keys on it, so a prompt that
    *  comes off the queue while one is already on screen remounts and takes
    *  focus instead of quietly reusing the previous field. */

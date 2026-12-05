@@ -7,6 +7,14 @@ version at release time. See CLAUDE.md for the rule.
 Entries from before the stable pilot (0.26.1) have been removed.
 
 - **2026.12.05** (>0.26.15):
+  SQL Report: Save… and Load… at the bottom of the panel for the selected
+  store (ALT 682 / ALT 683), with the usual Filename field. Load accepts a
+  saved file or a store's own SQL_Reports.json; it warns and asks
+  Continue / Cancel when the file was saved from another store or a report's
+  main database is not in this store, and asks Append / Replace / Cancel when
+  the store already has reports (an appended report whose id is taken gets a
+  new one). For this the confirm dialog can take a third answer
+  (`ConfirmDialogCore` `altLabel` + `onAlt`, the app's `dialogs.ask`).
   Dock library: a panel can opt out of the bulk actions with
   `bulkActions: false` on its definition. Collapse all / Expand all skip its
   group, Close all skips the panel, and the right-click menu's group and

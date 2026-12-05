@@ -63,7 +63,11 @@ import { loadSettingsFile, saveSettingsFile } from '../components/panels/setting
 import { callSqlImport, openSqlAssetsPanel } from '../components/panels/sql-assets/sqlAssetsPanel';
 import { openSqlDetailPanel, toggleAllDetailListening } from '../components/panels/sql-detail/sqlDetailPanel';
 import { callSqlRun, openSqlEditorPanel } from '../components/panels/sql-editor/sqlEditorPanel';
-import { callReportSetEditor, openSqlReportsPanel } from '../components/panels/sql-reports/sqlReportsPanel';
+import {
+  callReportSetEditor,
+  callSqlReportsLoad,
+  openSqlReportsPanel,
+} from '../components/panels/sql-reports/sqlReportsPanel';
 import { callTableAction, openSqlTablePanel } from '../components/panels/sql-table/sqlTablePanel';
 import { requestTransformObjectsLoad } from '../components/panels/transform-objects/transformObjectsPanel';
 import { transformObjectsUiActions as transformObjectsUi } from '../components/panels/transform-objects/transformObjectsUi.actions';
@@ -81,6 +85,7 @@ import { pickerSwatchesActions } from '../state/pickerSwatches.state';
 import { sqlAssetsActions } from '../state/sqlAssets/sqlAssets.actions';
 import { sqlEditorActions } from '../state/sqlAssets/sqlEditor.actions';
 import { sqlEditorState } from '../state/sqlAssets/sqlEditor.state';
+import { sqlReportsFileActions } from '../state/sqlReports/sqlReportsFile.actions';
 import { storageActions } from '../state/storage/storage.actions';
 import { storesActions } from '../state/stores/stores.actions';
 import { transformActions as transformObjects } from '../state/transform/transform.actions';
@@ -2187,6 +2192,23 @@ export const HOTKEYS: HotkeyDef[] = [
     defaultKeys: 'ALT 661',
     description: 'Put the report being edited into the SQL Editor, replacing its draft (asks first)',
     run: () => callReportSetEditor(),
+  },
+  {
+    id: 'sql.reports.save',
+    category: 'SQL',
+    label: 'SQL Reports: save…',
+    defaultKeys: 'ALT 682',
+    description: "Save the selected store's SQL reports to a JSON file",
+    run: () => void sqlReportsFileActions.save(),
+  },
+  {
+    id: 'sql.reports.load',
+    category: 'SQL',
+    label: 'SQL Reports: load…',
+    defaultKeys: 'ALT 683',
+    description:
+      'Load SQL reports from a JSON file into the selected store (asks whether to append or replace, and before reports from another store)',
+    run: () => callSqlReportsLoad(),
   },
   {
     id: 'sql.table.open',

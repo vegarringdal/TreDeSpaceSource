@@ -10,11 +10,12 @@ import { storesState } from '../../../state/stores/stores.state';
 import { NewReportRow } from './NewReportRow';
 import { ReportEditor } from './ReportEditor';
 import { ReportRow } from './ReportRow';
+import { SqlReportsFileFooter } from './SqlReportsFileFooter';
 
 /** SQL Reports: saved queries a non-SQL user can run. Pick a STORE on top; the
  *  reports below are that store's (one SQL_Reports.json per store). Each report
  *  has type buttons; its SQL and main-db choice are only visible in the edit
- *  form. */
+ *  form. The file footer saves / loads the store's reports. */
 export function SqlReports() {
   useMinSize(300, 320);
   const { store, reports, query, editId } = sqlReportsState.use();
@@ -37,7 +38,7 @@ export function SqlReports() {
   }, [reports, query]);
 
   return (
-    <PanelBody className="panel-body flex h-full min-h-0 flex-col gap-2 overflow-y-auto p-2">
+    <PanelBody className="panel-body flex h-full min-h-0 flex-col gap-2 p-2">
       <Select
         label="Store"
         labelPosition="left"
@@ -56,21 +57,24 @@ export function SqlReports() {
         </InfoBox>
       ) : (
         <>
-          <NewReportRow store={store} />
-          <TextInput value={query} onChange={act.setQuery} placeholder="Search reports…" />
-          {filtered.length === 0 ? (
-            <EmptyState layout="center">
-              {reports.length === 0 ? 'No reports yet — create one above.' : 'No reports match the search.'}
-            </EmptyState>
-          ) : (
-            filtered.map((r) =>
-              editId === r.id ? (
-                <ReportEditor key={r.id} report={r} dbs={storeDbs} onClose={() => act.setEdit(null)} />
-              ) : (
-                <ReportRow key={r.id} report={r} />
-              ),
-            )
-          )}
+          <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
+            <NewReportRow store={store} />
+            <TextInput value={query} onChange={act.setQuery} placeholder="Search reports…" />
+            {filtered.length === 0 ? (
+              <EmptyState layout="center">
+                {reports.length === 0 ? 'No reports yet — create one above.' : 'No reports match the search.'}
+              </EmptyState>
+            ) : (
+              filtered.map((r) =>
+                editId === r.id ? (
+                  <ReportEditor key={r.id} report={r} dbs={storeDbs} onClose={() => act.setEdit(null)} />
+                ) : (
+                  <ReportRow key={r.id} report={r} />
+                ),
+              )
+            )}
+          </div>
+          <SqlReportsFileFooter store={store} count={reports.length} />
         </>
       )}
     </PanelBody>

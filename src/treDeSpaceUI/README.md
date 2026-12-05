@@ -1242,6 +1242,8 @@ type TitleBarProps = { icon: ReactNode; children: ReactNode; onClose?: () => voi
 
 type ConfirmDialogCoreProps = { title: string; message: string; okLabel: string; cancelLabel: string;
                                 onResult: (ok: boolean) => void;  // true = OK, false = Cancel / Escape / backdrop / ✕
+                                altLabel?: string; onAlt?: () => void; // a third answer between Cancel and OK
+                                                                  // (Append | Replace | Cancel) — both or neither
                                 z?: number };                     // default 2000
 type ErrorDialogCoreProps   = { title: string; message: string;
                                 onDismiss: () => void;            // OK, Escape, backdrop and ✕

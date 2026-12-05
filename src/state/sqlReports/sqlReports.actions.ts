@@ -29,6 +29,7 @@ import {
 import type { Statement } from '../../lib/sqlite/types';
 import { killHint } from '../sqlAssets/sqlKillHint';
 import { viewerActions } from '../viewer/viewer.actions';
+import { type MergeMode, mergeReports } from './reportsFile';
 import { type ReportDef, type ReportFilter, type ReportType, sqlReportsState } from './sqlReports.state';
 
 /** A rule matching EVERYTHING (blank Contains) with a given color/opacity — the
@@ -386,6 +387,17 @@ export const sqlReportsActions = {
       reports.some((r) => r.id === next.id) ? reports.map((r) => (r.id === next.id ? next : r)) : [...reports, next],
     );
     consoleActions.log('info', `Reports: saved "${next.name}"`);
+  },
+
+  /** A loaded file's reports into a store: instead of its reports (replace)
+   *  or after them (append). Merged with the file on disk under its lock. */
+  async loadInto(store: string, incoming: readonly ReportDef[], mode: MergeMode) {
+    sqlReportsState.set({ editId: null, openId: null });
+    await updateStoreReports(store, (reports) => mergeReports(reports, incoming, mode, store));
+    consoleActions.log(
+      'info',
+      `Reports: ${mode === 'append' ? 'appended' : 'loaded'} ${incoming.length} report(s) into "${store}"`,
+    );
   },
 
   async remove(id: string) {

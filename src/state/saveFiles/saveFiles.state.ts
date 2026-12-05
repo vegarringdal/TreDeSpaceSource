@@ -14,6 +14,7 @@ export const SAVE_FILE_KINDS = [
   'viewpoints',
   'animations',
   'clipShapes',
+  'sqlReports',
 ] as const;
 export type SaveFileKind = (typeof SAVE_FILE_KINDS)[number];
 
@@ -42,6 +43,7 @@ export const SAVE_FILE_DEFAULTS: Readonly<Record<SaveFileKind, string>> = {
   viewpoints: 'Viewpoints',
   animations: 'Animations',
   clipShapes: 'Clipping_Shapes',
+  sqlReports: 'SQL_Reports',
 };
 
 // -----------------------------------------------------------------------------
@@ -58,6 +60,7 @@ export const SAVE_AS_DEFAULTS: Readonly<Record<SaveFileKind, boolean>> = {
   viewpoints: false,
   animations: false,
   clipShapes: false,
+  sqlReports: false,
 };
 
 export const saveFilesState = createStore<SaveFilesState>({
