@@ -173,7 +173,7 @@
             <li><b>Coordinates.</b> A Leica <code class="inline">.lgsx</code> scan is placed in the project's coordinate system: the active one, or else the one made from survey control. Others stored in the file can be picked under <b>Coords</b>. An <code class="inline">.e57</code> is placed in the coordinates of the file. The Console names them at import. A scan only lines up with a model when both are in the same coordinates: a scan that was never tied to a site coordinate system stays where the scanner put it, and a model imported with <b>Recenter</b> (IFC) has been moved to the origin.</li>
             <li><b>Detail and older imports.</b> How far apart a block's points are is measured when a scan is converted. Scans converted before this was measured store a rougher figure, usually too small in busy places, and load less detail than they could: import them again, or raise <b>Detail</b>.</li>
             <li>Scans imported before a fix or a format change are not converted again by themselves. Import the source file again to get the corrected or smaller file; the app asks before converting a file it has seen before.</li>
-            <li>A <code class="inline">.tdpp</code> file can also be made outside the app with the <b>scan</b> command-line tool and imported as it is.</li>
+            <li>A <code class="inline">.tdpp</code> file can also be made outside the app with the <b>scan</b> command-line tool, or exported from Model Assets, and imported as it is with <b>Import TDPP</b> in the Import Manager.</li>
           </ul>
         </section>
 

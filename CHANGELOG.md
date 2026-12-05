@@ -7,10 +7,13 @@ version at release time. See CLAUDE.md for the rule.
 Entries from before the stable pilot (0.26.1) have been removed.
 
 - **2026.12.05** (>0.26.15):
-  Import Manager → Import TDP takes `.tdpp` laser scans as well as `.tdp`
-  models — picked files, a folder or a whole folder tree — so a Model Assets
-  export comes back in one go. Scans keep their subfolders and go through the
-  scan import (streamed into the store, the scan store setting applies).
+  Import Manager: a new Import TDPP section imports `.tdpp` laser scans —
+  picked files, a folder or a whole folder tree (such as a Model Assets
+  export) — into the store chosen there, streamed; Import TDP stays `.tdp`
+  only, and Import LGSX / E57 no longer takes `.tdpp` (one place per type).
+  Hotkeys ALT 697 / 698 / 699. Model Assets → Export shows its progress in
+  %: the file's percentage and size copied, and the whole export's percentage
+  on the bar.
   Model Assets → Export always writes each model under a folder named after
   its store, then its library folders. Before, two stores' models with the
   same folder and name (`aa/HA-STRU.RVM/_HA-STRU.tdp` and
