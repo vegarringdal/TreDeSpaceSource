@@ -7,6 +7,10 @@ version at release time. See CLAUDE.md for the rule.
 Entries from before the stable pilot (0.26.1) have been removed.
 
 - **2026.12.05** (>0.26.15):
+  Plan for importing `.tdpp` laser scans over the host API
+  (`plans/api_import_tdpp.md`): a `tdpp` import format for `assets.import` /
+  the chunked upload, then streaming `assets.importUrl` downloads into
+  browser storage so a GB scan never sits in memory. Not scheduled.
   Plan for streaming the `.tdp` import (`plans/improve_tdp_read.md`): stream
   the copy, hash and header check now and leave only the coarse-variant
   rebuild reading the file whole; optionally carry the coarse file through
