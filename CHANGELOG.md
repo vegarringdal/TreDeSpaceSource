@@ -7,6 +7,13 @@ version at release time. See CLAUDE.md for the rule.
 Entries from before the stable pilot (0.26.1) have been removed.
 
 - **2026.12.05** (>0.26.15):
+  A Container Branch image workflow: build a test image of any work branch
+  before merging it into dev — `tredespace-branch:BRANCHBUILD-<run number>`,
+  newest 5 kept. It stops at once when run from dev, main or a tag. Every
+  container build now also shows the branch and commit it was built from
+  after the version (About, Console banner, `/build.version`):
+  `BRANCHBUILD-12 (ui/improvments_des4#1a2b3c4)`. The shared workflow's
+  `dev-build` input became `build-tag` (DEVBUILD / BRANCHBUILD).
   Plan for importing `.tdpp` laser scans over the host API
   (`plans/api_import_tdpp.md`): a `tdpp` import format for `assets.import` /
   the chunked upload, then streaming `assets.importUrl` downloads into

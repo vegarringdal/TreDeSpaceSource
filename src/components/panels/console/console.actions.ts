@@ -1,3 +1,4 @@
+import { versionLabel } from '../../../lib/appVersion';
 import { downloadText } from '../../../lib/download';
 import { type ConsoleState, consoleState, type LogLevel } from './console.state';
 
@@ -62,7 +63,7 @@ export const consoleActions = {
    *  another device says where it came from. */
   exportText(): string {
     const s = consoleState.get();
-    const version = typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : 'dev';
+    const version = versionLabel();
     const head = [
       `TreDeSpace console log — ${new Date().toISOString()}`,
       `version: ${version}`,

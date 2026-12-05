@@ -1,0 +1,43 @@
+name: Container Branch image
+
+# A test image of any work branch, to try an experiment before it is merged
+# into dev. Pick the branch in "Use workflow from" — dev and main are refused
+# (they have the Dev and Prod workflows), and so is a tag.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: A work branch only — not dev, main or a tag
+        env:
+          REF: ${{ github.ref }}
+          GOT: ${{ github.ref_name }}
+        run: |
+          case "$REF" in
+            refs/heads/dev | refs/heads/main)
+              echo "::error::Pick your work branch under \"Use workflow from\" — $GOT has its own workflow (Container Dev / Prod image)"
+              exit 1 ;;
+            refs/heads/*) echo "Building $GOT" ;;
+            *)
+              echo "::error::Pick a branch under \"Use workflow from\", not $REF"
+              exit 1 ;;
+          esac
+
+  image:
+    needs: guard
+    uses: ./.github/workflows/container-image.yml
+    with:
+      image: tredespace-branch
+      prefix: ${{ vars.CONTAINER_IMAGE_PREFIX }}
+      build-tag: BRANCHBUILD
+      keep: 5
+    secrets:
+      CONTAINER_REGISTRY_USERNAME: ${{ secrets.CONTAINER_REGISTRY_USERNAME }}
+      CONTAINER_REGISTRY_PASSWORD: ${{ secrets.CONTAINER_REGISTRY_PASSWORD }}

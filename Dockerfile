@@ -18,6 +18,8 @@ RUN npm ci
 COPY . .
 # the version the app shows — the workflows pass the image tag; unset = package.json
 ARG APP_VERSION
+# <branch>#<short commit> shown next to it; unset = not shown
+ARG APP_BUILD_REF
 RUN npm run build
 
 # Stage 2: nginx-unprivileged — runs as uid 101, listens on 8080.

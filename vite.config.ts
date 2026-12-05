@@ -13,9 +13,14 @@ import { PAGE_CSP } from './scripts/page-csp.mjs';
 
 /** The version the app shows (About, Console banner, /build.version, legal
  *  banner). The APP_VERSION env var overrides package.json for non-release
- *  builds — the dev container sets DEVBUILD-<run number>. It is not semver, so
+ *  builds — the dev / branch containers set DEVBUILD- / BRANCHBUILD-<run number>. It is not semver, so
  *  the @tredespace/ui tarball (npm pack) keeps package.json's version. */
 const APP_VERSION = process.env.APP_VERSION || pkg.version;
+
+/** `<branch>#<short commit>` the container workflows pass (APP_BUILD_REF), shown
+ *  next to the version so a branch build says what it was built from; '' for
+ *  a local build. */
+const APP_BUILD_REF = process.env.APP_BUILD_REF || '';
 
 // Third-party license attribution (Settings → About → "Show third-party
 // notices") is generated into src/generated/third-party-notices.json by
@@ -42,7 +47,7 @@ function buildVersion(): Plugin {
       this.emitFile({
         type: 'asset',
         fileName: 'build.version',
-        source: `VERSION: ${APP_VERSION}\nBUILD_TIME: ${new Date().toISOString()}\n`,
+        source: `VERSION: ${APP_VERSION}\n${APP_BUILD_REF ? `BUILD_REF: ${APP_BUILD_REF}\n` : ''}BUILD_TIME: ${new Date().toISOString()}\n`,
       });
     },
   };
@@ -238,6 +243,7 @@ export default defineConfig({
   define: {
     // baked in at build/dev time (About, Console banner)
     __APP_VERSION__: JSON.stringify(APP_VERSION),
+    __APP_BUILD_REF__: JSON.stringify(APP_BUILD_REF),
   },
   // keep in sync with "paths" in tsconfig.json
   resolve: { alias: { '@treDeSpaceUI': resolve(import.meta.dirname, 'src/treDeSpaceUI') } },

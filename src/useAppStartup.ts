@@ -51,6 +51,7 @@ import {
   registerViewpointViewerRightOpener,
 } from './components/panels/viewpoints/viewpointsPanel';
 import { viewportOnly } from './lib/appLayout';
+import { versionLabel } from './lib/appVersion';
 import { initMessageApi, markApiReady, registerKiosk, registerPanelControl } from './lib/messageApi';
 import { initAnimation } from './state/animation/animationStartup';
 import { externalAppsState, registerExternalAppOpener } from './state/externalApps.state';
@@ -73,7 +74,7 @@ function printWelcome() {
     'info',
     `© ${new Date().getFullYear()} Vegar Ringdal — TreDeSpace License (Elastic License 2.0 + attribution and public-improvement terms).`,
   );
-  consoleActions.log('info', `Version: ${__APP_VERSION__}`);
+  consoleActions.log('info', `Version: ${versionLabel()}`);
 }
 
 /** One-shot app boot wiring, run once per DockManager: welcome banner, ribbon

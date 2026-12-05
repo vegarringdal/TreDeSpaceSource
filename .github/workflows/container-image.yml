@@ -1,6 +1,7 @@
 name: Container image (shared)
 
-# Called by container-prod.yml and container-dev.yml. The registry comes from
+# Called by container-prod.yml, container-dev.yml and container-branch.yml.
+# The registry comes from
 # the CONTAINER_IMAGE_PREFIX variable (default ghcr.io/<repo owner>) and the
 # CONTAINER_REGISTRY_USERNAME / _PASSWORD secrets (default GITHUB_TOKEN, which
 # only works for ghcr.io) — see CONTRIBUTING.md › Container images.
@@ -9,21 +10,21 @@ on:
   workflow_call:
     inputs:
       branch:
-        description: The only branch this image may be published from
+        description: The only branch this image may be published from; empty = any branch (never a tag) — the caller decides which it refuses
         type: string
-        required: true
+        default: ''
       image:
-        description: Image name under the prefix (tredespace-prod / tredespace-dev)
+        description: Image name under the prefix (tredespace-prod / tredespace-dev / tredespace-branch)
         type: string
         required: true
       prefix:
         description: Registry + namespace, e.g. docker.io/someuser; empty = ghcr.io/<repo owner>
         type: string
         default: ''
-      dev-build:
-        description: Tag DEVBUILD-<run number> (re-tagging allowed) instead of the package.json version (never overwritten)
-        type: boolean
-        default: false
+      build-tag:
+        description: Tag <build-tag>-<run number> (DEVBUILD, BRANCHBUILD; re-tagging allowed, no attestation) instead of the package.json version (never overwritten); empty = release
+        type: string
+        default: ''
       keep:
         description: ghcr.io only — delete all but the newest N versions after the push (0 = keep all)
         type: number
@@ -38,15 +39,21 @@ jobs:
   image:
     runs-on: ubuntu-latest
     steps:
-      - name: Only ${{ inputs.branch }} may publish
-        if: github.ref != format('refs/heads/{0}', inputs.branch)
+      - name: Check the branch
         env:
           IMAGE: ${{ inputs.image }}
           BRANCH: ${{ inputs.branch }}
+          REF: ${{ github.ref }}
           GOT: ${{ github.ref_name }}
         run: |
-          echo "::error::$IMAGE is built from $BRANCH only (got $GOT)"
-          exit 1
+          if [ -n "$BRANCH" ] && [ "$REF" != "refs/heads/$BRANCH" ]; then
+            echo "::error::$IMAGE is built from $BRANCH only (got $GOT)"
+            exit 1
+          fi
+          case "$REF" in
+            refs/heads/*) ;;
+            *) echo "::error::$IMAGE is built from a branch, not $REF"; exit 1 ;;
+          esac
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -58,14 +65,16 @@ jobs:
           PREFIX: ${{ inputs.prefix }}
           OWNER: ${{ github.repository_owner }}
           NAME: ${{ inputs.image }}
-          DEV_BUILD: ${{ inputs.dev-build }}
+          BUILD_TAG: ${{ inputs.build-tag }}
           RUN: ${{ github.run_number }}
+          BRANCH: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
         run: |
           PREFIX=${PREFIX:-ghcr.io/${OWNER,,}}
           PREFIX=${PREFIX%/}
           IMAGE=$PREFIX/$NAME
-          if [ "$DEV_BUILD" = true ]; then
-            VERSION=DEVBUILD-$RUN
+          if [ -n "$BUILD_TAG" ]; then
+            VERSION=$BUILD_TAG-$RUN
           else
             VERSION=$(node -p "require('./package.json').version")
           fi
@@ -74,6 +83,7 @@ jobs:
             echo "registry=${PREFIX%%/*}"
             echo "image=$IMAGE"
             echo "version=$VERSION"
+            echo "build-ref=$BRANCH#${SHA::7}"
             echo "owner=${REST%%/*}"
             echo "package=${REST#*/}"
           } >> "$GITHUB_OUTPUT"
@@ -85,7 +95,7 @@ jobs:
           password: ${{ secrets.CONTAINER_REGISTRY_PASSWORD || secrets.GITHUB_TOKEN }}
 
       - name: Refuse to overwrite an existing tag
-        if: ${{ !inputs.dev-build }}
+        if: inputs.build-tag == ''
         env:
           REF: ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}
         run: |
@@ -95,16 +105,19 @@ jobs:
           fi
 
       # APP_VERSION is the version the app shows (About, /build.version);
-      # package.json is not touched. Production images carry a build
-      # provenance attestation (SLSA, mode=max); dev builds do not, so each
+      # package.json is not touched. APP_BUILD_REF (<branch>#<short commit>)
+      # is shown next to it. Production images carry a build provenance
+      # attestation (SLSA, mode=max); dev and branch builds do not, so each
       # one stays exactly one registry version and the cleanup below counts
       # builds, not attestations.
       - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: .
           push: true
-          provenance: ${{ inputs.dev-build && 'false' || 'mode=max' }}
-          build-args: APP_VERSION=${{ steps.meta.outputs.version }}
+          provenance: ${{ inputs.build-tag != '' && 'false' || 'mode=max' }}
+          build-args: |
+            APP_VERSION=${{ steps.meta.outputs.version }}
+            APP_BUILD_REF=${{ steps.meta.outputs.build-ref }}
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           tags: ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}
 
@@ -122,4 +135,5 @@ jobs:
       - name: Summary
         env:
           REF: ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}
-        run: echo "Pushed $REF" >> "$GITHUB_STEP_SUMMARY"
+          BUILD_REF: ${{ steps.meta.outputs.build-ref }}
+        run: echo "Pushed $REF (from $BUILD_REF)" >> "$GITHUB_STEP_SUMMARY"
