@@ -61,7 +61,7 @@ export function StoreActionRows({ visibleIds }: StoreActionRowsProps) {
         grow
         disabled={visibleIds.length === 0}
         onClick={() => void act.exportSelected(visibleIds)}
-        tooltip="A pure export of the files: copies the selected .tdp files shown in the list, as stored, into a folder you pick. The folders include the store — <store>/<library folders>/<name>.tdp. Nothing needs to be loaded, and 3D colours or hidden items do not matter (the search filter applies)"
+        tooltip="A pure export of the files: copies the selected files shown in the list — models as .tdp, laser scans as .tdpp — as stored, into a folder you pick. The folders include the store — <store>/<library folders>/<name>.tdp. Files are streamed, so large scans are fine. Nothing needs to be loaded, and 3D colours or hidden items do not matter (the search filter applies)"
       >
         Export
       </Button>

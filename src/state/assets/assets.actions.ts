@@ -21,6 +21,7 @@ import type { Nwd2TdpApi } from '../../lib/nwd2tdp/nwd2tdpWorker';
 import { mergeGroupedStrings, mergeKeyed } from '../../lib/opfs/keyedMerge';
 import {
   clearDir,
+  copyFileStream,
   deleteFile,
   modelAssetsDir,
   modelStoreDir,
@@ -50,7 +51,7 @@ import { getRenderer, loadModelBytes, viewerActions } from '../viewer/viewer.act
 import { viewerState } from '../viewer/viewer.state';
 import { vramBudgetMb } from '../viewer/vramBudget';
 import { readAssetBytes } from './assetBytes';
-import { planAssetExport } from './assetExportPaths';
+import { exportExtension, planAssetExport } from './assetExportPaths';
 import {
   type AssetBounds,
   type AssetEntry,
@@ -83,6 +84,8 @@ const IMPORT_LOCK = 'asset-import';
 /** Largest panorama level a scan cook keeps, px (an E57 face above it is dropped,
  *  not downscaled — the viewer downscales to ≤ 1536 itself). */
 const PANO_MAX_PX = 4096;
+/** Model Assets → Export updates its progress bar every 1% of a file. */
+const EXPORT_PROGRESS_STEP = 0.01;
 
 /** A globally-unique asset id — the OPFS file name is `<id>.tdp`, so a
  *  collision would silently overwrite another asset. crypto.randomUUID gives
@@ -2048,22 +2051,19 @@ export const assetsActions = {
     consoleActions.log('info', `Assets: deleted ${ids.length} asset(s)`);
   },
 
-  /** Write the selected assets as .tdp files (the stored bytes, verbatim —
-   *  no model needs to be loaded) into a directory the user picks — ONE
-   *  permission prompt. Each lands under its store's folder, then its library
-   *  folders (planAssetExport); a taken name gets " (2)", never overwritten. */
+  /** Write the selected assets — models as .tdp, laser scans as .tdpp —
+   *  as stored (no model needs to be loaded) into a directory the user picks,
+   *  ONE permission prompt. Every file is STREAMED, so a GB scan never sits in
+   *  memory. Each lands under its store's folder, then its library folders
+   *  (planAssetExport); a taken name gets " (2)", never overwritten. */
   async exportSelected(only?: string[]) {
     const s = assetsState.get();
-    // laser scans are GB-sized and opened from OPFS in place — not exported here
-    let entries = s.assets.filter((a) => s.selected[a.id] && a.kind !== 'points');
+    let entries = s.assets.filter((a) => s.selected[a.id]);
     if (only) {
       const allow = new Set(only);
       entries = entries.filter((a) => allow.has(a.id));
     }
     if (entries.length === 0) {
-      if (s.assets.some((a) => s.selected[a.id] && a.kind === 'points')) {
-        consoleActions.log('warn', 'Assets: laser scans are not exported — only models are');
-      }
       return;
     }
     let root: FileSystemDirectoryHandle;
@@ -2079,15 +2079,24 @@ export const assetsActions = {
     try {
       for (let i = 0; i < entries.length; i++) {
         const a = entries[i];
-        dialogs.loading(`File ${i + 1} of ${entries.length}`, 'Exporting assets');
-        const bytes = await readFile(await modelStoreDir(a.store), `${a.id}.tdp`);
+        const label = `File ${i + 1} of ${entries.length} — ${targets[i].fileName}`;
+        dialogs.loading(label, 'Exporting assets', 0);
+        const handle = await (await modelStoreDir(a.store)).getFileHandle(`${a.id}${exportExtension(a.kind)}`);
+        const src = await handle.getFile();
         let dir = root;
         for (const seg of targets[i].dirs) {
           dir = await dir.getDirectoryHandle(seg, { create: true });
         }
-        await writeFile(dir, targets[i].fileName, bytes);
+        let shown = 0;
+        await copyFileStream(src, dir, targets[i].fileName, (written) => {
+          const done = src.size > 0 ? written / src.size : 1;
+          if (done - shown >= EXPORT_PROGRESS_STEP) {
+            shown = done;
+            dialogs.loading(label, 'Exporting assets', done);
+          }
+        });
       }
-      consoleActions.log('info', `Assets: exported ${entries.length} .tdp file(s) to "${root.name}"`);
+      consoleActions.log('info', `Assets: exported ${entries.length} file(s) to "${root.name}"`);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       consoleActions.log('error', `Assets: export failed: ${msg}`);

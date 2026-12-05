@@ -28,6 +28,14 @@ describe('planAssetExport', () => {
     expect(out.map((t) => t.fileName)).toEqual(['_HA-STRU.tdp', '_HA-STRU (2).tdp']);
   });
 
+  it('writes a laser scan as .tdpp, without doubling it', () => {
+    const out = planAssetExport([
+      { ...asset('1', 'aa', 'scans', 'Deck A.tdpp'), kind: 'points' },
+      { ...asset('2', 'aa', 'scans', 'Deck A'), kind: 'points' },
+    ]);
+    expect(out.map((t) => [...t.dirs, t.fileName].join('/'))).toEqual(['aa/scans/Deck A.tdpp', 'aa/scans/Deck A (2).tdpp']);
+  });
+
   it('cleans characters a file system refuses, and falls back to the id for an empty name', () => {
     expect(cleanSegment('a:b*c')).toBe('a_b_c');
     expect(planAssetExport([asset('id9', 'aa', '', '/')])[0].fileName).toBe('id9.tdp');

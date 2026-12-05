@@ -12,7 +12,10 @@ Entries from before the stable pilot (0.26.1) have been removed.
   same folder and name (`aa/HA-STRU.RVM/_HA-STRU.tdp` and
   `bb/HA-STRU.RVM/_HA-STRU.tdp`) went to one path and the second silently
   overwrote the first; a name still taken in one folder now gets " (2)", and
-  a name that already ends in .tdp no longer gets a second `.tdp`. It
+  a name that already ends in .tdp no longer gets a second `.tdp`. Laser
+  scans are exported too (`.tdpp`), and every file is now streamed — copied
+  a piece at a time with a per-file progress bar — instead of read whole
+  into memory, so a GB scan is fine. It
   stays a plain copy of the stored files (no model needs to be loaded); the
   row's tooltips say "shown in the list" instead of "VISIBLE", which read as
   visible in 3D.
