@@ -14,6 +14,10 @@ Entries from before the stable pilot (0.26.1) have been removed.
   still work. An app using the library marks its main view once instead of
   passing it to every call. The 3D view is marked so here, and ALT 637 now
   just calls `collapseAll()`.
+  The panel right-click menu gained a Collapse all row (the same as ALT 637),
+  and every row now has a tooltip saying what it does. A host app can show
+  its hotkey on a row with the dock's new `menuRows` option; here Collapse
+  all and Expand all show ALT 637 / ALT 639.
 
 - **2026.12.04** (>0.26.15):
   A column whose groups are all collapsed turns into one thin rail with

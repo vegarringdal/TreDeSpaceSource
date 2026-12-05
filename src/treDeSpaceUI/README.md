@@ -2449,6 +2449,8 @@ type DockManagerOptions = {
   splitterSize?: number;      // default 6; hit area widens on touch
   windowBarHeight?: number;   // default 26
   defaultWindowSize?: Size;   // window from dragging a tab out; default 340×260
+  menuRows?: { [row in DockMenuAction]?: { tooltip?, shortcut? } }; // context-menu row hotkey / text,
+                              // e.g. { collapseAll: { shortcut: 'view.collapsePanels' } } — see Context menu
 };
 ```
 
@@ -2598,7 +2600,13 @@ const off = manager.on('close', (e) => { if (e.real) forget(e.panelId); });
   collapsed strip whose tabs wrapped keeps all its rows.
 - **Context menu**: right-click a tab, a strip's empty part or a collapsed
   rail. Rows: Close, Close others, Close group, Close all in column; Float;
-  Collapse / Expand, Collapse others in column, Collapse column, Expand all.
+  Collapse / Expand, Collapse others in column, Collapse column, Collapse all,
+  Expand all. Every row has a tooltip saying what it does (shown by
+  `installTooltips()`). A host shows its hotkey for a row with
+  `menuRows: { collapseAll: { shortcut: 'my.collapseAll' } }` — the live
+  combo becomes the tooltip's footer and, unless `tooltip` is given too, the
+  binding's description replaces the built-in text. The dock only displays
+  it: bind the hotkey to `collapseAll()` / `expandAll()` yourself.
   Rows that cannot apply are left out (no column rows for a group that is not
   stacked under anything, no Close for an unclosable panel), rows with
   nothing to do are disabled. Escape, a click elsewhere or leaving the window

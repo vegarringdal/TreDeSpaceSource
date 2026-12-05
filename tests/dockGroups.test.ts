@@ -161,8 +161,33 @@ describe('strip context menu', () => {
       'Collapse',
       'Collapse others in column',
       'Collapse column',
+      'Collapse all',
       'Expand all',
     ]);
+  });
+
+  it('collapses the whole dock from any strip, leaving locked furniture', () => {
+    const m = makeDock();
+    const row = dockMenuEntries(m, { x: 0, y: 0, nodeId: 'center', panelId: 'main' }).find(
+      (e) => e !== 'separator' && e.action === 'collapseAll',
+    );
+    if (row && row !== 'separator') {
+      row.run();
+    }
+    expect(['g1', 'g2', 'g3', 'center', 'top'].map((id) => m.isCollapsed(id))).toEqual([true, true, true, true, false]);
+  });
+
+  it('explains every row, and lets the host add a hotkey or replace the text', () => {
+    const m = new DockManager({
+      panels: [panel('a'), panel('b')],
+      layout: tabs(['a', 'b'], { id: 'g' }),
+      menuRows: { collapseAll: { shortcut: 'view.collapse' }, expandAll: { tooltip: 'Open all', shortcut: 'view.expand' } },
+    });
+    const rows = dockMenuEntries(m, { x: 0, y: 0, nodeId: 'g', panelId: 'a' }).filter((e) => e !== 'separator');
+    expect(rows.filter((e) => e.action !== 'collapseAll').every((e) => !!e.tooltip)).toBe(true);
+    // a hotkey without text: the binding's description explains the row
+    expect(rows.find((e) => e.action === 'collapseAll')).toMatchObject({ tooltip: undefined, shortcut: 'view.collapse' });
+    expect(rows.find((e) => e.action === 'expandAll')).toMatchObject({ tooltip: 'Open all', shortcut: 'view.expand' });
   });
 
   it('leaves out close rows for an unclosable panel, and column rows outside a column', () => {

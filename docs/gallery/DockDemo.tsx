@@ -89,7 +89,7 @@ export function DockDemo() {
   return (
     <Section
       title="Dockable"
-      note="The other half of @treDeSpaceUI: the dockable panel shell the whole app runs in. Define panels, build a layout from split()/tabs(), and mount a DockView — then drag tabs to re-dock, split, or float them. Divider drags CASCADE: when the shrinking panel reaches its minimum size, the next one yields, until the side is exhausted. The tab-strip padlock size-locks a group: its current size becomes its minimum — it can grow, but never shrinks below it, so drags cascade straight past. Right-click a tab or strip for its menu: close the tab, the others, the group or the whole column it is stacked in; float it; collapse the group, the others in the column or the column; expand all. A panel with bulkActions: false (Properties here) is left out of those group and column actions and of closeAll / collapseAll / expandAll. A middle click closes a tab. manager.on(type, fn) / onAny(fn) / useDockEvent report open, close (real or a layout swap), activate, collapse, float and dock from every route. Layouts serialize to plain JSON via saveLayout()/loadLayout()."
+      note="The other half of @treDeSpaceUI: the dockable panel shell the whole app runs in. Define panels, build a layout from split()/tabs(), and mount a DockView — then drag tabs to re-dock, split, or float them. Divider drags CASCADE: when the shrinking panel reaches its minimum size, the next one yields, until the side is exhausted. The tab-strip padlock size-locks a group: its current size becomes its minimum — it can grow, but never shrinks below it, so drags cascade straight past. Right-click a tab or strip for its menu: close the tab, the others, the group or the whole column it is stacked in; float it; collapse the group, the others in the column, the column or the whole dock; expand all. Hover a row for what it does — menuRows adds a host hotkey to its tooltip. A panel with bulkActions: false (Properties here) is left out of those group and column actions and of closeAll / collapseAll / expandAll. A middle click closes a tab. manager.on(type, fn) / onAny(fn) / useDockEvent report open, close (real or a layout swap), activate, collapse, float and dock from every route. Layouts serialize to plain JSON via saveLayout()/loadLayout()."
       props={[
         'DockManagerOptions',
         'PanelDefinition',
@@ -110,6 +110,8 @@ function Workspace() {
   // build the layout in the factory: the manager adopts the tree and mutates it
   const manager = useDockManager(() => ({
     panels,
+    // the menu's Collapse all / Expand all rows show your hotkeys in their tooltips
+    menuRows: { collapseAll: { shortcut: 'view.collapsePanels' }, expandAll: { shortcut: 'view.expandPanels' } },
     // sizeLocked = padlock ON; lockedSize = its floor (what clicking the padlock captures)
     layout: split('row', [tabs(['tree']), tabs(['props'], { sizeLocked: true, lockedSize: { width: 240, height: 0 } })], [60, 40]),
   }));

@@ -15,6 +15,8 @@ import {
 import * as L from './layout';
 import type {
   DockManagerOptions,
+  DockMenuAction,
+  DockMenuRow,
   DockState,
   DropZone,
   FloatingWindow,
@@ -182,6 +184,8 @@ export class DockManager {
   readonly splitterSize: number;
   readonly windowBarHeight: number;
   readonly defaultWindowSize: Size;
+  /** The host's hotkeys / tooltips for the context-menu rows. */
+  readonly menuRows: Readonly<Partial<Record<DockMenuAction, DockMenuRow>>>;
 
   constructor(options: DockManagerOptions) {
     for (const p of options.panels) {
@@ -195,6 +199,7 @@ export class DockManager {
     this.tabMinWidth = options.tabMinWidth ?? 0;
     this.windowBarHeight = options.windowBarHeight ?? 26;
     this.defaultWindowSize = options.defaultWindowSize ?? { width: 340, height: 260 };
+    this.menuRows = options.menuRows ?? {};
     for (const w of this.windows) {
       this.zTop = Math.max(this.zTop, w.z + 1);
     }

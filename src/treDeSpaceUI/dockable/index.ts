@@ -30,6 +30,8 @@ export {
 } from './react';
 export type {
   DockManagerOptions,
+  DockMenuAction,
+  DockMenuRow,
   DockState,
   DropZone,
   FloatingWindow,
