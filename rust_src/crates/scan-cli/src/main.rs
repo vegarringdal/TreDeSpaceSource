@@ -111,6 +111,8 @@ enum Cmd {
         /// LGSX: keep the project's internal frame (default: its coordinate system)
         #[arg(long)]
         project_frame: bool,
+        /// Worker threads (default: every logical core; more than the
+        /// machine has is lowered to them, with a warning)
         #[arg(long)]
         threads: Option<usize>,
     },
@@ -120,6 +122,8 @@ enum Cmd {
     Verify {
         tdpp: PathBuf,
         source: PathBuf,
+        /// Worker threads (default: every logical core; more than the
+        /// machine has is lowered to them, with a warning)
         #[arg(long)]
         threads: Option<usize>,
     },
@@ -214,9 +218,7 @@ fn run(cli: Cli) -> Res<()> {
                 project_frame,
                 ..Default::default()
             };
-            if let Some(t) = threads {
-                o.threads = t;
-            }
+            o.threads = cli_threads::resolve("--threads", threads, o.threads);
             cook(&input, &output, &o)
         }
         Cmd::TdppInfo { input } => tdpp_info(&input),
@@ -531,11 +533,7 @@ fn tdpp_info(input: &Path) -> Res<()> {
 }
 
 fn verify(tdpp: &Path, source: &Path, threads: Option<usize>) -> Res<()> {
-    let threads = threads.unwrap_or_else(|| {
-        std::thread::available_parallelism()
-            .map(|n| n.get())
-            .unwrap_or(4)
-    });
+    let threads = cli_threads::resolve("--threads", threads, cli_threads::available());
     let t = scan_cook::reader::Tdpp::open(open_file(tdpp)?).map_err(|e| e.to_string())?;
     let t0 = std::time::Instant::now();
     let r = match open(source)? {

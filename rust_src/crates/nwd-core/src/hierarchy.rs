@@ -167,6 +167,13 @@ const TYPE_CLASS: u32 = 52;
 const TYPE_MATERIAL: u32 = 31;
 const NONAME_LEN: u32 = 0xFFFF_FFFF;
 
+/// Longest node name the record scan accepts. PDMS names chain their whole
+/// ownership path (`FIXING 1 of PLDATUM 1 of JLDATUM 3 of GENSEC …`) and run
+/// past 200 bytes: the old `< 200` cap stopped the tree at the first such
+/// name, so every later fragment lost its leaf and the file fell back to the
+/// heuristic path as one unlinked model.
+const MAX_NAME_LEN: usize = 4096;
+
 /// Chunk header: `[n: u32][n × u32 table][first_id: u32][root_count: u32]`.
 /// Small files have n = 0 (the classic `[0][100][roots]` 12-byte header);
 /// large models carry a table (undecoded — bucket counts?) before the same
@@ -393,10 +400,20 @@ pub(crate) fn read_node_records(chunk: &[u8]) -> NodeRecords {
     let container_class = all_classes.iter().copied().min().unwrap_or(102);
     let container_classes: HashSet<u32> = std::iter::once(container_class).collect();
 
+    // A name is unnamed (`-1`) or a string that fits the chunk and starts
+    // printable — the scan also resyncs on this test across File trailers,
+    // where a longer limit alone would let stray words pass as a name.
+    let name_ok = |o: usize, ln: u32| -> bool {
+        if ln == NONAME_LEN {
+            return true;
+        }
+        let ln = ln as usize;
+        ln <= MAX_NAME_LEN && o + 12 + ln <= n && (ln == 0 || b[o + 12] >= 0x20)
+    };
     let at_name = |o: usize| -> bool {
         o + 12 <= n && {
             let (t, ln) = (u32le(b, o + 4), u32le(b, o + 8));
-            NAME_TYPES.contains(&t) && u32le(b, o) < id_cap && (ln == NONAME_LEN || ln < 200)
+            NAME_TYPES.contains(&t) && u32le(b, o) < id_cap && name_ok(o, ln)
         }
     };
     // `[id][32][0][len][ascii…]` — a File/partition node (see TYPE_FILE).
@@ -1220,6 +1237,49 @@ mod tests {
         let nodes = parse_nodes(&b);
         assert_eq!(nodes.len(), 1);
         assert_eq!(nodes[0].display, "ROOT");
+    }
+
+    /// PDMS names spell out their whole ownership path and run past 200
+    /// bytes. The record scan used to stop at the first such name, so the
+    /// tree lost every later node and the fragments their leaves.
+    #[test]
+    fn parse_nodes_reads_past_a_long_name() {
+        let long = (1..=12)
+            .map(|k| format!("GENSEC {k} of"))
+            .collect::<Vec<_>>()
+            .join(" ")
+            + " ZONE /SYNTHETIC-AREA-WITH-A-LONG-NAME-PAST-TWO-HUNDRED-BYTES";
+        assert!(long.len() > 200);
+        let mut w: Vec<u32> = vec![0, 100, 1];
+        // 101: root container, inline class 102, F = 0, two children
+        w.extend([101, 53]);
+        push_string(&mut w, "ROOT");
+        w.extend([102, TYPE_CLASS]);
+        push_string(&mut w, "Group");
+        push_string(&mut w, "lcldrvm_container");
+        w.extend([0, 0, 0, 2]);
+        // 103: leaf with the long name; 104: a leaf after it
+        w.extend([103, 22]);
+        push_string(&mut w, &long);
+        w.extend([1, 102, 0, 0, 0]);
+        w.extend([104, 22]);
+        push_string(&mut w, "AFTER");
+        w.extend([1, 102, 0, 0, 0]);
+        let b: Vec<u8> = w.iter().flat_map(|x| x.to_le_bytes()).collect();
+
+        let nodes = parse_nodes(&b);
+        let shown: Vec<(u32, &str, bool)> = nodes
+            .iter()
+            .map(|n| (n.id, n.display.as_str(), n.geometry))
+            .collect();
+        assert_eq!(
+            shown,
+            [
+                (101, "ROOT", false),
+                (103, long.as_str(), true),
+                (104, "AFTER", true)
+            ]
+        );
     }
 
     /// A container whose class slot is `0` (no class — seen on Inventor-loader

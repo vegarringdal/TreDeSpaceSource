@@ -13,5 +13,6 @@ path = "src/main.rs"
 [dependencies]
 nwd-core = { path = "../nwd-core" }
 cooker-core = { path = "../cooker-core" }
+cli-threads = { path = "../cli-threads", features = ["rayon"] }
 clap = { version = "4", features = ["derive"] }
 serde_json.workspace = true

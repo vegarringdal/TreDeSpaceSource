@@ -13,4 +13,5 @@ path = "src/main.rs"
 
 [dependencies]
 step-core = { path = "../step-core" }
+cli-threads = { path = "../cli-threads" }
 clap = { version = "4", features = ["derive"] }

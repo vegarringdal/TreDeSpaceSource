@@ -11,6 +11,13 @@ straight into `cooker-core`, no GLB is built, not even in memory
 (`nwd2tdpWorker.ts`; `rust_src/crates/nwd-wasm/tests/direct_cook.rs` asserts
 the bytes equal the GLB path's).
 
+Several workers can convert one file together (`runNwdShards.ts`): each calls
+`convert_streaming_tdp` with `Options.shard` / `shards` and cooks its share of
+the models. `Options.max_model_triangles` (the app sets 4 M) cuts a larger
+root into spatially compact pieces along the file's BVH, so one model's cook
+stays bounded and the workers get even shares. A file that has to be converted
+whole goes to shard 0 alone; the others return an empty report early.
+
 ## How to update
 
 ```
