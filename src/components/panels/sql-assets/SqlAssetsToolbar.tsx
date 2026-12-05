@@ -1,4 +1,4 @@
-import { IconDownload, IconTrash, IconUpload } from '@tabler/icons-react';
+import { IconFileExport, IconTrash, IconUpload } from '@tabler/icons-react';
 import { Button, Select, useMultiFilePicker } from '@treDeSpaceUI/widgets';
 import { useEffect, useState } from 'react';
 import { sqlAssetsActions as act } from '../../../state/sqlAssets/sqlAssets.actions';
@@ -53,18 +53,18 @@ export function SqlAssetsToolbar() {
           disabled={busy}
           shortcut="sql.import"
           onClick={picker.open}
-          tooltip={`Copy one or more SQLite files into "${importStore}" (locked while other tabs read them)`}
+          tooltip={`Copy one or more SQLite files into "${importStore}", streamed with progress in % (locked while other tabs read them)`}
         >
           Import Database
         </Button>
         <Button
-          icon={<IconDownload size={14} />}
+          icon={<IconFileExport size={14} />}
           wrap
           grow
           disabled={busy || selCount === 0}
           shortcut="sql.exportSelected"
           onClick={() => void act.exportSelected()}
-          tooltip="Download the selected databases as SQLite files — one file each when several are selected"
+          tooltip="Copy the selected databases as SQLite files into a folder you pick — one file each, streamed with progress in %. A database a running query is writing is skipped and listed"
         >
           Export Selected
         </Button>

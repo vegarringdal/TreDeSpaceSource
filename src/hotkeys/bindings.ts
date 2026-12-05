@@ -2375,7 +2375,7 @@ export const HOTKEYS: HotkeyDef[] = [
     category: 'SQL',
     label: 'SQL: export checked databases',
     defaultKeys: 'ALT 684',
-    description: 'Download every checked database as a SQLite file, one file each (SQL Assets)',
+    description: 'Copy every checked database as a SQLite file into a folder you pick, one file each (SQL Assets)',
     run: () => void sqlAssetsActions.exportSelected(),
   },
   {

@@ -16,6 +16,7 @@ import {
   withCookerPool,
 } from '../../lib/cooker/cookerPool';
 import type { CookerApi } from '../../lib/cooker/cookerWorker';
+import { copyProgressLabel, throttledProgress } from '../../lib/copyProgress';
 import type { Ifc2GlbApi } from '../../lib/ifc2glb/ifc2glbWorker';
 import type { Nwd2TdpApi } from '../../lib/nwd2tdp/nwd2tdpWorker';
 import { mergeGroupedStrings, mergeKeyed } from '../../lib/opfs/keyedMerge';
@@ -84,8 +85,6 @@ const IMPORT_LOCK = 'asset-import';
 /** Largest panorama level a scan cook keeps, px (an E57 face above it is dropped,
  *  not downscaled — the viewer downscales to ≤ 1536 itself). */
 const PANO_MAX_PX = 4096;
-/** Model Assets → Export updates its progress every 1% of a file. */
-const EXPORT_PROGRESS_STEP = 0.01;
 /** Reads of one stored file before Model Assets → Export gives up on it. */
 const EXPORT_READ_ATTEMPTS = 2;
 
@@ -120,29 +119,6 @@ async function copyStoredFile(
       consoleActions.log('warn', `Assets: reading ${name} failed (${msg}) — opening it again`);
     }
   }
-}
-
-/** Model Assets → Export's progress text: the file, how far into it, and how
- *  far into the whole export — "File 2 of 3 — Deck A.tdpp\n42 % — 1.2 GB of
- *  2.9 GB\nAll files: 61 %". The bar shows the whole export. */
-function exportProgressLabel(
-  index: number,
-  count: number,
-  fileName: string,
-  written: number,
-  size: number,
-  allWritten: number,
-  allSize: number,
-): string {
-  const pct = (part: number, whole: number) => `${whole > 0 ? Math.floor((part / whole) * 100) : 100} %`;
-  const lines = [
-    `File ${index + 1} of ${count} — ${fileName}`,
-    `${pct(written, size)} — ${formatBytes(written)} of ${formatBytes(size)}`,
-  ];
-  if (count > 1) {
-    lines.push(`All files: ${pct(allWritten, allSize)}`);
-  }
-  return lines.join('\n');
 }
 
 /** A globally-unique asset id — the OPFS file name is `<id>.tdp`, so a
@@ -2145,24 +2121,17 @@ export const assetsActions = {
         const size = sizes[i];
         const show = (written: number) =>
           dialogs.loading(
-            exportProgressLabel(i, entries.length, targets[i].fileName, written, size, before + written, total),
+            copyProgressLabel(i, entries.length, targets[i].fileName, written, size, before + written, total),
             'Exporting assets',
             total > 0 ? (before + written) / total : 1,
           );
         show(0);
-        let shown = 0;
         try {
           let dir = root;
           for (const seg of targets[i].dirs) {
             dir = await dir.getDirectoryHandle(seg, { create: true });
           }
-          await copyStoredFile(entries[i], dir, targets[i].fileName, (written) => {
-            const done = size > 0 ? written / size : 1;
-            if (done - shown >= EXPORT_PROGRESS_STEP) {
-              shown = done;
-              show(written);
-            }
-          });
+          await copyStoredFile(entries[i], dir, targets[i].fileName, throttledProgress(size, show));
         } catch (e) {
           // one unreadable file must not stop the rest of the export
           const msg = e instanceof Error ? e.message : String(e);

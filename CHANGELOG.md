@@ -7,6 +7,12 @@ version at release time. See CLAUDE.md for the rule.
 Entries from before the stable pilot (0.26.1) have been removed.
 
 - **2026.12.05** (>0.26.15):
+  SQL Assets → Export Selected copies the databases into a folder you pick
+  instead of downloading them: each is streamed while its shared lock is
+  held, so a query writing to it can no longer break the copy halfway (that
+  database is skipped and listed), and the copy shows progress in %. Import
+  Database now hashes and copies each file in one streamed read, with
+  progress in %. The progress text is shared with Model Assets → Export.
   A Container Branch image workflow: build a test image of any work branch
   before merging it into dev — `tredespace-branch:BRANCHBUILD-<run number>`,
   newest 5 kept. It stops at once when run from dev, main or a tag. Every
