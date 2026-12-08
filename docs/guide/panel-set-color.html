@@ -68,7 +68,7 @@
             <li><b>Select</b> — selects everything the rules that are <b>On</b> find. Nothing is coloured (see <a href="#set-color-select">Select what the rules find</a>).</li>
             <li><b>+ Rule</b> — adds an empty rule at the bottom of the list.</li>
             <li><b>Run mode</b> — what happens to the model before the rules run (see <a href="#set-color-modes">Run modes</a>).</li>
-            <li><b>A rule, folded.</b> Click its title to open it. The header shows how many items the last run changed, and has buttons to insert a rule above, move it up or down, and switch it On / Off.</li>
+            <li><b>A rule, folded.</b> Click its title to open it. The header shows how many items the last run changed, and has buttons to select what only this rule finds, insert a rule above, move it up or down, and switch it On / Off.</li>
             <li><b>A filter row</b> — decides which names the rule picks up. A rule can have several.</li>
             <li><b>Filename</b> — the name the next save uses, <code class="inline">Set_Color</code> by default. The date and time are added, so it saves as <code class="inline">Set_Color_2026_12_03_1412.json</code>. The name is remembered; ✕ puts the default back. The folder button next to it, <b>Save as</b>, is off at first, and Save downloads to your download folder. Switch it on and Save opens a save dialog instead, so you choose the folder. It is greyed out in browsers without that dialog.</li>
             <li><b>Save</b> — downloads the whole rule set (mode and rules) under that name.</li>
@@ -254,6 +254,10 @@
             <li>The run mode, the colours and the opacity of the rules play no part.</li>
             <li>The new selection replaces the old one. Hidden items that the rules find are selected too.</li>
           </ul>
+          <p>
+            To check <i>one</i> rule, press the select button in its header instead. It selects what only that
+            rule finds — also when the rule is <b>Off</b>, so you can try a rule out before you switch it on.
+          </p>
 
           <h3 id="set-color-ref">Reference: every control</h3>
           <div class="ref-table" data-ref="multiColor"></div>

@@ -104,6 +104,29 @@ export function makeMultiColorActions(store: Store<MultiColorState>) {
     }));
   }
 
+  /** Replace the selection with what `rules` (their enabled ones) match;
+   *  `what` ends the console line ("selected N items <what>"). */
+  async function selectByRules(rules: ColorRule[], what: string): Promise<void> {
+    if (store.get().running) {
+      return;
+    }
+    store.set({ running: true });
+    dialogs.loading('Selecting what the rules match…', 'Set Color');
+    try {
+      const count = await viewerActions.selectByColorRules(await specsForRules(rules));
+      consoleActions.log(
+        count ? 'info' : 'warn',
+        `Set Color → selected ${count} item${count === 1 ? '' : 's'} ${what}`,
+      );
+    } catch (e) {
+      consoleActions.log('error', `Set Color select failed: ${e}`);
+      dialogs.error(`Selecting by the color rules failed: ${e}`, 'Set Color');
+    } finally {
+      dialogs.hideLoading();
+      store.set({ running: false });
+    }
+  }
+
   return {
     setMode(mode: ColorRulesMode) {
       store.set({ mode });
@@ -279,25 +302,21 @@ export function makeMultiColorActions(store: Store<MultiColorState>) {
     /** Select every item the enabled rules match — the rules as a search:
      *  nothing is coloured and the run mode plays no part. */
     async select() {
-      const { rules, running } = store.get();
-      if (running || !rules.some((r) => r.enabled)) {
+      const { rules } = store.get();
+      if (!rules.some((r) => r.enabled)) {
         return;
       }
-      store.set({ running: true });
-      dialogs.loading('Selecting what the rules match…', 'Set Color');
-      try {
-        const count = await viewerActions.selectByColorRules(await specsForRules(rules));
-        consoleActions.log(
-          count ? 'info' : 'warn',
-          `Set Color → selected ${count} item${count === 1 ? '' : 's'} the enabled rules match`,
-        );
-      } catch (e) {
-        consoleActions.log('error', `Set Color select failed: ${e}`);
-        dialogs.error(`Selecting by the color rules failed: ${e}`, 'Set Color');
-      } finally {
-        dialogs.hideLoading();
-        store.set({ running: false });
+      await selectByRules(rules, 'the enabled rules match');
+    },
+
+    /** Select every item rule `i` alone matches — On or Off, the other rules
+     *  play no part. Nothing is coloured. */
+    async selectRule(i: number) {
+      const rule = store.get().rules[i];
+      if (!rule) {
+        return;
       }
+      await selectByRules([{ ...rule, enabled: true }], `rule #${i + 1} matches`);
     },
 
     /** Download the whole rule set (mode + rules) as a JSON file. */

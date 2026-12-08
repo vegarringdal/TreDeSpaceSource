@@ -7,6 +7,13 @@ version at release time. See CLAUDE.md for the rule.
 Entries from before the stable pilot (0.26.1) have been removed.
 
 - **2026.12.08** (>0.26.16):
+  Set Color: each rule header has a select button (left of insert-before)
+  that selects what ONLY that rule matches — also when the rule is Off, so a
+  filter can be tried before it is switched on. Nothing is coloured, like the
+  panel's Select. The header buttons moved to their own component
+  (`RuleHeaderActions`). User guide › Set Color describes it; the panel's
+  reference table picks it up at the next
+  `npm run docs:shots -- --only setColor` (see the f04 TODO below).
   Dev server HTTPS is opt-in: `npm run dev` serves plain HTTP, and
   `DEV_HTTPS=1 npm run dev` serves HTTPS (self-signed) — only needed to embed
   the dev instance in the deployed HTTPS viewer as an External-app dialog.

@@ -209,6 +209,7 @@ async function setColorScene(ctx) {
   await ctx.harvest('multiColor', {
     rename: {
       'Reset model — clears': 'Run mode',
+      'Select what ONLY this rule': 'Select by this rule',
       'Insert a new rule BEFORE': 'Insert rule above',
       'Move this rule up': 'Move rule up',
       'Move this rule down': 'Move rule down',
