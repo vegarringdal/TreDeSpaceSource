@@ -17,6 +17,13 @@ Entries from before the stable pilot (0.26.1) have been removed.
   show their own color instead, until the next selection. A color apply still
   hides the tint only on the items it colored. The transient render flag
   `suppressTintOnOverride` became `tintSuppress` ('none' | 'colored' | 'all').
+  User guide › Selection Color: the new toggle is item 5 of Misc, Reset and
+  History (Undo / Redo are now 6 / 7), in the page and the screenshot scene.
+  **TODO before the prod build:** retake the Selection Color screenshots — at
+  least `f04-misc` still lacks the new button and its numbers. A ribbon
+  shot, so headless Chrome is enough:
+  `npm run docs:shots -- --only f04`, then commit `docs/guide/img/` and
+  `docs/guide/data/`.
   U / P (select parent / child) follow a ctrl+click: the node it adds becomes
   the one U / P walk from, and only that node moves — the rest of the
   multi-selection stays, also when walking up through a parent and back down.
