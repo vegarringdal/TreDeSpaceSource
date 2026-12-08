@@ -1,4 +1,4 @@
-import { IconArrowDown, IconArrowUp, IconPlus, IconRowInsertTop, IconTrash } from '@tabler/icons-react';
+import { IconPlus, IconTrash } from '@tabler/icons-react';
 import {
   Button,
   Collapsible,
@@ -13,6 +13,7 @@ import { useLoadedStores } from '../../../state/viewer/storeScope';
 import { FilterRowEditor } from './FilterRowEditor';
 import type { ColorRule } from './multiColor.state';
 import { MultiColorCtx } from './multiColorContext';
+import { RuleHeaderActions } from './RuleHeaderActions';
 
 const COLOR_OPTIONS = [
   { value: 'default', label: 'Default', tooltip: 'Restore the original mesh color' },
@@ -22,8 +23,8 @@ const COLOR_OPTIONS = [
 /** First custom colour a rule gets when switched off Default. */
 const DEFAULT_RULE_COLOR = '#ffffff';
 
-/** One color rule: a collapsible section with insert-before / move / enable /
- *  delete in its header, then name, color + opacity, store and filter rows. */
+/** One color rule: a collapsible section with select / insert-before / move /
+ *  enable in its header, then name, color + opacity, store and filter rows. */
 export function RuleEditor({
   idx,
   rule,
@@ -47,42 +48,6 @@ export function RuleEditor({
     ...(rule.store && !loadedStores.includes(rule.store) ? [{ value: rule.store, label: rule.store }] : []),
   ];
 
-  const actions = (
-    <>
-      <Button
-        iconOnly
-        size="sm"
-        icon={<IconRowInsertTop size={13} />}
-        tooltip="Insert a new rule BEFORE this one"
-        onClick={() => act.insertRuleBefore(idx)}
-      />
-      <Button
-        iconOnly
-        size="sm"
-        icon={<IconArrowUp size={13} />}
-        disabled={idx === 0}
-        tooltip="Move this rule up (rules run top to bottom)"
-        onClick={() => act.moveRule(idx, -1)}
-      />
-      <Button
-        iconOnly
-        size="sm"
-        icon={<IconArrowDown size={13} />}
-        disabled={idx === total - 1}
-        tooltip="Move this rule down (rules run top to bottom)"
-        onClick={() => act.moveRule(idx, 1)}
-      />
-      <Button
-        size="sm"
-        active={rule.enabled}
-        tooltip="Enable / disable this rule — disabled rules are skipped"
-        onClick={() => act.toggleRule(idx)}
-      >
-        {rule.enabled ? 'On' : 'Off'}
-      </Button>
-    </>
-  );
-
   return (
     <Collapsible
       title={
@@ -92,7 +57,7 @@ export function RuleEditor({
         </span>
       }
       aside={count != null ? `${count} matched` : undefined}
-      actions={actions}
+      actions={<RuleHeaderActions idx={idx} enabled={rule.enabled} total={total} />}
       open={!collapsed}
       onToggle={() => act.toggleCollapsed(idx)}
     >

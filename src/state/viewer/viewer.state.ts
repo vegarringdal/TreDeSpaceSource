@@ -1,5 +1,6 @@
 import { createStore } from '@treDeSpaceUI/lib/createStore';
 import type { NavGizmoStyle, SnapDotSet } from '../../lib/render/axisGizmo';
+import type { TintSuppress } from '../../lib/render/frameLayout';
 import type { BallClick, TopViewHeading } from '../../lib/render/gizmoSnap';
 import { storageKey } from '../../lib/storageKeys';
 import { DEFAULT_VRAM_BUDGET_MB, migrateVramBudget } from './vramBudget';
@@ -171,8 +172,14 @@ export interface ViewerState {
   // rendering misc
   bgColor: string;
   selectionColor: string;
-  /** transient: after a color apply the tint hides on colored items */
-  suppressTintOnOverride: boolean;
+  /** transient: where the selection tint is held back — on colored items
+   *  after a color apply, on every item after a reset with showSelAfterReset
+   *  off. Any new selection sets it back to 'none'. */
+  tintSuppress: TintSuppress;
+  /** Selection Color ribbon › Reset › Show Sel: false = resetting colors /
+   *  opacity, unhiding, Clear All and color undo / redo leave the selected
+   *  items in their own color instead of the selection tint. */
+  showSelAfterReset: boolean;
   /** false = alpha hash (converges under TAA), true = unsorted blend pass */
   transparencyBlend: boolean;
   /** Blend variant: items set transparent render SOLID, as a backdrop behind
@@ -334,7 +341,8 @@ export const initialViewerState: ViewerState = {
   outlineHiddenColor: '#190a05', // three.js OutlinePass default
   bgColor: '#393939',
   selectionColor: '#2233ff', // dark blue, a touch brighter than pure blue
-  suppressTintOnOverride: false,
+  showSelAfterReset: true,
+  tintSuppress: 'none',
   transparencyBlend: true,
   transparencyBackdrop: false,
   backdropFadePct: 70,
@@ -373,7 +381,7 @@ export const initialViewerState: ViewerState = {
 // identical strings — the cross-tab sync's no-echo invariant depends on that
 // (differing blobs ping-pong storage events and fight e.g. color-picker drags).
 const VIEWER_KEY = storageKey('viewer');
-const TRANSIENT: (keyof ViewerState)[] = ['hasTransparency', 'suppressTintOnOverride', 'orthographic', 'sketch'];
+const TRANSIENT: (keyof ViewerState)[] = ['hasTransparency', 'tintSuppress', 'orthographic', 'sketch'];
 
 function loadViewer(): ViewerState {
   try {

@@ -102,6 +102,7 @@ Rust is only needed to change them.
 ```bash
 npm install
 npm run dev      # Vite dev server — also serves the API demo at /demo/
+DEV_HTTPS=1 npm run dev  # same over HTTPS (self-signed) — to embed it in the deployed viewer
 npm run build    # tsc + vite → dist/
 ```
 

@@ -6,6 +6,37 @@ version at release time. See CLAUDE.md for the rule.
 
 Entries from before the stable pilot (0.26.1) have been removed.
 
+- **2026.12.08** (>0.26.16):
+  Set Color: each rule header has a select button (left of insert-before)
+  that selects what ONLY that rule matches — also when the rule is Off, so a
+  filter can be tried before it is switched on. Nothing is coloured, like the
+  panel's Select. The header buttons moved to their own component
+  (`RuleHeaderActions`). User guide › Set Color describes it; the panel's
+  reference table picks it up at the next
+  `npm run docs:shots -- --only setColor` (see the f04 TODO below).
+  Dev server HTTPS is opt-in: `npm run dev` serves plain HTTP, and
+  `DEV_HTTPS=1 npm run dev` serves HTTPS (self-signed) — only needed to embed
+  the dev instance in the deployed HTTPS viewer as an External-app dialog.
+  Selection Color ribbon › Reset › **Show Sel / Hide Sel** toggle (also a
+  hotkey, ALT 1782, no default key). On — the default, as before — resets show the
+  selection color on the selected items. Off — after Clear All (ALT+R), a
+  color or opacity reset, any unhide, or color undo / redo, the selected items
+  show their own color instead, until the next selection. A color apply still
+  hides the tint only on the items it colored. The transient render flag
+  `suppressTintOnOverride` became `tintSuppress` ('none' | 'colored' | 'all').
+  User guide › Selection Color: the new toggle is item 5 of Misc, Reset and
+  History (Undo / Redo are now 6 / 7), in the page and the screenshot scene.
+  **TODO before the prod build:** retake the Selection Color screenshots — at
+  least `f04-misc` still lacks the new button and its numbers. A ribbon
+  shot, so headless Chrome is enough:
+  `npm run docs:shots -- --only f04`, then commit `docs/guide/img/` and
+  `docs/guide/data/`.
+  U / P (select parent / child) follow a ctrl+click: the node it adds becomes
+  the one U / P walk from, and only that node moves — the rest of the
+  multi-selection stays, also when walking up through a parent and back down.
+  A ctrl+click that deselects stops U / P until the next click; a plain click
+  or pick still makes U / P replace the selection as before.
+
 - **2026.12.05** (>0.26.16):
   Navisworks import runs on several workers at once (Import Manager › Workers,
   1–8, never more than the cores the machine can spare; default 4, fewer on a
