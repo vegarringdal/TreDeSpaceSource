@@ -569,6 +569,24 @@ samples are not committed — `scanSamples/`, gitignored).
 | `nwd` | Navisworks **NWD / NWC** → `.tdp` per root | yes — `src/lib/nwd2tdp/nwd2tdpWorker.ts` + `src/lib/nwd2tdp/wasm` |
 | `scan` | Leica **LGSX** / **E57** laser scans → `.tdpp` | yes — `src/lib/scan2tdpp/scan2tdppWorker.ts` + `src/lib/scan2tdpp/wasm` |
 
+**The CLIs (native; usable as a backend converter).** Each converter has a
+command-line front end (`crates/<name>-cli`). How they hold memory and use
+threads (2026-12-05):
+
+| CLI | input | output | threads |
+|---|---|---|---|
+| `rvm` | read by range | each file written as it is built | one (the core is serial) |
+| `scan` | read by range | written as built | `--threads` (default: every core) |
+| `step` | memory-mapped, spills to disk above a threshold | written as built | `--threads` (default: cores, at most 4) |
+| `nwd` | read by range on the per-root path; whole for the files that are converted whole | written as built | `--threads` (decoding pool) and `--workers` (shards side by side, as in the browser); `--shard K/N` spreads one run over processes |
+| `ifc` | whole file | all outputs held, written at the end | `--threads` (the geometry kernel's pool) |
+
+Every thread option goes through one rule (`crates/cli-threads`): no value
+or 0 is the CLI's own default, and a count above the machine's logical cores
+is lowered to them with a warning — a script written for a large server
+still runs on a small one, without oversubscribing it. The crate is CLI-only,
+so no wasm module depends on it.
+
 **NWD import defaults (2026-11-15).** The weld **Precision** is 2 decimals
 (1 cm in a metre model). It was 3 for one day after a public sample lost many
 of its triangles at 2 (a triangle whose corners share a weld cell is dropped);

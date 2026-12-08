@@ -4451,11 +4451,13 @@ pub fn stream_groups(chunk_lens: &[usize]) -> Vec<usize> {
 /// connectivity: a mesh is decided by its header and its vertex array alone
 /// (connectivity that fails to decode still leaves a mesh), so the two agree
 /// on every record, errors included. A mesh comes with its bounding box —
-/// the one [`GeomRecord::bbox`] gives.
+/// the one [`GeomRecord::bbox`] gives — and its header's index count (`h4`,
+/// the stored polygon set's corner count), a size estimate read before the
+/// connectivity is decoded.
 #[derive(Clone, Copy)]
 pub enum Probe {
     None,
-    Mesh([f32; 3], [f32; 3]),
+    Mesh([f32; 3], [f32; 3], u32),
     Aux(AuxPrim),
 }
 
@@ -4473,7 +4475,8 @@ pub fn probe_slot(win: &[u8], _base: usize, o: usize, e: usize) -> Result<Probe>
         let mut cur = Cursor::new(win);
         cur.seek(o + 4);
         cur.u32()?;
-        cur.seek(o + 20);
+        cur.seek(o + 16);
+        let h4 = cur.u32()?;
         let h5 = cur.u32()? as usize;
         if h5 == 0 || h5 % 3 != 0 || h5 > 200_000 {
             return Ok(Probe::None);
@@ -4494,7 +4497,7 @@ pub fn probe_slot(win: &[u8], _base: usize, o: usize, e: usize) -> Result<Probe>
                 max[i] = max[i].max(p[i]);
             }
         }
-        return Ok(Probe::Mesh(min, max));
+        return Ok(Probe::Mesh(min, max, h4));
     }
     if h3 == 0 && matches!(h2, 0 | 3 | 196611) && matches!(variant, 104 | 105) {
         return Ok(read_aux(&win[o..e], 0).map_or(Probe::None, Probe::Aux));

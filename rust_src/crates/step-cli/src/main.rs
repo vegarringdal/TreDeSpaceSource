@@ -107,7 +107,9 @@ struct Args {
     #[arg(long)]
     meshopt_target_error: Option<f32>,
 
-    /// Tessellation worker threads; default: auto (CPU cores, capped at 4)
+    /// Tessellation worker threads; default: auto (CPU cores, capped at 4).
+    /// More than the machine's logical cores is lowered to them, with a
+    /// warning
     #[arg(short = 't', long)]
     threads: Option<usize>,
 
@@ -1038,15 +1040,14 @@ fn pread(f: &std::fs::File, offset: u64, buf: &mut [u8]) -> std::io::Result<usiz
 }
 
 /// Effective tessellation worker count: the `--threads` value if positive,
-/// else auto (CPU cores capped at 4).
+/// else auto (CPU cores capped at 4) — never more than the logical cores.
 fn resolve_threads(args: &Args) -> usize {
-    args.threads.filter(|&n| n > 0).unwrap_or_else(|| {
-        std::thread::available_parallelism()
-            .map(|n| n.get())
-            .unwrap_or(1)
-            .min(4)
-    })
+    cli_threads::resolve("--threads", args.threads, AUTO_THREADS)
 }
+
+/// Tessellation workers when `--threads` is not given (fewer on a smaller
+/// machine).
+const AUTO_THREADS: usize = 4;
 
 /// STEP length-unit name for a file-unit→metre scale factor (for display).
 fn unit_label(scale_to_m: f64) -> &'static str {

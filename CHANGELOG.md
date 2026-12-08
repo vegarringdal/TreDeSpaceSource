@@ -6,6 +6,42 @@ version at release time. See CLAUDE.md for the rule.
 
 Entries from before the stable pilot (0.26.1) have been removed.
 
+- **2026.12.05** (>0.26.16):
+  Navisworks import runs on several workers at once (Import Manager › Workers,
+  1–8, never more than the cores the machine can spare; default 4, fewer on a
+  machine with fewer spare cores or under 8 GB of memory — past 4 workers an
+  import gains little). Each worker reads
+  the file by range and cooks its own share of the models, so a large import
+  is about twice as fast and no single worker holds the whole model. A root
+  over 4 M triangles is cut into spatially compact pieces along the file's own
+  spatial index (BVH), named `<root> (1)`, `(2)`…, and an element is never
+  split between pieces. Files the converter cannot cut still convert in one
+  worker; the other workers notice early, after about 100 MB, and close at
+  once instead of waiting for the first one. Deciding that a file must be
+  converted whole no longer parses its whole placement stream (it took about
+  500 MB on a large federated file). If a multi-worker run fails, the import
+  retries once with one worker.
+  The Navisworks CLI gets the same as `--split-tris N` and `--shard K/N`.
+  Converter CLIs: every thread option follows one rule — no value means the
+  CLI's default, and asking for more threads than the machine has logical
+  cores prints a warning and uses the cores there are. The IFC and Navisworks
+  CLIs get `--threads`. The Navisworks CLI now reads a composite model by range
+  instead of loading the whole file, and `--workers N` runs N shards side by
+  side in one process (the same files as one worker, about twice as fast with
+  4), so it can serve as a backend converter without the whole model in
+  memory.
+  Licence check: `npm test` now fails when a shipped third-party package
+  (`src/generated/third-party-notices.json`) carries a licence we may not
+  ship (GPL, AGPL, LGPL-only, SSPL, BUSL, non-commercial, or unknown), or has
+  no licence text. MPL-2.0 is allowed only for the reviewed packages (ifc-lite,
+  mediabunny), used unmodified. The vendored tessellator's manifest now states
+  its real licence (SGI Free Software License B 2.0, not MIT), so the five wasm
+  modules that use it are rebuilt.
+  Fixed: a Navisworks file whose element names are long (PDMS exports name
+  elements by their full ownership path) lost most of its selection tree. The
+  tree reader stopped at the first name over 200 bytes; it now reads names of
+  up to 4096 bytes.
+
 - **2026.12.05** (>0.26.15):
   SQL Assets → Export Selected copies the databases into a folder you pick
   instead of downloading them: each is streamed while its shared lock is

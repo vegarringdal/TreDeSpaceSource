@@ -27,7 +27,8 @@ use std::sync::Arc;
 
 use crate::convert::{
     aux_disc_idx, aux_tube_idx, box_idx, dims_dist, emit_root_model, mem_trace, sorted_dims,
-    ConvertOptions, ConvertReport, CookHook, Link, Roots, SplitEmitter, SplitSink, Units,
+    ConvertOptions, ConvertReport, CookHook, Link, Partition, Roots, SplitEmitter, SplitSink,
+    Units,
 };
 use crate::error::{Error, Result};
 use crate::fragments::{self, Fragment};
@@ -200,6 +201,23 @@ pub(crate) struct Frags {
     /// Local AABB of each fragment whose record is neither a mesh nor an
     /// AUX primitive (fragment index → box).
     bbox: HashMap<u32, Option<[f32; 6]>>,
+    /// The first `placements` rows are the chunk's placement records, in
+    /// stream order — the fragment indices the BVH names; the rest are the
+    /// parse-only extras.
+    placements: usize,
+    /// The container chunk the rows come from (`usize::MAX` = none).
+    chunk: usize,
+}
+
+impl Frags {
+    fn empty() -> Frags {
+        Frags {
+            rows: Vec::new(),
+            bbox: HashMap::new(),
+            placements: 0,
+            chunk: usize::MAX,
+        }
+    }
 }
 
 /// Does on-disk record `record` (1-based) resolve without the shape match?
@@ -222,6 +240,8 @@ impl Frags {
         let mut out = Frags {
             rows: Vec::with_capacity(frags.len()),
             bbox: HashMap::new(),
+            placements: frags.len(),
+            chunk: usize::MAX,
         };
         for f in frags {
             out.push(
@@ -274,10 +294,7 @@ impl<'g> ChunkScan<'g> {
             o_place: 0,
             o_cand: 0,
             gate: fragments::InternedGate::new(),
-            places: Frags {
-                rows: Vec::new(),
-                bbox: HashMap::new(),
-            },
+            places: Frags::empty(),
             recent: std::collections::VecDeque::new(),
             extras: Vec::new(),
             cols: [Vec::new(), Vec::new(), Vec::new()],
@@ -358,6 +375,7 @@ impl<'g> ChunkScan<'g> {
     fn finish(self) -> (Frags, bool) {
         let on_disk = self.on_disk;
         let mut out = self.places;
+        out.placements = out.rows.len();
         // `parse` keeps every candidate when there are fewer than 8 (without
         // an AABB), otherwise those inside the per-column median bands.
         let banded = self.cols[0].len() >= 8;
@@ -380,14 +398,18 @@ impl<'g> ChunkScan<'g> {
 /// The fragments of the chunk with the most placements (ties: the later
 /// chunk), as the whole-file scan picks them. `None` when a chunk holds an
 /// interned placement stream — the general converter's interned path then
-/// applies.
+/// applies. The streamed gate (the id chain plus dedicated transform
+/// records) decides that on its own: parsing the chunk's frames as well
+/// would inflate and decode the whole placement stream (hundreds of MB on a
+/// large federated file) only to hand the file on — in every worker of a
+/// sharded run.
 fn scan_fragments(c: &Container, geom_chunks: &[usize], on_disk: &GeomIndex) -> Option<Frags> {
     let geom: std::collections::HashSet<usize> = geom_chunks.iter().copied().collect();
     let mut best: Option<Frags> = None;
     for ci in (0..c.chunks.len()).filter(|ci| !geom.contains(ci)) {
         let mut scan = ChunkScan::new(c.chunks[ci].inflated_len, on_disk);
         let clean = c.stream(ci, SCAN_BLOCK, |b| scan.feed(b));
-        let (frags, gate) = if clean {
+        let (mut frags, gate) = if clean {
             scan.finish()
         } else {
             let data = c.data(ci);
@@ -395,9 +417,10 @@ fn scan_fragments(c: &Container, geom_chunks: &[usize], on_disk: &GeomIndex) -> 
             scan.feed(&data);
             scan.finish()
         };
-        if gate && fragments::interned_placements(&c.data(ci)).is_some() {
+        if gate {
             return None;
         }
+        frags.chunk = ci;
         if best
             .as_ref()
             .is_none_or(|b| frags.rows.len() >= b.rows.len())
@@ -405,10 +428,42 @@ fn scan_fragments(c: &Container, geom_chunks: &[usize], on_disk: &GeomIndex) -> 
             best = Some(frags);
         }
     }
-    Some(best.unwrap_or(Frags {
-        rows: Vec::new(),
-        bbox: HashMap::new(),
-    }))
+    Some(best.unwrap_or_else(Frags::empty))
+}
+
+/// Each placement's position in the file's spatial BVH (see [`crate::chunk8`]):
+/// `pos[fi]` = where fragment `fi` falls in the tree's depth-first leaf
+/// order, so fragments close in that order are close in space. The BVH
+/// chunk follows the placement chunk; another chunk of a BVH's size is tried
+/// only if that one is not it. `None` when no chunk is a BVH over exactly
+/// the placements — the caller then does not cut roots.
+fn bvh_positions(c: &Container, frags: &Frags, geom_chunks: &[usize]) -> Option<Vec<u32>> {
+    let n = frags.placements;
+    if n == 0 || frags.chunk == usize::MAX {
+        return None;
+    }
+    // `[tag count]` pairs: one per id, one per group or inner node (at most
+    // one per id each), and the root.
+    let fits = |ci: usize| (8 * n..=24 * n + 64).contains(&c.chunks[ci].inflated_len);
+    let geom: std::collections::HashSet<usize> = geom_chunks.iter().copied().collect();
+    let next = frags.chunk + 1;
+    let candidates = std::iter::once(next)
+        .chain((0..c.chunks.len()).filter(move |&ci| ci != next))
+        .filter(|&ci| ci < c.chunks.len() && ci != frags.chunk && !geom.contains(&ci) && fits(ci));
+    for ci in candidates {
+        let Some(map) = crate::chunk8::parse(&c.data(ci)) else {
+            continue;
+        };
+        if !crate::chunk8::is_permutation(&map.order, n) {
+            continue;
+        }
+        let mut pos = vec![0u32; n];
+        for (k, &fi) in map.order.iter().enumerate() {
+            pos[fi as usize] = k as u32;
+        }
+        return Some(pos);
+    }
+    None
 }
 
 // ── geometry ───────────────────────────────────────────────────────────────
@@ -444,6 +499,9 @@ impl Proto {
 pub(crate) struct MeshIndex {
     on_disk: GeomIndex,
     dims: Vec<[f32; 3]>,
+    /// Each mesh record's stored index count (`h4`), the size estimate the
+    /// cut and the shard balance go by; empty = unknown.
+    corners: Vec<u32>,
 }
 
 /// Where a root's meshes come from.
@@ -730,8 +788,128 @@ struct Totals {
     max: [f32; 3],
 }
 
-/// Places every root's fragments and emits the root. Roots go out in root
-/// order; a root's parts, items and hierarchy rows are freed before the next.
+/// Triangles an AUX primitive tessellates to (the 32-segment open tube; a
+/// disc has half) and a placeholder box — for the size estimate only.
+const AUX_TRIANGLES: u64 = 64;
+const BOX_TRIANGLES: u64 = 12;
+
+/// One output model: a whole root, or one BVH piece of a root estimated
+/// above [`Partition::max_model_triangles`].
+struct Unit {
+    root: usize,
+    /// 0 = the whole root; k ≥ 1 = its k-th piece.
+    piece: usize,
+    /// The fragments it places, ascending.
+    fids: Vec<u32>,
+    /// Estimated triangles.
+    cost: u64,
+}
+
+/// Cuts a root's fragments into at most `k` pieces of about equal `cost`,
+/// along the BVH's depth-first leaf order (`bvh_pos`), so each piece is a
+/// spatially compact part of the root.
+///
+/// A tree leaf is never divided: all its fragments go to the piece its
+/// earliest fragment falls in, so an element is selectable whole in one
+/// model. A fragment without a leaf travels alone. Fragments the BVH does
+/// not cover (the scan's parse-only extras) sort after all others. Empty
+/// pieces are dropped, so fewer than `k` can come back.
+fn cut_root(
+    fids: &[u32],
+    k: usize,
+    nodes: &NodeTable,
+    frags: &Frags,
+    bvh_pos: &[u32],
+    cost: &dyn Fn(u32) -> u64,
+) -> Vec<Vec<u32>> {
+    let mut leaves: HashMap<u64, (u64, u64, Vec<u32>)> = HashMap::new();
+    for &fi in fids {
+        let fr = &frags.rows[fi as usize];
+        let key = match nodes.at_group(fr.group).filter(|n| n.geometry) {
+            Some(_) => fr.group as u64,
+            None => (1u64 << 32) | fi as u64,
+        };
+        let pos = bvh_pos
+            .get(fi as usize)
+            .map_or(bvh_pos.len() as u64 + fi as u64, |&p| p as u64);
+        let e = leaves.entry(key).or_insert((u64::MAX, 0, Vec::new()));
+        e.0 = e.0.min(pos);
+        e.1 += cost(fi);
+        e.2.push(fi);
+    }
+    // every fragment has its own position, so the leaves' first positions
+    // are distinct and the order is total
+    let mut order: Vec<(u64, u64, Vec<u32>)> = leaves.into_values().collect();
+    order.sort_unstable_by_key(|l| l.0);
+    let total: u128 = order.iter().map(|l| l.1 as u128).sum::<u128>().max(1);
+    let mut pieces: Vec<Vec<u32>> = vec![Vec::new(); k];
+    let mut before: u128 = 0;
+    for (_, c, f) in order {
+        // the piece holding the leaf's cost midpoint
+        let mid2 = 2 * before + c as u128;
+        let p = ((mid2 * k as u128) / (2 * total)).min(k as u128 - 1) as usize;
+        pieces[p].extend(f);
+        before += c as u128;
+    }
+    pieces.retain(|p| !p.is_empty());
+    for p in &mut pieces {
+        p.sort_unstable();
+    }
+    pieces
+}
+
+/// Deals units to `shards` workers: largest first, each to the least loaded
+/// shard (ties: the lower shard), so every worker computes the same answer.
+fn assign_shards(costs: &[u64], shards: usize) -> Vec<usize> {
+    let mut by_cost: Vec<usize> = (0..costs.len()).collect();
+    by_cost.sort_by(|&a, &b| costs[b].cmp(&costs[a]).then(a.cmp(&b)));
+    let mut load = vec![0u64; shards];
+    let mut out = vec![0usize; costs.len()];
+    for u in by_cost {
+        let s = (0..shards)
+            .min_by_key(|&s| (load[s], s))
+            .expect("at least one shard");
+        load[s] += costs[u].max(1);
+        out[u] = s;
+    }
+    out
+}
+
+/// The hierarchy rows a piece needs: its leaves and their ancestors up to
+/// the root (rows of `root_rows`, ascending).
+fn piece_rows(fids: &[u32], root_rows: &[u32], nodes: &NodeTable, frags: &Frags) -> Vec<u32> {
+    let row_of: HashMap<u32, u32> = root_rows
+        .iter()
+        .map(|&i| (nodes.rows[i as usize].id, i))
+        .collect();
+    let mut keep: std::collections::BTreeSet<u32> = std::collections::BTreeSet::new();
+    for &fi in fids {
+        let g = frags.rows[fi as usize].group;
+        if g == NONE || g == 0 {
+            continue;
+        }
+        let mut row = g - 1;
+        while row_of.get(&nodes.rows.get(row as usize).map_or(NONE, |n| n.id)) == Some(&row)
+            && keep.insert(row)
+        {
+            match row_of.get(&nodes.rows[row as usize].parent) {
+                Some(&p) => row = p,
+                None => break,
+            }
+        }
+    }
+    if let Some(&first) = root_rows.first() {
+        keep.insert(first);
+    }
+    keep.into_iter().collect()
+}
+
+/// Places every root's fragments and emits them as models: one per root, or
+/// several spatial pieces of a root over the triangle budget (see
+/// [`Partition`]). With shards, only this shard's models are built; all
+/// shards plan the same models under the same file names. Models go out in
+/// plan order; a model's parts, items and hierarchy rows are freed before
+/// the next.
 #[allow(clippy::too_many_arguments)]
 fn emit_roots(
     nodes: &NodeTable,
@@ -740,6 +918,8 @@ fn emit_roots(
     source: &mut dyn ProtoSource,
     em: &mut SplitEmitter<'_>,
     opts: &ConvertOptions,
+    part: &Partition,
+    bvh_pos: Option<&[u32]>,
     units: &Units,
 ) -> Result<Totals> {
     let n_roots = nodes.roots.len();
@@ -760,6 +940,86 @@ fn emit_roots(
             per_root_nodes[n.root as usize].push(i as u32);
         }
     }
+
+    // ── the plan: models, their names and their shards ─────────────────────
+    let frag_cost = |fi: u32| -> u64 {
+        let fr = &frags.rows[fi as usize];
+        let rec = (fr.record != NONE && fr.record >= 1).then(|| fr.record as usize - 1);
+        if let Some(gi) = rec.and_then(|i| meshes.on_disk.mesh(i)) {
+            return meshes.corners.get(gi).map_or(1, |&c| c as u64);
+        }
+        if rec.and_then(|i| meshes.on_disk.aux(i)).is_some() {
+            return AUX_TRIANGLES;
+        }
+        BOX_TRIANGLES
+    };
+    let budget = part.max_model_triangles;
+    let mut plan: Vec<Unit> = Vec::new();
+    for (r, fids) in per_root_frags.iter_mut().enumerate() {
+        if fids.is_empty() {
+            continue;
+        }
+        let cost: u64 = fids.iter().map(|&fi| frag_cost(fi)).sum();
+        let k = match bvh_pos {
+            Some(_) if budget > 0 && cost > budget => cost.div_ceil(budget) as usize,
+            _ => 1,
+        };
+        let pieces = match bvh_pos {
+            Some(pos) if k > 1 => cut_root(fids, k, nodes, frags, pos, &frag_cost),
+            _ => Vec::new(),
+        };
+        if pieces.len() > 1 {
+            for (i, fids) in pieces.into_iter().enumerate() {
+                let cost = fids.iter().map(|&fi| frag_cost(fi)).sum();
+                plan.push(Unit {
+                    root: r,
+                    piece: i + 1,
+                    fids,
+                    cost,
+                });
+            }
+        } else {
+            plan.push(Unit {
+                root: r,
+                piece: 0,
+                fids: std::mem::take(fids),
+                cost,
+            });
+        }
+    }
+    drop(per_root_frags);
+    let model_name = |u: &Unit| -> String {
+        let root = nodes.name(nodes.roots[u.root]);
+        if u.piece == 0 {
+            root.to_string()
+        } else {
+            format!("{root} ({})", u.piece)
+        }
+    };
+    let names: Vec<String> = plan.iter().map(model_name).collect();
+    let stems = crate::convert::plan_stems(names.iter().map(String::as_str));
+    let shards = part.shards.max(1) as usize;
+    let mine: Vec<usize> = if shards > 1 {
+        let costs: Vec<u64> = plan.iter().map(|u| u.cost).collect();
+        let owner = assign_shards(&costs, shards);
+        (0..plan.len())
+            .filter(|&u| owner[u] == part.shard as usize)
+            .collect()
+    } else {
+        (0..plan.len()).collect()
+    };
+    if plan.iter().any(|u| u.piece > 0) || shards > 1 {
+        eprintln!(
+            "plan: {} model(s) from {} root(s), ~{} triangles; shard {}/{} builds {}",
+            plan.len(),
+            n_roots,
+            plan.iter().map(|u| u.cost).sum::<u64>(),
+            part.shard + 1,
+            shards,
+            mine.len()
+        );
+    }
+
     // Long-axis record index for the (rare) fragments without a read-out.
     let by_d2: Vec<(f32, usize)> = {
         let mut v: Vec<(f32, usize)> = meshes
@@ -804,15 +1064,15 @@ fn emit_roots(
         }
         best.map_or(Res::Boxed, |(_, g2)| Res::Mesh(g2))
     };
-    // The last root that places each mesh record by its read-out: a record
-    // stays cached until then.
+    // The last of this shard's models that places each mesh record by its
+    // read-out (a position in `mine`): a record stays cached until then.
     let mut last_use = vec![NONE; meshes.dims.len()];
-    for (r, fids) in per_root_frags.iter().enumerate() {
-        for &fi in fids {
+    for (m, &u) in mine.iter().enumerate() {
+        for &fi in &plan[u].fids {
             let fr = &frags.rows[fi as usize];
             if fr.record != NONE && fr.record >= 1 {
                 if let Some(gi) = meshes.on_disk.mesh(fr.record as usize - 1) {
-                    last_use[gi] = r as u32;
+                    last_use[gi] = m as u32;
                 }
             }
         }
@@ -826,15 +1086,17 @@ fn emit_roots(
         min: [f32::INFINITY; 3],
         max: [f32::NEG_INFINITY; 3],
     };
-    let mut emit_root =
-        |r: usize, res: &[Res], protos: &HashMap<usize, Arc<Proto>>| -> Result<()> {
-            let fids = &per_root_frags[r];
+    let mut emit_unit =
+        |ui: usize, res: &[Res], protos: &HashMap<usize, Arc<Proto>>| -> Result<()> {
+            let unit = &plan[ui];
+            let fids = &unit.fids;
             if fids.is_empty() {
                 return Ok(());
             }
+            let r = unit.root;
             let root_row = nodes.roots[r];
             let root_node = nodes.rows[root_row];
-            let root_name = nodes.name(root_row);
+            let root_name = names[ui].as_str();
             eprintln!(
                 "root {}/{} '{}': {} fragments",
                 r + 1,
@@ -966,7 +1228,12 @@ fn emit_roots(
             if items.iter().all(|&(_, pi)| parts[pi].indices.is_empty()) {
                 return Ok(());
             }
-            let mut hier: Vec<(u32, String, Option<u32>)> = per_root_nodes[r]
+            let rows: std::borrow::Cow<'_, [u32]> = if unit.piece == 0 {
+                std::borrow::Cow::Borrowed(&per_root_nodes[r])
+            } else {
+                std::borrow::Cow::Owned(piece_rows(fids, &per_root_nodes[r], nodes, frags))
+            };
+            let mut hier: Vec<(u32, String, Option<u32>)> = rows
                 .iter()
                 .map(|&i| {
                     let n = &nodes.rows[i as usize];
@@ -978,6 +1245,7 @@ fn emit_roots(
             hier.sort_by_key(|h| h.0);
             hier.dedup_by_key(|h| h.0);
             mem_trace("  root-parts");
+            em.plan_stem(stems[ui].clone());
             let (mn, mx) = emit_root_model(
                 em,
                 opts.mode,
@@ -994,20 +1262,20 @@ fn emit_roots(
             }
             Ok(())
         };
-    let mut r0 = 0usize;
+    let mut m0 = 0usize;
     let mut next: Option<Vec<Res>> = None;
-    while r0 < n_roots {
-        // The batch: consecutive roots whose records stay within the budget
-        // (at least one root).
+    while m0 < mine.len() {
+        // The batch: consecutive models of this shard whose records stay
+        // within the budget (at least one model).
         let mut batch: Vec<Vec<Res>> = Vec::new();
         let mut needed: Vec<usize> = Vec::new();
         let mut seen: std::collections::HashSet<usize> = std::collections::HashSet::new();
         let mut stored = 0usize;
-        while r0 + batch.len() < n_roots {
-            let r = r0 + batch.len();
+        while m0 + batch.len() < mine.len() {
+            let u = mine[m0 + batch.len()];
             let res = next
                 .take()
-                .unwrap_or_else(|| per_root_frags[r].iter().map(|&fi| resolve(fi)).collect());
+                .unwrap_or_else(|| plan[u].fids.iter().map(|&fi| resolve(fi)).collect());
             let fresh: Vec<usize> = res
                 .iter()
                 .filter_map(|x| match x {
@@ -1027,12 +1295,12 @@ fn emit_roots(
             needed.extend(fresh);
             batch.push(res);
         }
-        let r1 = r0 + batch.len();
+        let m1 = m0 + batch.len();
         needed.sort_unstable();
         source.prefetch(&needed)?;
         drop(needed);
         for (k, res) in batch.into_iter().enumerate() {
-            let r = r0 + k;
+            let m = m0 + k;
             let mut need: Vec<usize> = res
                 .iter()
                 .filter_map(|x| match x {
@@ -1043,11 +1311,11 @@ fn emit_roots(
             need.sort_unstable();
             need.dedup();
             let protos = source.load(&need, &|gi| {
-                last_use[gi] != NONE && last_use[gi] as usize > r
+                last_use[gi] != NONE && last_use[gi] as usize > m
             })?;
-            emit_root(r, &res, &protos)?;
+            emit_unit(mine[m], &res, &protos)?;
         }
-        r0 = r1;
+        m0 = m1;
     }
     Ok(t)
 }
@@ -1088,12 +1356,26 @@ pub(crate) fn emit_in_memory(
         })
         .collect();
     let n_meshes = records.len();
-    let meshes = MeshIndex { on_disk, dims };
+    let meshes = MeshIndex {
+        on_disk,
+        dims,
+        corners: Vec::new(),
+    };
     let mut source = InMemory {
         protos: vec![None; n_meshes],
         records: records.into_iter().map(Some).collect(),
     };
-    let t = emit_roots(&nodes, &frags, &meshes, &mut source, em, opts, units)?;
+    let t = emit_roots(
+        &nodes,
+        &frags,
+        &meshes,
+        &mut source,
+        em,
+        opts,
+        &Partition::default(),
+        None,
+        units,
+    )?;
     Ok(report(t, n_meshes, frags.rows.len(), units.unit_scale))
 }
 
@@ -1106,6 +1388,7 @@ pub(crate) fn emit_in_memory(
 pub(crate) fn convert_streamed<'s>(
     input: crate::convert::Input<'_>,
     opts: &ConvertOptions,
+    part: &Partition,
     source_name: &str,
     sink: SplitSink<'s>,
     cook: Option<CookHook<'s>>,
@@ -1142,6 +1425,7 @@ pub(crate) fn convert_streamed<'s>(
     // box; a mesh's connectivity is decoded only when a root places it).
     let mut on_disk = GeomIndex::default();
     let mut dims: Vec<[f32; 3]> = Vec::new();
+    let mut corners: Vec<u32> = Vec::new();
     let mut mesh_disk: Vec<u32> = Vec::new();
     {
         let lens: Vec<usize> = geom_chunks
@@ -1152,8 +1436,9 @@ pub(crate) fn convert_streamed<'s>(
         let inflate = |k: usize| container.data(geom_chunks[k]);
         geometry::walk_stream(&lens, inflate, &sizes, geometry::probe_slot, |probe| {
             on_disk.push_probe(&probe, dims.len());
-            if let geometry::Probe::Mesh(mn, mx) = probe {
+            if let geometry::Probe::Mesh(mn, mx, h4) = probe {
                 dims.push(sorted_dims(&mn, &mx));
+                corners.push(h4);
                 mesh_disk.push(d);
             }
             d += 1;
@@ -1177,11 +1462,32 @@ pub(crate) fn convert_streamed<'s>(
     let units = crate::convert::units(opts, &infos);
     let text_strings = crate::convert::split_text_strings(&container, &infos);
     let mut em = SplitEmitter::new(&input_md5, source_name, &units.notes, sink, cook);
+    // the BVH is read only when a root may be cut
+    let bvh = (part.max_model_triangles > 0)
+        .then(|| bvh_positions(&container, &frags, &geom_chunks))
+        .flatten();
+    if part.max_model_triangles > 0 && bvh.is_none() {
+        eprintln!("composite: no BVH over the placements — roots are not cut");
+    }
     let n_meshes = dims.len();
-    let meshes = MeshIndex { on_disk, dims };
+    let meshes = MeshIndex {
+        on_disk,
+        dims,
+        corners,
+    };
     let mut source = StreamedMeshes::new(&container, geom_chunks, &sizes, mesh_disk);
     mem_trace("composite-start");
-    let t = emit_roots(&nodes, &frags, &meshes, &mut source, &mut em, opts, &units)?;
+    let t = emit_roots(
+        &nodes,
+        &frags,
+        &meshes,
+        &mut source,
+        &mut em,
+        opts,
+        part,
+        bvh.as_deref(),
+        &units,
+    )?;
     em.finish(Vec::new(), &text_strings)?;
     mem_trace(&format!(
         "composite-done ({} geometry chunk reads for {} chunks)",
@@ -1194,4 +1500,27 @@ pub(crate) fn convert_streamed<'s>(
         frags.rows.len(),
         units.unit_scale,
     )))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::assign_shards;
+
+    /// Largest first, each to the least-loaded shard (ties: the lower one):
+    /// the loads come out even and every worker computes the same deal.
+    #[test]
+    fn shards_are_dealt_largest_first() {
+        let costs = [10, 50, 30, 30, 20, 0];
+        let owner = assign_shards(&costs, 2);
+        // 50 → 0; 30 → 1; 30 → 1 (30 < 50); 20 → 0 (50 < 60); 10 → 1 (60 < 70);
+        // 0 counts as 1 → 0 (70 = 70, the lower shard)
+        assert_eq!(owner, [1, 0, 1, 1, 0, 0]);
+        let mut load = [0u64; 2];
+        for (u, &s) in owner.iter().enumerate() {
+            load[s] += costs[u];
+        }
+        assert_eq!(load, [70, 70]);
+        assert_eq!(assign_shards(&costs, 1), [0; 6]);
+        assert_eq!(assign_shards(&costs, 2), owner, "deterministic");
+    }
 }

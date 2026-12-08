@@ -10,6 +10,7 @@ import { stepNwdError, stepNwdKeep } from '../lib/nwd2tdp/nwdSimplify';
 import { nextNwdUnits } from '../lib/nwd2tdp/nwdUnits';
 import { assetsActions } from '../state/assets/assets.actions';
 import { assetsState } from '../state/assets/assets.state';
+import { nwdWorkerCap } from '../state/assets/workerPoolCap';
 import { scansActions } from '../state/scans/scans.actions';
 
 export const SCAN_HOTKEYS: HotkeyDef[] = [
@@ -393,6 +394,22 @@ export const SCAN_HOTKEYS: HotkeyDef[] = [
     defaultKeys: 'ALT 1731',
     description: 'One decimal place less on the Navisworks vertex weld grid',
     run: () => assetsActions.setNwdOptions({ precision: Math.max(0, assetsState.get().nwd.precision - 1) }),
+  },
+  {
+    id: 'assets.nwd.workers.inc',
+    category: 'Home',
+    label: 'Navisworks import: workers +',
+    defaultKeys: 'ALT 1780',
+    description: 'One more Navisworks conversion worker (faster, more memory; at most one per spare core, up to 8)',
+    run: () => assetsActions.setNwdOptions({ workers: Math.min(nwdWorkerCap(), assetsState.get().nwd.workers + 1) }),
+  },
+  {
+    id: 'assets.nwd.workers.dec',
+    category: 'Home',
+    label: 'Navisworks import: workers −',
+    defaultKeys: 'ALT 1781',
+    description: 'One fewer Navisworks conversion worker (min 1)',
+    run: () => assetsActions.setNwdOptions({ workers: Math.max(1, assetsState.get().nwd.workers - 1) }),
   },
   {
     id: 'assets.nwd.simplify',

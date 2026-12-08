@@ -1,0 +1,14 @@
+[package]
+name = "cli-threads"
+description = "Thread-count policy shared by the converter command-line front ends"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+authors.workspace = true
+
+[features]
+# `init_rayon`: size rayon's global pool (nwd-cli, ifc-cli).
+rayon = ["dep:rayon"]
+
+[dependencies]
+rayon = { version = "1.12", optional = true }
