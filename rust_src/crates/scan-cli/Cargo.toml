@@ -13,5 +13,6 @@ path = "src/main.rs"
 [dependencies]
 scan-core = { path = "../scan-core" }
 scan-cook = { path = "../scan-cook" }
+cli-threads = { path = "../cli-threads" }
 clap = { version = "4", features = ["derive"] }
 serde_json.workspace = true

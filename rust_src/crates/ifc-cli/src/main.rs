@@ -51,10 +51,20 @@ struct Args {
     /// Parse + build geometry but write nothing.
     #[arg(short = 'x', long)]
     dry_run: bool,
+
+    /// Threads for the geometry kernel (default: every logical core; more
+    /// than the machine has is lowered to them, with a warning).
+    #[arg(short = 't', long)]
+    threads: Option<usize>,
 }
 
 fn main() -> ExitCode {
     let args = Args::parse();
+    cli_threads::init_rayon(cli_threads::resolve(
+        "--threads",
+        args.threads,
+        cli_threads::available(),
+    ));
     match run(&args) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {

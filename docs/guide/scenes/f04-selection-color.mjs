@@ -58,8 +58,9 @@ async function captureGroups(ctx) {
       { n: 2, el: { ...RB, text: 'Isolate' } },
       { n: 3, el: { ...RB, text: 'Clear Sel' } },
       { n: 4, el: { ...RB, text: 'Clear All' } },
-      { n: 5, el: { ...RB, text: 'Undo' } },
-      { n: 6, el: { ...RB, text: 'Redo' } },
+      { n: 5, el: { ...RB, text: 'Show Sel' } },
+      { n: 6, el: { ...RB, text: 'Undo' } },
+      { n: 7, el: { ...RB, text: 'Redo' } },
     ],
   });
   await ctx.shot('f04-clipselect', { crop: { el: { ...RB, section: 'Clipping Shape Select' } } });

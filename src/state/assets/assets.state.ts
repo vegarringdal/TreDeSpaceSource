@@ -1,7 +1,7 @@
 import { createStore } from '@treDeSpaceUI/lib/createStore';
 import type { NwdUnits } from '../../lib/nwd2tdp/nwdUnits';
 import type { StoreFormat } from './sourceImport';
-import { scanWorkerCap, stepWorkerDefault, workerPoolCap } from './workerPoolCap';
+import { nwdWorkerDefault, scanWorkerCap, stepWorkerDefault, workerPoolCap } from './workerPoolCap';
 
 /** One imported model asset — the file lives in OPFS
  *  `model_assets/<store>/<id>.tdp`; this metadata lives in
@@ -185,6 +185,12 @@ export interface NwdImportOptions {
    *  stores, else feet for a Revit export, metres otherwise) — the model is
    *  converted to metres. */
   units: NwdUnits;
+  /** Workers converting the file side by side (1..nwdWorkerCap() — one per spare core, up to 8;
+   *  default: what the machine's cores and memory allow). Each cooks its
+   *  share of the models: more = faster, but each keeps its own index of the
+   *  file. Files the per-root path does not take use one worker whatever
+   *  this says. */
+  workers: number;
 }
 
 export interface ScanImportOptions {
@@ -243,6 +249,7 @@ export const assetsState = createStore<AssetsState>({
     simplifyError: 0,
     fullFingerprint: false,
     units: 'auto',
+    workers: nwdWorkerDefault(),
   },
   scan: {
     panoramas: true,

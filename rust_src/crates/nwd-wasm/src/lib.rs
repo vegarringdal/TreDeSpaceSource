@@ -33,7 +33,8 @@
 use wasm_bindgen::prelude::*;
 
 use nwd_core::convert::{
-    convert_stream, convert_stream_cooked, ConvertOptions, OutputMode, UnitScale,
+    convert_stream, convert_stream_cooked, ConvertOptions, ConvertReport, OutputMode, Partition,
+    UnitScale,
 };
 
 /// Conversion options (defaults = `ConvertOptions::default()`, as in the CLI).
@@ -57,6 +58,17 @@ pub struct Options {
     /// positive value is an explicit factor (`1.0` = as stored). The factor
     /// that was applied comes back as `unitScale` in the report.
     pub unit_scale: f32,
+    /// A root estimated above this many triangles is cut into spatially
+    /// compact pieces along the file's BVH, each its own `.tdp`; 0 (the
+    /// default) = never. Bounds what one model costs to build and cook.
+    pub max_model_triangles: u32,
+    /// This worker's shard (`0 .. shards`) when several workers convert the
+    /// same file side by side; each cooks only its share of the models, and
+    /// together they write what one run writes. A file the per-root path
+    /// does not take is converted by shard 0 alone.
+    pub shard: u32,
+    /// Workers converting the file side by side (default 1).
+    pub shards: u32,
 }
 
 #[wasm_bindgen]
@@ -80,11 +92,18 @@ impl Default for Options {
             meshopt_threshold: d.meshopt_threshold,
             meshopt_target_error: d.meshopt_target_error,
             unit_scale: 0.0,
+            max_model_triangles: 0,
+            shard: 0,
+            shards: 1,
         }
     }
 }
 
 impl Options {
+    fn partition(&self) -> Partition {
+        Partition::new(self.max_model_triangles as u64, self.shard, self.shards)
+    }
+
     fn to_convert(&self) -> ConvertOptions {
         ConvertOptions {
             mode: if self.mode == 2 {
@@ -428,6 +447,10 @@ pub fn convert_streaming(
 /// NWD/NWC → cooked `.tdp` files through the same io object: every root's
 /// merged model is cooked straight from memory (no GLB) into `<root>.tdp`,
 /// plus `<root>.coarse.tdp` with `coarsen`; `status_file.json` follows last.
+/// `opts.max_model_triangles` cuts large roots into several models, and
+/// `opts.shard` / `opts.shards` restrict this call to one worker's share (a
+/// shard that has nothing to do still writes its status file, unless shard 0
+/// converts the file whole — then it writes nothing).
 #[wasm_bindgen]
 pub fn convert_streaming_tdp(
     io: JsValue,
@@ -460,16 +483,26 @@ pub fn convert_streaming_tdp(
             files.push((format!("{stem}.tdp"), full));
             Ok(files)
         };
+    let part = opts.partition();
     let opts = opts.to_convert();
     #[cfg(target_arch = "wasm32")]
     let streamed = {
         let input = IoInput::new(&io)?;
-        nwd_core::convert::convert_streamed_cooked(&input, &opts, source_name, &mut cook, &mut sink)
+        nwd_core::convert::convert_streamed_cooked_partitioned(
+            &input,
+            &opts,
+            &part,
+            source_name,
+            &mut cook,
+            &mut sink,
+        )
     };
     #[cfg(not(target_arch = "wasm32"))]
-    let streamed: nwd_core::Result<Option<nwd_core::convert::ConvertReport>> = Ok(None);
+    let streamed: nwd_core::Result<Option<ConvertReport>> = Ok(None);
     let report = match streamed {
         Ok(Some(r)) => Ok(r),
+        // shard 0 converts this file whole; the others never read it
+        Ok(None) if !part.takes_whole_file() => Ok(ConvertReport::empty()),
         Ok(None) => {
             let bytes = read_input(&io)?;
             convert_stream_cooked(&bytes, &opts, source_name, &mut cook, &mut sink)

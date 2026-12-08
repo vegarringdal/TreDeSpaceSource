@@ -1149,6 +1149,73 @@ impl Default for ConvertOptions {
     }
 }
 
+/// How a conversion's output is cut into models and shared among workers
+/// that convert the same file side by side. The default — no cut, one
+/// shard — is the plain one-model-per-root conversion.
+///
+/// Only the per-root streamed path (every large RVM-loader export) honours
+/// it. A file that takes the whole-file path is converted whole by shard 0;
+/// every other shard emits nothing, so N workers never hold N copies of it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Partition {
+    /// A root whose estimated triangle count exceeds this is cut into
+    /// spatially compact pieces along the file's BVH, each its own model;
+    /// 0 = never cut.
+    pub max_model_triangles: u64,
+    /// This worker's shard, `0 .. shards`.
+    pub shard: u32,
+    /// Workers converting the file side by side (1 = no sharding). Each
+    /// emits only the models assigned to its shard; together they emit
+    /// exactly the models one unsharded run emits, under the same names.
+    pub shards: u32,
+}
+
+impl Default for Partition {
+    fn default() -> Self {
+        Partition {
+            max_model_triangles: 0,
+            shard: 0,
+            shards: 1,
+        }
+    }
+}
+
+impl Partition {
+    /// A partition with `shard` clamped into `0 .. shards` (`shards` ≥ 1).
+    pub fn new(max_model_triangles: u64, shard: u32, shards: u32) -> Partition {
+        let shards = shards.max(1);
+        Partition {
+            max_model_triangles,
+            shard: shard.min(shards - 1),
+            shards,
+        }
+    }
+
+    /// Whether this worker converts a whole-file-path file (shard 0 does it
+    /// alone).
+    pub fn takes_whole_file(&self) -> bool {
+        self.shard == 0
+    }
+}
+
+impl ConvertReport {
+    /// The report of a shard that emitted nothing because shard 0 converts
+    /// the file whole (see [`Partition`]).
+    pub fn empty() -> ConvertReport {
+        ConvertReport {
+            geometries: 0,
+            fragments: 0,
+            placed: 0,
+            linked: 0,
+            lines: 0,
+            triangles: 0,
+            bbox_min: [f32::INFINITY; 3],
+            bbox_max: [f32::NEG_INFINITY; 3],
+            unit_scale: 1.0,
+        }
+    }
+}
+
 impl ConvertOptions {
     /// Writer options, with the RESOLVED unit factor (see [`UnitScale`]).
     pub(crate) fn glb(&self, unit_scale: f32) -> crate::glb::GlbOptions {
@@ -1197,14 +1264,49 @@ pub fn convert_stream(
     source_name: &str,
     sink: SplitSink<'_>,
 ) -> Result<ConvertReport> {
-    if let Some(report) =
-        crate::direct::convert_streamed(Input::Bytes(bytes), opts, source_name, &mut *sink, None)?
-    {
+    convert_stream_partitioned(bytes, opts, &Partition::default(), source_name, sink)
+}
+
+/// [`convert_stream`] with the output cut and shared as `part` says.
+pub fn convert_stream_partitioned(
+    bytes: &[u8],
+    opts: &ConvertOptions,
+    part: &Partition,
+    source_name: &str,
+    sink: SplitSink<'_>,
+) -> Result<ConvertReport> {
+    if let Some(report) = crate::direct::convert_streamed(
+        Input::Bytes(bytes),
+        opts,
+        part,
+        source_name,
+        &mut *sink,
+        None,
+    )? {
         return Ok(report);
+    }
+    if !part.takes_whole_file() {
+        return Ok(ConvertReport::empty());
     }
     let (_glb, _outs, report) =
         convert_inner_sink(bytes, opts, true, source_name, Some(sink), None)?;
     Ok(report)
+}
+
+/// [`convert_stream_partitioned`] for an input read by range (a native CLI
+/// reading a file on disk): a composite model is converted without the file
+/// ever being in memory whole. `Ok(None)` when the file is not one the direct
+/// path handles — nothing has been written then, and the caller converts it
+/// with [`convert_stream_partitioned`] over the whole file (only shard 0 needs
+/// to; see [`Partition`]).
+pub fn convert_streamed_partitioned(
+    input: &dyn crate::ReadAt,
+    opts: &ConvertOptions,
+    part: &Partition,
+    source_name: &str,
+    sink: SplitSink<'_>,
+) -> Result<Option<ConvertReport>> {
+    crate::direct::convert_streamed(Input::Read(input), opts, part, source_name, sink, None)
 }
 
 /// Cooks one root's merged export — handed over in memory, never serialised
@@ -1238,14 +1340,30 @@ pub fn convert_stream_cooked(
     cook: CookHook<'_>,
     sink: SplitSink<'_>,
 ) -> Result<ConvertReport> {
+    convert_stream_cooked_partitioned(bytes, opts, &Partition::default(), source_name, cook, sink)
+}
+
+/// [`convert_stream_cooked`] with the output cut and shared as `part` says.
+pub fn convert_stream_cooked_partitioned(
+    bytes: &[u8],
+    opts: &ConvertOptions,
+    part: &Partition,
+    source_name: &str,
+    cook: CookHook<'_>,
+    sink: SplitSink<'_>,
+) -> Result<ConvertReport> {
     if let Some(report) = crate::direct::convert_streamed(
         Input::Bytes(bytes),
         opts,
+        part,
         source_name,
         &mut *sink,
         Some(&mut *cook),
     )? {
         return Ok(report);
+    }
+    if !part.takes_whole_file() {
+        return Ok(ConvertReport::empty());
     }
     let (_glb, _outs, report) =
         convert_inner_sink(bytes, opts, true, source_name, Some(sink), Some(cook))?;
@@ -1265,7 +1383,28 @@ pub fn convert_streamed_cooked(
     cook: CookHook<'_>,
     sink: SplitSink<'_>,
 ) -> Result<Option<ConvertReport>> {
-    crate::direct::convert_streamed(Input::Read(input), opts, source_name, sink, Some(cook))
+    convert_streamed_cooked_partitioned(input, opts, &Partition::default(), source_name, cook, sink)
+}
+
+/// [`convert_streamed_cooked`] with the output cut and shared as `part`
+/// says. `Ok(None)` as there: the caller then converts the whole file —
+/// only on shard 0 (see [`Partition`]).
+pub fn convert_streamed_cooked_partitioned(
+    input: &dyn crate::ReadAt,
+    opts: &ConvertOptions,
+    part: &Partition,
+    source_name: &str,
+    cook: CookHook<'_>,
+    sink: SplitSink<'_>,
+) -> Result<Option<ConvertReport>> {
+    crate::direct::convert_streamed(
+        Input::Read(input),
+        opts,
+        part,
+        source_name,
+        sink,
+        Some(cook),
+    )
 }
 
 /// Emit one root's GLB in the selected mode and hand it to the emitter.
@@ -1361,6 +1500,11 @@ pub(crate) struct SplitEmitter<'s> {
     /// — those are `warnings`).
     notes: Vec<String>,
     model_json: Vec<serde_json::Value>,
+    /// The file stem the next model takes, planned by the caller over every
+    /// model of the conversion (a shard emits only some of them and must name
+    /// each as an unsharded run would). Unset = picked here, against the
+    /// models emitted so far.
+    next_stem: Option<String>,
     /// GLB checksums still being computed in the background:
     /// (index into `model_json`, the hashing thread).
     #[cfg(not(target_arch = "wasm32"))]
@@ -1393,6 +1537,7 @@ impl<'s> SplitEmitter<'s> {
             source_name: source_name.to_string(),
             notes: notes.to_vec(),
             model_json: Vec::new(),
+            next_stem: None,
             #[cfg(not(target_arch = "wasm32"))]
             pending: Vec::new(),
             #[cfg(not(target_arch = "wasm32"))]
@@ -1403,7 +1548,10 @@ impl<'s> SplitEmitter<'s> {
     /// A file name for `root_name` that no earlier root of this conversion
     /// has. Root names are not guaranteed unique (two levels / files of the
     /// same name): never let a later root overwrite an earlier file.
-    fn unique_file_name(&self, root_name: &str, ext: &str) -> String {
+    fn unique_file_name(&mut self, root_name: &str, ext: &str) -> String {
+        if let Some(stem) = self.next_stem.take() {
+            return format!("{stem}.{ext}");
+        }
         let base = sanitize_filename(root_name);
         let mut file_name = format!("{base}.{ext}");
         let mut k = 2;
@@ -1416,6 +1564,11 @@ impl<'s> SplitEmitter<'s> {
             k += 1;
         }
         file_name
+    }
+
+    /// Names the next model's file `<stem>.<ext>` (see `next_stem`).
+    pub(crate) fn plan_stem(&mut self, stem: String) {
+        self.next_stem = Some(stem);
     }
 
     /// Whether merged roots go to the cook hook instead of a GLB.
@@ -4550,6 +4703,25 @@ fn convert_inner_sink(
 }
 
 /// rvm2glb-compatible file-name sanitizer (anything non-alphanumeric → `_`).
+/// The file stems [`SplitEmitter`] would give models named `names`, emitted
+/// in this order: the sanitized name, `_2`, `_3` … on a collision.
+pub(crate) fn plan_stems<'a>(names: impl IntoIterator<Item = &'a str>) -> Vec<String> {
+    let mut taken: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut out = Vec::new();
+    for name in names {
+        let base = sanitize_filename(name);
+        let mut stem = base.clone();
+        let mut k = 2;
+        while taken.contains(&stem) {
+            stem = format!("{base}_{k}");
+            k += 1;
+        }
+        taken.insert(stem.clone());
+        out.push(stem);
+    }
+    out
+}
+
 fn sanitize_filename(s: &str) -> String {
     s.chars()
         .map(|c| {
@@ -4825,6 +4997,17 @@ fn parts_bbox(parts: &[MeshPart], gopts: &crate::glb::GlbOptions) -> ([f32; 3], 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Planned stems are the emitter's own rule applied in emission order:
+    /// sanitized names, `_2`, `_3` … on a collision.
+    #[test]
+    fn planned_stems_follow_the_emitters_collision_rule() {
+        let stems = plan_stems(["/A-PIPE", "/A-PIPE", "/A-PIPE (2)", "/A PIPE", "B"]);
+        assert_eq!(
+            stems,
+            ["_A-PIPE", "_A-PIPE_2", "_A-PIPE__2_", "_A_PIPE", "B"]
+        );
+    }
 
     /// An interned frame's record word indexes the ON-DISK record array. With
     /// AUX primitives interleaved (RVM-loader sub-models in a federated file)

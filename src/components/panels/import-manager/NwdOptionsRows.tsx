@@ -2,12 +2,13 @@ import { Checkbox, NumberInput, Select } from '@treDeSpaceUI/widgets';
 import { NWD_UNITS } from '../../../lib/nwd2tdp/nwdUnits';
 import { assetsActions as act } from '../../../state/assets/assets.actions';
 import { assetsState } from '../../../state/assets/assets.state';
+import { nwdWorkerCap, nwdWorkerDefault } from '../../../state/assets/workerPoolCap';
 import { NwdSimplifyRows } from './NwdSimplifyRows';
 
 const LABEL_WIDTH = 64;
 
 /** The Navisworks section's conversion options: normals, lines, vertex cleanup,
- *  simplification. */
+ *  simplification, workers. */
 export function NwdOptionsRows() {
   const { nwd } = assetsState.use();
 
@@ -76,6 +77,19 @@ export function NwdOptionsRows() {
         />
       )}
       <NwdSimplifyRows labelWidth={LABEL_WIDTH} />
+      <NumberInput
+        label="Workers"
+        labelPosition="left"
+        labelWidth={LABEL_WIDTH}
+        tooltip={`Workers converting the file side by side, each cooking its share of the models: more = faster, more memory — each keeps its own index of the file. Large roots are cut into several models so the work can be shared. At most one per core this machine can spare, up to 8 (${nwdWorkerCap()} here); default ${nwdWorkerDefault()}, by cores and memory. Lower it if a large file runs the tab out of memory; a failed run is retried on one worker`}
+        value={nwd.workers}
+        min={1}
+        max={nwdWorkerCap()}
+        step={1}
+        decShortcut="assets.nwd.workers.dec"
+        incShortcut="assets.nwd.workers.inc"
+        onChange={(v) => act.setNwdOptions({ workers: v })}
+      />
       <Checkbox
         label="Full fingerprint"
         shortcut="assets.nwd.fullFingerprint"

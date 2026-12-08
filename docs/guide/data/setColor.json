@@ -9,21 +9,21 @@
           "n": 1,
           "x": 9,
           "y": 32,
-          "w": 61.015625,
+          "w": 59.921875,
           "h": 24
         },
         {
           "n": 2,
-          "x": 76.015625,
+          "x": 74.921875,
           "y": 32,
-          "w": 75.03125,
+          "w": 73.609375,
           "h": 24
         },
         {
           "n": 3,
-          "x": 157.046875,
+          "x": 154.53125,
           "y": 32,
-          "w": 64.125,
+          "w": 62.953125,
           "h": 24
         },
         {
@@ -37,7 +37,7 @@
           "n": 5,
           "x": 18,
           "y": 105,
-          "w": 189.046875,
+          "w": 175.796875,
           "h": 16
         },
         {
@@ -56,54 +56,56 @@
         },
         {
           "n": 8,
-          "x": 38.546875,
+          "x": 43.09375,
           "y": 723,
-          "w": 67.46875,
+          "w": 65.78125,
           "h": 24
         },
         {
           "n": 9,
-          "x": 114.015625,
+          "x": 116.875,
           "y": 723,
-          "w": 66.796875,
+          "w": 66.1875,
           "h": 24
         },
         {
           "n": 10,
-          "x": 188.8125,
+          "x": 191.0625,
           "y": 723,
-          "w": 95.265625,
+          "w": 91.3125,
           "h": 24
         },
         {
           "n": 11,
-          "x": 292.078125,
+          "x": 290.375,
           "y": 723,
-          "w": 89.359375,
+          "w": 86.53125,
           "h": 24
         }
-      ]
+      ],
+      "fromGpu": true
     },
     "setcolor-open": {
-      "w": 792,
+      "w": 783,
       "h": 111,
       "gpu": false,
       "marks": [
         {
           "n": 1,
-          "x": 687.203125,
+          "x": 678.671875,
           "y": 7,
           "w": 96,
           "h": 22
         },
         {
           "n": 2,
-          "x": 534.90625,
+          "x": 521.09375,
           "y": 57.328125,
-          "w": 104.921875,
+          "w": 101.625,
           "h": 21.328125
         }
-      ]
+      ],
+      "fromGpu": true
     },
     "setcolor-ghost-rules": {
       "w": 410,
@@ -112,26 +114,27 @@
       "marks": [
         {
           "n": 1,
-          "x": 206.046875,
+          "x": 192.796875,
           "y": 11,
-          "w": 87.3125,
+          "w": 79.28125,
           "h": 16
         },
         {
           "n": 2,
-          "x": 319.359375,
+          "x": 320.078125,
           "y": 81,
           "w": 20,
           "h": 20
         },
         {
           "n": 3,
-          "x": 363.359375,
+          "x": 364.078125,
           "y": 9,
-          "w": 33.640625,
+          "w": 32.921875,
           "h": 20
         }
-      ]
+      ],
+      "fromGpu": true
     },
     "setcolor-one-color": {
       "w": 414,
@@ -159,7 +162,8 @@
           "w": 156,
           "h": 24
         }
-      ]
+      ],
+      "fromGpu": true
     },
     "setcolor-one-level": {
       "w": 412,
@@ -189,7 +193,8 @@
           "h": 24,
           "at": "tr"
         }
-      ]
+      ],
+      "fromGpu": true
     },
     "setcolor-one-run": {
       "w": 414,
@@ -200,17 +205,18 @@
           "n": 1,
           "x": 6,
           "y": 6,
-          "w": 61.015625,
+          "w": 59.921875,
           "h": 24
         },
         {
           "n": 2,
-          "x": 215.6875,
+          "x": 198.828125,
           "y": 79,
-          "w": 79.671875,
+          "w": 75.25,
           "h": 16
         }
-      ]
+      ],
+      "fromGpu": true
     },
     "setcolor-hide-mode": {
       "w": 418,
@@ -224,10 +230,11 @@
           "w": 392,
           "h": 28
         }
-      ]
+      ],
+      "fromGpu": true
     },
     "setcolor-pick-tree": {
-      "w": 218,
+      "w": 219,
       "h": 321,
       "gpu": false,
       "marks": [
@@ -235,10 +242,11 @@
           "n": 1,
           "x": 83,
           "y": 231,
-          "w": 125.4375,
+          "w": 126.328125,
           "h": 16
         }
-      ]
+      ],
+      "fromGpu": true
     },
     "setcolor-pick-row": {
       "w": 396,
@@ -259,7 +267,8 @@
           "w": 312,
           "h": 24
         }
-      ]
+      ],
+      "fromGpu": true
     },
     "setcolor-multi": {
       "w": 414,
@@ -288,7 +297,8 @@
           "w": 156,
           "h": 24
         }
-      ]
+      ],
+      "fromGpu": true
     },
     "setcolor-combine": {
       "w": 414,
@@ -318,12 +328,13 @@
         },
         {
           "n": 4,
-          "x": 223.3125,
+          "x": 207.53125,
           "y": 13,
-          "w": 72.046875,
+          "w": 66.546875,
           "h": 16
         }
-      ]
+      ],
+      "fromGpu": true
     },
     "setcolor-ghost-viewport": {
       "w": 713,
@@ -396,6 +407,13 @@
         "label": "Run mode",
         "icon": "",
         "tooltip": "Reset model — clears every existing color, opacity and hidden override before the rules run (like Alt+R).\n\nAppend only — layers the rules on top of what is already colored.\n\nHide model — hides EVERYTHING first; the rules unhide and color only what they match.",
+        "keys": ""
+      },
+      {
+        "section": "Each rule",
+        "label": "Select by this rule",
+        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-select-all \"><path d=\"M8 9a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1l0 -6\"></path><path d=\"M12 20v.01\"></path><path d=\"M16 20v.01\"></path><path d=\"M8 20v.01\"></path><path d=\"M4 20v.01\"></path><path d=\"M4 16v.01\"></path><path d=\"M4 12v.01\"></path><path d=\"M4 8v.01\"></path><path d=\"M4 4v.01\"></path><path d=\"M8 4v.01\"></path><path d=\"M12 4v.01\"></path><path d=\"M16 4v.01\"></path><path d=\"M20 4v.01\"></path><path d=\"M20 8v.01\"></path><path d=\"M20 12v.01\"></path><path d=\"M20 16v.01\"></path><path d=\"M20 20v.01\"></path></svg>",
+        "tooltip": "Select what ONLY this rule matches — even when it is Off. Nothing is coloured",
         "keys": ""
       },
       {
@@ -610,5 +628,5 @@
       }
     ]
   },
-  "appVersion": "0.26.12"
+  "appVersion": "0.26.16"
 }

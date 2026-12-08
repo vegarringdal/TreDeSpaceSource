@@ -636,6 +636,15 @@ export const HOTKEYS: HotkeyDef[] = [
     run: () => void viewerActions.clearAllOverrides(),
   },
   {
+    id: 'selection.toggleShowSelAfterReset',
+    category: 'Selection',
+    label: 'Toggle Show Sel after reset',
+    defaultKeys: 'ALT 1782',
+    description:
+      'On: resets, unhides, Clear All and color undo / redo show the selection color on the selection. Off: the selected items keep their own color until the next selection',
+    run: () => viewerActions.toggleShowSelAfterReset(),
+  },
+  {
     id: 'color.clearSel',
     category: 'Color',
     label: 'Reset selection color',
@@ -3989,7 +3998,8 @@ export const HOTKEYS: HotkeyDef[] = [
     category: 'Hierarchy',
     label: 'Select parent',
     defaultKeys: 'U',
-    description: 'Walk the selection up to its parent in the tree — past the model root through its import folders',
+    description:
+      'Walk the last selected node up to its parent in the tree — past the model root through its import folders. After a ctrl+click only that node moves; the rest of the selection stays',
     run: () => void viewerActions.navUp(),
   },
   {
@@ -3997,7 +4007,8 @@ export const HOTKEYS: HotkeyDef[] = [
     category: 'Hierarchy',
     label: 'Select child',
     defaultKeys: 'P',
-    description: 'Walk the selection back down toward the picked item',
+    description:
+      'Walk the last selected node back down toward the picked item (keeps the rest of a ctrl+click selection)',
     run: () => void viewerActions.navDown(),
   },
   {

@@ -1,5 +1,7 @@
-# Vendored fork of tess2-rust 1.1.8 (https://github.com/larsbrubaker/tess2-rust,
-# MIT). The only change from upstream is making the sweep's region accessors
+# Vendored fork of tess2-rust 1.1.8 (https://github.com/larsbrubaker/tess2-rust).
+# Licence: SGI Free Software License B 2.0, as its LICENSE file, README and every
+# source header say; upstream's crate metadata says MIT, which is wrong. The
+# only change from upstream is making the sweep's region accessors
 # fail soft (set an `aborted` flag + return a dummy) instead of `unwrap()`-ing a
 # freed region, so a degenerate contour can't panic. That matters on wasm, where
 # `panic = "abort"` means a panic aborts the whole module (no `catch_unwind`).
@@ -10,7 +12,7 @@ version = "1.1.8"
 edition = "2021"
 rust-version = "1.70"
 description = "Pure Rust port of libtess2 (vendored fork: fail-soft region access)"
-license = "MIT"
+license = "SGI-B-2.0"
 repository = "https://github.com/larsbrubaker/tess2-rust"
 
 [lib]

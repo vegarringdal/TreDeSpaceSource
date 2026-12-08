@@ -12,6 +12,8 @@ use std::process::ExitCode;
 
 use clap::Parser;
 
+mod run;
+
 #[derive(Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
 enum ModeArg {
     Merged,
@@ -124,6 +126,44 @@ struct Cli {
     /// `-o` names the output DIRECTORY (default: `<input stem>_merged/`).
     #[arg(long, value_enum, default_value_t = ModeArg::Merged)]
     mode: ModeArg,
+
+    /// Cut a root estimated above this many triangles into spatially compact
+    /// pieces along the file's BVH, each its own model (0 = never). Only
+    /// files that take the per-root streamed path are cut.
+    #[arg(long = "split-tris", default_value_t = 0)]
+    split_tris: u64,
+
+    /// Convert only shard K of N (`K/N`, K from 0): the models are dealt out
+    /// over N workers, and the N runs together write exactly what one
+    /// unsharded run writes. A whole-file-path file is converted by shard 0
+    /// alone.
+    #[arg(long, value_parser = parse_shard)]
+    shard: Option<(u32, u32)>,
+
+    /// Convert on W workers side by side, each cooking its share of the
+    /// models (as the browser import does); together they write the files
+    /// one worker writes. Pair it with `--split-tris` (the browser uses
+    /// 4000000) so a large root is shared too. At most the machine's logical
+    /// cores; files that are converted whole use one.
+    #[arg(short = 'w', long, default_value_t = 1, conflicts_with = "shard")]
+    workers: usize,
+
+    /// Threads the decoding runs on, shared by the workers (default: every
+    /// logical core). More than the machine has is lowered to them, with a
+    /// warning.
+    #[arg(short = 't', long)]
+    threads: Option<usize>,
+}
+
+/// `--shard K/N`.
+fn parse_shard(s: &str) -> Result<(u32, u32), String> {
+    let (k, n) = s.split_once('/').ok_or("expected K/N, e.g. 0/4")?;
+    let k: u32 = k.trim().parse().map_err(|_| "K must be a number")?;
+    let n: u32 = n.trim().parse().map_err(|_| "N must be a number")?;
+    if n == 0 || k >= n {
+        return Err("expected 0 <= K < N".into());
+    }
+    Ok((k, n))
 }
 
 /// `--units`: a named unit, `auto` / `asis`, or a positive factor.
@@ -165,6 +205,12 @@ fn main() -> ExitCode {
         part_colors: cli.part_colors,
         unit_scale: cli.units,
     };
+    let diagnostic =
+        cli.dump.is_some() || cli.names || cli.tree || cli.tree_md || cli.props || cli.inspect;
+    if !diagnostic {
+        return run::run(&cli, &opts);
+    }
+    // The diagnostic modes below read the whole file; conversion does not.
     let bytes = match std::fs::read(&cli.input) {
         Ok(b) => b,
         Err(e) => {
@@ -450,75 +496,7 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
 
-    // Convert (always per-root: mode merged|standard) — purely from parsing
-    // the NWD, streaming each output file straight to disk.
-    let dir = cli.output.clone().unwrap_or_else(|| {
-        PathBuf::from(format!(
-            "{}_{}",
-            cli.input.file_stem().unwrap_or_default().to_string_lossy(),
-            if cli.tdp { "tdp" } else { "merged" }
-        ))
-    });
-    if let Err(e) = std::fs::create_dir_all(&dir) {
-        eprintln!("failed to create {}: {e}", dir.display());
-        return ExitCode::FAILURE;
-    }
-    let source_name = cli
-        .input
-        .file_name()
-        .map(|s| s.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    let mut write_err: Option<String> = None;
-    let (tdp, coarse, normals) = (cli.tdp, cli.coarse, cli.include_normals);
-    let mut sink = |name: &str, data: &[u8]| -> nwd_core::Result<()> {
-        let mut outs: Vec<(String, Vec<u8>)> = Vec::new();
-        match name.strip_suffix(".glb").filter(|_| tdp) {
-            Some(stem) => {
-                let (full, c) = cook_glb(data, normals, coarse).map_err(|e| {
-                    write_err = Some(format!("cooking {name} failed: {e}"));
-                    nwd_core::Error::Decode(e)
-                })?;
-                outs.push((format!("{stem}.tdp"), full));
-                if let Some(c) = c {
-                    outs.push((format!("{stem}.coarse.tdp"), c));
-                }
-            }
-            None => outs.push((name.to_string(), data.to_vec())),
-        }
-        for (file, bytes) in outs {
-            let path = dir.join(&file);
-            std::fs::write(&path, &bytes).map_err(|e| {
-                write_err = Some(format!("failed to write {}: {e}", path.display()));
-                nwd_core::Error::Io(e)
-            })?;
-            println!("wrote {} ({} bytes)", path.display(), bytes.len());
-        }
-        Ok(())
-    };
-    match nwd_core::convert::convert_stream(&bytes, &opts, &source_name, &mut sink) {
-        Ok(report) => {
-            println!(
-                "geometries: {}  fragments: {}  meshes: {}  linked: {}  lines: {}  triangles: {}",
-                report.geometries,
-                report.fragments,
-                report.placed,
-                report.linked,
-                report.lines,
-                report.triangles
-            );
-            if report.unit_scale != 1.0 {
-                println!("units: geometry scaled × {}", report.unit_scale);
-            }
-            ExitCode::SUCCESS
-        }
-        Err(e) => {
-            match write_err {
-                Some(w) => eprintln!("{w}"),
-                None => eprintln!("conversion error: {e}"),
-            }
-            ExitCode::FAILURE
-        }
-    }
+    ExitCode::SUCCESS
 }
 
 /// GLB → cooked `.tdp` (+ coarse variant), with the RVM converter's cook

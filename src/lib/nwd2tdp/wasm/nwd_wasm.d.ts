@@ -19,6 +19,12 @@ export class Options {
      * Width of the line crosses, in output units (metres).
      */
     line_width: number;
+    /**
+     * A root estimated above this many triangles is cut into spatially
+     * compact pieces along the file's BVH, each its own `.tdp`; 0 (the
+     * default) = never. Bounds what one model costs to build and cook.
+     */
+    max_model_triangles: number;
     meshopt_target_error: number;
     meshopt_threshold: number;
     /**
@@ -26,6 +32,17 @@ export class Options {
      * 2 = standard. (1/3 = instanced modes, not implemented for NWD.)
      */
     mode: number;
+    /**
+     * This worker's shard (`0 .. shards`) when several workers convert the
+     * same file side by side; each cooks only its share of the models, and
+     * together they write what one run writes. A file the per-root path
+     * does not take is converted by shard 0 alone.
+     */
+    shard: number;
+    /**
+     * Workers converting the file side by side (default 1).
+     */
+    shards: number;
     /**
      * Unit factor, model units → metres. `0.0` (the default) = automatic:
      * the unit the file's trailers store (metres, centimetres, feet …),
@@ -46,6 +63,10 @@ export function convert_streaming(io: any, opts: Options, source_name: string): 
  * NWD/NWC → cooked `.tdp` files through the same io object: every root's
  * merged model is cooked straight from memory (no GLB) into `<root>.tdp`,
  * plus `<root>.coarse.tdp` with `coarsen`; `status_file.json` follows last.
+ * `opts.max_model_triangles` cuts large roots into several models, and
+ * `opts.shard` / `opts.shards` restrict this call to one worker's share (a
+ * shard that has nothing to do still writes its status file, unless shard 0
+ * converts the file whole — then it writes nothing).
  */
 export function convert_streaming_tdp(io: any, opts: Options, source_name: string, compute_normals: boolean, coarsen: boolean): string;
 
@@ -62,9 +83,12 @@ export interface InitOutput {
     readonly __wbg_get_options_include_line: (a: number) => number;
     readonly __wbg_get_options_include_normals: (a: number) => number;
     readonly __wbg_get_options_line_width: (a: number) => number;
+    readonly __wbg_get_options_max_model_triangles: (a: number) => number;
     readonly __wbg_get_options_meshopt_target_error: (a: number) => number;
     readonly __wbg_get_options_meshopt_threshold: (a: number) => number;
     readonly __wbg_get_options_mode: (a: number) => number;
+    readonly __wbg_get_options_shard: (a: number) => number;
+    readonly __wbg_get_options_shards: (a: number) => number;
     readonly __wbg_get_options_unit_scale: (a: number) => number;
     readonly __wbg_options_free: (a: number, b: number) => void;
     readonly __wbg_set_options_cleanup_position: (a: number, b: number) => void;
@@ -72,9 +96,12 @@ export interface InitOutput {
     readonly __wbg_set_options_include_line: (a: number, b: number) => void;
     readonly __wbg_set_options_include_normals: (a: number, b: number) => void;
     readonly __wbg_set_options_line_width: (a: number, b: number) => void;
+    readonly __wbg_set_options_max_model_triangles: (a: number, b: number) => void;
     readonly __wbg_set_options_meshopt_target_error: (a: number, b: number) => void;
     readonly __wbg_set_options_meshopt_threshold: (a: number, b: number) => void;
     readonly __wbg_set_options_mode: (a: number, b: number) => void;
+    readonly __wbg_set_options_shard: (a: number, b: number) => void;
+    readonly __wbg_set_options_shards: (a: number, b: number) => void;
     readonly __wbg_set_options_unit_scale: (a: number, b: number) => void;
     readonly convert_streaming: (a: any, b: number, c: number, d: number) => [number, number, number, number];
     readonly convert_streaming_tdp: (a: any, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];

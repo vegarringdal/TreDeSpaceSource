@@ -5,7 +5,7 @@ import type { PackedNames } from '../../lib/color/packedNames';
 import type { FitBoundsMode } from '../../lib/math/clipFit';
 import { sceneCenterOf } from '../../lib/math/clipPlane';
 import type { SelectShape, SelectShapeMode } from '../../lib/math/shapeBounds';
-import type { ColorRuleSpec, StateUpdate } from '../../lib/modeldb/modeldbWorker';
+import type { ColorRuleSpec, NavTarget, StateUpdate } from '../../lib/modeldb/modeldbWorker';
 import type { Renderer } from '../../lib/render/renderer';
 import { startTrace, traceEnabled } from '../../lib/trace';
 import { emitTreeSelect } from '../../lib/treeSelectEvent';
@@ -71,10 +71,20 @@ export async function refreshSelection(): Promise<void> {
 // path — its import-folder levels (the top folder under the plant band first),
 // then the entry chain from the model root down to the node. U walks up toward
 // the top folder, P walks back down toward the originally-picked node.
+// A ctrl+click that ADDS a node anchors there too, but additively: U/P then
+// swap only that node and keep the rest of the multi-selection (the worker
+// keeps the item base, navKeys the tree-highlight keys).
 type NavStep = Readonly<{ kind: 'folder'; group: string }> | Readonly<{ kind: 'entry'; entry: number }>;
-let navAnchor: { model: number; store: string; steps: readonly NavStep[] } | null = null;
+type NavAnchor = Readonly<{ model: number; store: string; steps: readonly NavStep[]; isAdditive: boolean }>;
+type NavKeys = Readonly<{ actives: readonly string[]; activeGroups: readonly string[] }>;
+let navAnchor: NavAnchor | null = null;
 let navDepth = 0;
 let navAnchorSeq = 0;
+/** Additive mode: the highlight keys without the navigating node (`base`), and
+ *  the arrays the last step left in selectionState (`seen`) — a different
+ *  reference means the selection changed by other means, so the base is
+ *  re-derived from what is selected now. */
+let navKeys: Readonly<{ base: NavKeys; seen: NavKeys }> | null = null;
 
 /** Cumulative folder paths of an import group: "A/B" → ["A", "A/B"] — one
  *  per folder row the tree shows above the model (same split as its reveal). */
@@ -89,15 +99,51 @@ function folderLevels(group: string): string[] {
   return levels;
 }
 
-/** Anchor U/P at a node. The placement lookup is async, so a newer anchor
- *  that lands first wins — a slow older one never overwrites it. */
-async function setNavAnchor(model: number, path: number[]): Promise<void> {
-  const seq = ++navAnchorSeq;
+function navTargetAt(anchor: NavAnchor, depth: number): NavTarget {
+  const step = anchor.steps[depth - 1];
+  if (step.kind === 'folder') {
+    return { kind: 'folder', group: step.group, store: anchor.store || undefined };
+  }
+
+  return { kind: 'entry', model: anchor.model, entry: step.entry };
+}
+
+/** The selectionState key a target highlights under: actives for an entry,
+ *  activeGroups for a folder. */
+function navKeyOf(t: NavTarget): string {
+  return t.kind === 'entry' ? `${t.model}:${t.entry}` : groupSelKey(t.group, t.store);
+}
+
+function currentNavKeys(): NavKeys {
+  const { actives, activeGroups } = selectionState.get();
+  return { actives, activeGroups };
+}
+
+/** The highlight keys of the selection without `key`. */
+function navKeysWithout(key: string): NavKeys {
+  const { actives, activeGroups } = currentNavKeys();
+  return { actives: actives.filter((k) => k !== key), activeGroups: activeGroups.filter((g) => g !== key) };
+}
+
+/** Drop the U/P anchor (and cancel one still being set). */
+async function clearNavAnchor(): Promise<void> {
+  navAnchorSeq++;
+  navAnchor = null;
+  navDepth = 0;
+  navKeys = null;
+  await db.navRelease();
+}
+
+/** Anchor U/P at a node — `isAdditive` for a ctrl+click that added it. The
+ *  placement lookup is async, so a newer anchor that lands first wins — a
+ *  slow older one never overwrites it. */
+async function setNavAnchor(model: number, path: number[], isAdditive = false): Promise<void> {
   if (!path.length) {
-    navAnchor = null;
-    navDepth = 0;
+    await clearNavAnchor();
     return;
   }
+
+  const seq = ++navAnchorSeq;
   const placement = await db.modelPlacement(model);
   if (seq !== navAnchorSeq) {
     return;
@@ -106,37 +152,84 @@ async function setNavAnchor(model: number, path: number[]): Promise<void> {
     ...folderLevels(placement?.group ?? '').map((group): NavStep => ({ kind: 'folder', group })),
     ...path.map((entry): NavStep => ({ kind: 'entry', entry })),
   ];
-  navAnchor = { model, store: placement?.store ?? '', steps };
+  navAnchor = { model, store: placement?.store ?? '', steps, isAdditive };
   navDepth = steps.length;
+  if (!isAdditive) {
+    navKeys = null;
+    await db.navRelease();
+    return;
+  }
+
+  const node = navTargetAt(navAnchor, navDepth);
+  navKeys = { base: navKeysWithout(navKeyOf(node)), seen: currentNavKeys() };
+  await db.navCapture(node);
 }
 
-/** Select the node at the current nav depth WITHOUT resetting the anchor. A
- *  folder level selects the folder as a click on its row under the model's
- *  plant band does (scoped to that store). */
-async function navSelect() {
+/** Step the nav depth by `delta` and select that level WITHOUT resetting the
+ *  anchor. A folder level selects the folder as a click on its row under the
+ *  model's plant band does (scoped to that store). */
+async function navStep(delta: number): Promise<void> {
   if (!navAnchor) {
     return;
   }
-  const { model, store, steps } = navAnchor;
-  const step = steps[navDepth - 1];
-  if (step.kind === 'folder') {
-    emitTreeSelect(-1, -1, step.group); // host event + SQL Detail, as a folder row click
-    await viewerActions.selectGroup(step.group, store || undefined);
+  const next = navDepth + delta;
+  if (next < 1 || next > navAnchor.steps.length) {
     return;
   }
 
-  const subPath = steps.slice(0, navDepth).flatMap((s) => (s.kind === 'entry' ? [s.entry] : []));
-  const entry = step.entry;
-  emitTreeSelect(model, entry); // host event + SQL Detail: U/P changed what is selected
-  applyStateUpdates(await db.selectSubtree(model, entry));
-  viewerState.set({ suppressTintOnOverride: false });
+  const from = navTargetAt(navAnchor, navDepth);
+  navDepth = next;
+  const to = navTargetAt(navAnchor, navDepth);
+  const reveal = {
+    model: navAnchor.model,
+    path: navAnchor.steps.slice(0, navDepth).flatMap((s) => (s.kind === 'entry' ? [s.entry] : [])),
+  };
+  if (to.kind === 'folder') {
+    emitTreeSelect(-1, -1, to.group); // host event + SQL Detail, as a folder row click
+  } else {
+    emitTreeSelect(to.model, to.entry); // host event + SQL Detail: U/P changed what is selected
+  }
+  if (navAnchor.isAdditive) {
+    await navSwapAdditive(from, to, reveal);
+    return;
+  }
+
+  if (to.kind === 'folder') {
+    await viewerActions.selectGroup(to.group, to.store);
+    return;
+  }
+
+  applyStateUpdates(await db.selectSubtree(to.model, to.entry));
+  viewerState.set({ tintSuppress: 'none' });
+  selectionState.set({ activeGroup: null, activeGroups: [], actives: [`${to.model}:${to.entry}`], reveal });
+  await refreshSelectionMeta({ model: to.model, entry: to.entry });
+}
+
+/** Additive U/P step: swap `from` for `to`, keep the rest of the selection. */
+async function navSwapAdditive(
+  from: NavTarget,
+  to: NavTarget,
+  reveal: { model: number; path: number[] },
+): Promise<void> {
+  applyStateUpdates(await db.navSwap(from, to));
+  viewerState.set({ tintSuppress: 'none' });
+  const now = currentNavKeys();
+  const isFresh =
+    navKeys !== null && navKeys.seen.actives === now.actives && navKeys.seen.activeGroups === now.activeGroups;
+  const base = isFresh && navKeys ? navKeys.base : navKeysWithout(navKeyOf(from));
+  const key = navKeyOf(to);
+  const keys: NavKeys = {
+    actives: to.kind === 'entry' ? [...new Set([...base.actives, key])] : base.actives,
+    activeGroups: to.kind === 'folder' ? [...new Set([...base.activeGroups, key])] : base.activeGroups,
+  };
   selectionState.set({
     activeGroup: null,
-    activeGroups: [],
-    actives: [`${model}:${entry}`],
-    reveal: { model, path: subPath },
+    actives: [...keys.actives],
+    activeGroups: [...keys.activeGroups],
+    ...(to.kind === 'entry' ? { reveal } : {}),
   });
-  await refreshSelectionMeta({ model, entry });
+  navKeys = { base, seen: currentNavKeys() };
+  await refreshSelectionMeta(to.kind === 'entry' ? { model: to.model, entry: to.entry } : null);
 }
 
 /** Load cooked model bytes into the viewer. Returns the renderer slot index
@@ -261,6 +354,15 @@ export async function applyWorkerStateResult(updates: StateUpdate[], transforms?
   await refreshSelectionMeta();
   // a snapshot that replaced the states dropped any temporary isolate's record
   await viewerActions.syncTempIsolate();
+}
+
+/** After a reset / unhide / color undo: with Show Sel off (Selection Color
+ *  ribbon › Reset) the selected items show their own color, not the tint —
+ *  until the next selection. On, the tint shows as usual. */
+function holdTintAfterReset(): void {
+  if (!viewerState.get().showSelAfterReset) {
+    viewerState.set({ tintSuppress: 'all' });
+  }
 }
 
 async function refreshSelectionMeta(active: SelectionStateActive = null) {
@@ -445,7 +547,7 @@ export const viewerActions = {
   /** Tree click: select every item under (model, entry). */
   async selectSubtree(model: number, entry: number) {
     applyStateUpdates(await db.selectSubtree(model, entry));
-    viewerState.set({ suppressTintOnOverride: false });
+    viewerState.set({ tintSuppress: 'none' });
     selectionState.set({ activeGroup: null, activeGroups: [], actives: [`${model}:${entry}`] });
     // anchor U/P at the clicked node's full ancestor path so U walks up and P
     // returns to the manually-selected node
@@ -473,22 +575,15 @@ export const viewerActions = {
     selectionState.set({ reveal: { model, path: path.slice(0, idx + 1) } });
   },
 
-  /** U hotkey: select the parent of the current selection — past the model
-   *  root into its import folders, up to the top folder under the plant band. */
+  /** U hotkey: select the parent of the last selected node — past the model
+   *  root into its import folders, up to the top folder under the plant band.
+   *  After a ctrl+click only that node moves; the rest of the selection stays. */
   async navUp() {
-    if (!navAnchor || navDepth <= 1) {
-      return;
-    }
-    navDepth--;
-    await navSelect();
+    await navStep(-1);
   },
   /** P hotkey: walk back down (folders, then entries) toward the originally-picked item. */
   async navDown() {
-    if (!navAnchor || navDepth >= navAnchor.steps.length) {
-      return;
-    }
-    navDepth++;
-    await navSelect();
+    await navStep(1);
   },
 
   /** The tree-view path (import folders first, then the entry chain, top →
@@ -549,7 +644,7 @@ export const viewerActions = {
       applyStateUpdates(await db.clearSelection());
     }
     applyStateUpdates(await db.addSubtrees(hits.map((h) => ({ model: h.model, entry: h.entry }))));
-    viewerState.set({ suppressTintOnOverride: false });
+    viewerState.set({ tintSuppress: 'none' });
     const focus = opts.focus;
     const first = (focus && hits.find((h) => h.model === focus.model && h.entry === focus.entry)) || hits[0];
     const keys = [...new Set(hits.map((h) => `${h.model}:${h.entry}`))];
@@ -573,7 +668,7 @@ export const viewerActions = {
     if (r.matched === 0) {
       return { matched: 0, missed: r.missed };
     }
-    viewerState.set({ suppressTintOnOverride: false });
+    viewerState.set({ tintSuppress: 'none' });
     const actives: string[] = new Array(r.matched);
     for (let i = 0; i < r.matched; i++) {
       actives[i] = `${r.pairs[i * 2]}:${r.pairs[i * 2 + 1]}`;
@@ -593,7 +688,7 @@ export const viewerActions = {
   async toggleSubtree(model: number, entry: number) {
     const { updates, added } = await db.modifySubtreeSelection(model, entry, 'toggle');
     applyStateUpdates(updates);
-    viewerState.set({ suppressTintOnOverride: false });
+    viewerState.set({ tintSuppress: 'none' });
     const key = `${model}:${entry}`;
     // Toggling OFF a node that sits under an ACTIVE root (a Shift range over an
     // expanded parent and its children puts the parent in `actives`): the tree
@@ -614,6 +709,13 @@ export const viewerActions = {
       }
       return { activeGroup: null, actives: added ? [...actives, key] : actives };
     });
+    // an added node becomes what U/P walk from (additively); a removed one
+    // leaves nothing sensible to walk from
+    if (added) {
+      await setNavAnchor(model, await db.pathForEntry(model, entry), true);
+    } else {
+      await clearNavAnchor();
+    }
     await refreshSelectionMeta(added ? { model, entry } : undefined);
   },
 
@@ -623,7 +725,7 @@ export const viewerActions = {
       return;
     }
     applyStateUpdates(await db.addSubtrees(pairs));
-    viewerState.set({ suppressTintOnOverride: false });
+    viewerState.set({ tintSuppress: 'none' });
     const keys = pairs.map((p) => `${p.model}:${p.entry}`);
     selectionState.set((p) => ({
       activeGroup: null,
@@ -638,7 +740,7 @@ export const viewerActions = {
   async toggleGroup(group: string, store?: string) {
     const { updates, added, roots } = await db.modifyGroupSelection(group, store);
     applyStateUpdates(updates);
-    viewerState.set({ suppressTintOnOverride: false });
+    viewerState.set({ tintSuppress: 'none' });
     const gk = groupSelKey(group, store);
     const keys = new Set(roots.map((r) => `${r.model}:${r.entry}`));
     // same descendant pruning as toggleSubtree, per model of the removed roots
@@ -667,7 +769,7 @@ export const viewerActions = {
    *  to one plant's copy of the folder (band-scoped rows). */
   async selectGroup(group: string, store?: string) {
     applyStateUpdates(await db.selectGroup(group, store));
-    viewerState.set({ suppressTintOnOverride: false });
+    viewerState.set({ tintSuppress: 'none' });
     selectionState.set({ activeGroup: groupSelKey(group, store), activeGroups: [], actives: [] });
     await refreshSelectionMeta(null);
   },
@@ -703,7 +805,7 @@ export const viewerActions = {
       return;
     }
     applyStateUpdates(await db.selectItems(hit.model, Uint32Array.from([hit.item])));
-    viewerState.set({ suppressTintOnOverride: false });
+    viewerState.set({ tintSuppress: 'none' });
     const active = path.length ? { model: hit.model, entry: path[path.length - 1] } : null;
     selectionState.set({
       reveal: path.length ? { model: hit.model, path } : null,
@@ -843,7 +945,7 @@ export const viewerActions = {
 
   async invertSelection() {
     applyStateUpdates(await db.invertSelection());
-    viewerState.set({ suppressTintOnOverride: false });
+    viewerState.set({ tintSuppress: 'none' });
     selectionState.set({ activeGroup: null, activeGroups: [], actives: [] });
     await refreshSelectionMeta(null);
   },
@@ -853,7 +955,7 @@ export const viewerActions = {
    *  to the new selection count. */
   async selectByShapes(shapes: SelectShape[], mode: SelectShapeMode): Promise<number> {
     applyStateUpdates(await db.selectByShapes(shapes, mode));
-    viewerState.set({ suppressTintOnOverride: false });
+    viewerState.set({ tintSuppress: 'none' });
     selectionState.set({ activeGroup: null, activeGroups: [], actives: [], reveal: null });
     await refreshSelectionMeta(null);
     return selectionState.get().count;
@@ -863,7 +965,7 @@ export const viewerActions = {
    *  panel's Select — nothing is coloured). Resolves to the new count. */
   async selectByColorRules(rules: ColorRuleSpec[]): Promise<number> {
     applyStateUpdates(await db.selectByColorRules(rules));
-    viewerState.set({ suppressTintOnOverride: false });
+    viewerState.set({ tintSuppress: 'none' });
     selectionState.set({ activeGroup: null, activeGroups: [], actives: [], reveal: null });
     await refreshSelectionMeta(null);
     return selectionState.get().count;
@@ -877,11 +979,13 @@ export const viewerActions = {
 
   async resetOpacity() {
     applyStateUpdates(await db.resetOpacityOnSelection());
+    holdTintAfterReset();
     await refreshSelectionMeta(undefined);
   },
 
   async resetAllOpacity() {
     applyStateUpdates(await db.resetAllOpacity());
+    holdTintAfterReset();
     await refreshSelectionMeta(undefined);
   },
 
@@ -928,6 +1032,7 @@ export const viewerActions = {
 
   async unhideAll() {
     applyStateUpdates(await db.unhideAll());
+    holdTintAfterReset();
     await refreshSelectionMeta(undefined);
   },
 
@@ -938,12 +1043,14 @@ export const viewerActions = {
     rotation: [number, number, number, number];
   }) {
     applyStateUpdates(await db.unhideIntersecting(box));
+    holdTintAfterReset();
     await refreshSelectionMeta(undefined);
   },
 
   /** Unhide every hidden item within `margin` of ANY selected leaf item. */
   async unhideAroundSelectedItems(margin: number) {
     applyStateUpdates(await db.unhideAroundSelectedItems(margin));
+    holdTintAfterReset();
     await refreshSelectionMeta(undefined);
   },
 
@@ -958,12 +1065,13 @@ export const viewerActions = {
     const a = Math.max(0, Math.min(255, Math.round(opacityPct * 2.55)));
     const packed = (r | (g << 8) | (b << 16) | (a << 24)) >>> 0;
     applyStateUpdates(await db.applyColorToSelection(packed));
-    viewerState.set({ suppressTintOnOverride: true }); // show the color, not the tint
+    viewerState.set({ tintSuppress: 'colored' }); // show the color, not the tint
     await refreshSelectionMeta(undefined);
   },
 
   async resetAllColors() {
     applyStateUpdates(await db.resetAllColors());
+    holdTintAfterReset();
     await refreshSelectionMeta(undefined);
   },
 
@@ -983,7 +1091,7 @@ export const viewerActions = {
     }
     applyStateUpdates(updates);
     trace?.mark('gpu upload (apply state updates)');
-    viewerState.set({ suppressTintOnOverride: true });
+    viewerState.set({ tintSuppress: 'colored' });
     await refreshSelectionMeta(undefined);
     trace?.mark('refresh selection meta');
     trace?.flush();
@@ -1001,6 +1109,21 @@ export const viewerActions = {
 
   async unhideSelection() {
     applyStateUpdates(await db.unhideSelection());
+    holdTintAfterReset();
+  },
+
+  /** Selection Color ribbon › Reset › Show Sel: whether resets, unhides and
+   *  color undo / redo show the selection tint (on) or the items' own color
+   *  (off). Takes effect at the next such action. */
+  toggleShowSelAfterReset() {
+    const showSelAfterReset = !viewerState.get().showSelAfterReset;
+    viewerState.set({ showSelAfterReset });
+    consoleActions.log(
+      'info',
+      showSelAfterReset
+        ? 'Show Sel on — resets and unhides show the selection color'
+        : 'Show Sel off — resets and unhides show the standard color on the selection',
+    );
   },
 
   /** Clear every override EVERYWHERE at once: unhide all + reset all colors +
@@ -1014,21 +1137,25 @@ export const viewerActions = {
    *  as one undo step. */
   async clearOverrides(kinds: { color?: boolean; opacity?: boolean; hidden?: boolean }) {
     applyStateUpdates(await db.clearOverrides(kinds));
+    holdTintAfterReset();
     await refreshSelectionMeta(undefined);
   },
 
   async clearColor() {
     applyStateUpdates(await db.clearColorOnSelection());
+    holdTintAfterReset();
     await refreshSelectionMeta(undefined);
   },
 
   async undoColor() {
     applyStateUpdates(await db.undoColor());
+    holdTintAfterReset();
     await refreshSelectionMeta(undefined);
   },
 
   async redoColor() {
     applyStateUpdates(await db.redoColor());
+    holdTintAfterReset();
     await refreshSelectionMeta(undefined);
   },
 
