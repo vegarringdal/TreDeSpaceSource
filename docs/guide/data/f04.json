@@ -24,7 +24,7 @@
           "x": 295.203125,
           "y": 136,
           "w": 821.28125,
-          "h": 730
+          "h": 729
         },
         {
           "n": 4,
@@ -36,7 +36,7 @@
         {
           "n": 5,
           "x": 296.203125,
-          "y": 873,
+          "y": 872,
           "w": 79.546875,
           "h": 22,
           "at": "tr"
@@ -167,7 +167,7 @@
       "fromGpu": true
     },
     "f04-misc": {
-      "w": 283,
+      "w": 352,
       "h": 103,
       "gpu": false,
       "marks": [
@@ -201,14 +201,21 @@
         },
         {
           "n": 5,
-          "x": 198.15625,
+          "x": 187.15625,
+          "y": 6,
+          "w": 66.96875,
+          "h": 68
+        },
+        {
+          "n": 6,
+          "x": 267.125,
           "y": 6,
           "w": 72.5625,
           "h": 33
         },
         {
-          "n": 6,
-          "x": 198.15625,
+          "n": 7,
+          "x": 267.125,
           "y": 41,
           "w": 72.5625,
           "h": 33
@@ -225,21 +232,21 @@
     },
     "f04-task-color-viewport": {
       "w": 822,
-      "h": 730,
+      "h": 729,
       "gpu": true,
       "marks": [],
       "fromGpu": true
     },
     "f04-task-opacity-viewport": {
       "w": 822,
-      "h": 730,
+      "h": 729,
       "gpu": true,
       "marks": [],
       "fromGpu": true
     },
     "f04-task-isolate-viewport": {
       "w": 822,
-      "h": 730,
+      "h": 729,
       "gpu": true,
       "marks": [],
       "fromGpu": true
@@ -395,6 +402,13 @@
         "keys": "ALT+R"
       },
       {
+        "section": "Reset",
+        "label": "Show Sel",
+        "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-highlight \"><path d=\"M3 19h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4\"></path><path d=\"M12.5 5.5l4 4\"></path><path d=\"M4.5 13.5l4 4\"></path><path d=\"M21 15v4h-8l4 -4l4 0\"></path></svg>",
+        "tooltip": "On: after a reset, unhide, Clear All or color undo / redo the selected items show the selection color. Off: they show their own color until the next selection",
+        "keys": "ALT 1782"
+      },
+      {
         "section": "History",
         "label": "Undo",
         "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"tabler-icon tabler-icon-arrow-back-up \"><path d=\"M9 14l-4 -4l4 -4\"></path><path d=\"M5 10h11a4 4 0 1 1 0 8h-1\"></path></svg>",
@@ -410,5 +424,5 @@
       }
     ]
   },
-  "appVersion": "0.26.3"
+  "appVersion": "0.26.16"
 }
