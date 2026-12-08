@@ -39,6 +39,7 @@ curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash
 ```bash
 npm install
 npm run dev      # Vite dev server — also serves the API demo at /demo/
+DEV_HTTPS=1 npm run dev  # same over HTTPS (self-signed) — to embed it in the deployed viewer
 npm run build    # tsc + vite → dist/
 npm run preview  # serve the production build locally
 npm run check    # Biome lint + format check (check:fix to autofix)

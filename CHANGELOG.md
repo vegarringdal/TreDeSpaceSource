@@ -7,6 +7,16 @@ version at release time. See CLAUDE.md for the rule.
 Entries from before the stable pilot (0.26.1) have been removed.
 
 - **2026.12.08** (>0.26.16):
+  Dev server HTTPS is opt-in: `npm run dev` serves plain HTTP, and
+  `DEV_HTTPS=1 npm run dev` serves HTTPS (self-signed) — only needed to embed
+  the dev instance in the deployed HTTPS viewer as an External-app dialog.
+  Selection Color ribbon › Reset › **Show Sel / Hide Sel** toggle (also a
+  hotkey, ALT 1782, no default key). On — the default, as before — resets show the
+  selection color on the selected items. Off — after Clear All (ALT+R), a
+  color or opacity reset, any unhide, or color undo / redo, the selected items
+  show their own color instead, until the next selection. A color apply still
+  hides the tint only on the items it colored. The transient render flag
+  `suppressTintOnOverride` became `tintSuppress` ('none' | 'colored' | 'all').
   U / P (select parent / child) follow a ctrl+click: the node it adds becomes
   the one U / P walk from, and only that node moves — the rest of the
   multi-selection stays, also when walking up through a parent and back down.

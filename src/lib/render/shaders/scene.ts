@@ -15,7 +15,8 @@ const RENDER_FRAME = /* wgsl */ `struct Frame {
   origin: vec4f,
   // eye in REBASED space (= absolute eye - origin)
   eye: vec4f,
-  // x: 1 = per-meshlet debug colors; y: suppress selection tint on overrides;
+  // x: 1 = per-meshlet debug colors; y: suppress selection tint — 1 on
+  // overridden items, 2 on every item;
   // z: bit0 = blend transparency mode, bit1 = this is the blend pass,
   //    bit2 = Background mode (the blend pass renders solid, faded),
   //    bit3 = the blend pass draws the cull's sorted transparent list, two
@@ -212,9 +213,11 @@ fn apply_item_state(base: vec4f, item: u32) -> vec4f {
     ) / 255.0;
     c.a = base.a;
   }
-  // selection highlight; frame.flags.y suppresses it on overridden items so
-  // a just-applied color reads true — cleared again on the next selection
-  if ((st.flags & 4u) != 0u && !(overridden && frame.flags.y == 1u)) {
+  // selection highlight; frame.flags.y suppresses it on overridden items (1)
+  // so a just-applied color reads true, or on all items (2) after a reset with
+  // Show Sel off — cleared again on the next selection
+  let tint_held = frame.flags.y == 2u || (overridden && frame.flags.y == 1u);
+  if ((st.flags & 4u) != 0u && !tint_held) {
     c = vec4f(mix(c.rgb, frame.sel_color.rgb, frame.sel_color.a), c.a);
   }
   return c;

@@ -375,7 +375,7 @@ export const viewport: PanelDefinition = {
       }
       o.bgColor = hexRgb(s.bgColor);
       o.selectionColor = hexRgb(s.selectionColor);
-      o.suppressTintOnOverride = s.suppressTintOnOverride;
+      o.tintSuppress = s.tintSuppress;
       o.gpuTimings = s.gpuTimings;
       o.transparencyBlend = s.transparencyBlend;
       o.transparencyBackdrop = s.transparencyBackdrop;

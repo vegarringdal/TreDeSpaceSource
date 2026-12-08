@@ -200,7 +200,7 @@ async function navStep(delta: number): Promise<void> {
   }
 
   applyStateUpdates(await db.selectSubtree(to.model, to.entry));
-  viewerState.set({ suppressTintOnOverride: false });
+  viewerState.set({ tintSuppress: 'none' });
   selectionState.set({ activeGroup: null, activeGroups: [], actives: [`${to.model}:${to.entry}`], reveal });
   await refreshSelectionMeta({ model: to.model, entry: to.entry });
 }
@@ -212,7 +212,7 @@ async function navSwapAdditive(
   reveal: { model: number; path: number[] },
 ): Promise<void> {
   applyStateUpdates(await db.navSwap(from, to));
-  viewerState.set({ suppressTintOnOverride: false });
+  viewerState.set({ tintSuppress: 'none' });
   const now = currentNavKeys();
   const isFresh =
     navKeys !== null && navKeys.seen.actives === now.actives && navKeys.seen.activeGroups === now.activeGroups;
@@ -354,6 +354,15 @@ export async function applyWorkerStateResult(updates: StateUpdate[], transforms?
   await refreshSelectionMeta();
   // a snapshot that replaced the states dropped any temporary isolate's record
   await viewerActions.syncTempIsolate();
+}
+
+/** After a reset / unhide / color undo: with Show Sel off (Selection Color
+ *  ribbon › Reset) the selected items show their own color, not the tint —
+ *  until the next selection. On, the tint shows as usual. */
+function holdTintAfterReset(): void {
+  if (!viewerState.get().showSelAfterReset) {
+    viewerState.set({ tintSuppress: 'all' });
+  }
 }
 
 async function refreshSelectionMeta(active: SelectionStateActive = null) {
@@ -538,7 +547,7 @@ export const viewerActions = {
   /** Tree click: select every item under (model, entry). */
   async selectSubtree(model: number, entry: number) {
     applyStateUpdates(await db.selectSubtree(model, entry));
-    viewerState.set({ suppressTintOnOverride: false });
+    viewerState.set({ tintSuppress: 'none' });
     selectionState.set({ activeGroup: null, activeGroups: [], actives: [`${model}:${entry}`] });
     // anchor U/P at the clicked node's full ancestor path so U walks up and P
     // returns to the manually-selected node
@@ -635,7 +644,7 @@ export const viewerActions = {
       applyStateUpdates(await db.clearSelection());
     }
     applyStateUpdates(await db.addSubtrees(hits.map((h) => ({ model: h.model, entry: h.entry }))));
-    viewerState.set({ suppressTintOnOverride: false });
+    viewerState.set({ tintSuppress: 'none' });
     const focus = opts.focus;
     const first = (focus && hits.find((h) => h.model === focus.model && h.entry === focus.entry)) || hits[0];
     const keys = [...new Set(hits.map((h) => `${h.model}:${h.entry}`))];
@@ -659,7 +668,7 @@ export const viewerActions = {
     if (r.matched === 0) {
       return { matched: 0, missed: r.missed };
     }
-    viewerState.set({ suppressTintOnOverride: false });
+    viewerState.set({ tintSuppress: 'none' });
     const actives: string[] = new Array(r.matched);
     for (let i = 0; i < r.matched; i++) {
       actives[i] = `${r.pairs[i * 2]}:${r.pairs[i * 2 + 1]}`;
@@ -679,7 +688,7 @@ export const viewerActions = {
   async toggleSubtree(model: number, entry: number) {
     const { updates, added } = await db.modifySubtreeSelection(model, entry, 'toggle');
     applyStateUpdates(updates);
-    viewerState.set({ suppressTintOnOverride: false });
+    viewerState.set({ tintSuppress: 'none' });
     const key = `${model}:${entry}`;
     // Toggling OFF a node that sits under an ACTIVE root (a Shift range over an
     // expanded parent and its children puts the parent in `actives`): the tree
@@ -716,7 +725,7 @@ export const viewerActions = {
       return;
     }
     applyStateUpdates(await db.addSubtrees(pairs));
-    viewerState.set({ suppressTintOnOverride: false });
+    viewerState.set({ tintSuppress: 'none' });
     const keys = pairs.map((p) => `${p.model}:${p.entry}`);
     selectionState.set((p) => ({
       activeGroup: null,
@@ -731,7 +740,7 @@ export const viewerActions = {
   async toggleGroup(group: string, store?: string) {
     const { updates, added, roots } = await db.modifyGroupSelection(group, store);
     applyStateUpdates(updates);
-    viewerState.set({ suppressTintOnOverride: false });
+    viewerState.set({ tintSuppress: 'none' });
     const gk = groupSelKey(group, store);
     const keys = new Set(roots.map((r) => `${r.model}:${r.entry}`));
     // same descendant pruning as toggleSubtree, per model of the removed roots
@@ -760,7 +769,7 @@ export const viewerActions = {
    *  to one plant's copy of the folder (band-scoped rows). */
   async selectGroup(group: string, store?: string) {
     applyStateUpdates(await db.selectGroup(group, store));
-    viewerState.set({ suppressTintOnOverride: false });
+    viewerState.set({ tintSuppress: 'none' });
     selectionState.set({ activeGroup: groupSelKey(group, store), activeGroups: [], actives: [] });
     await refreshSelectionMeta(null);
   },
@@ -796,7 +805,7 @@ export const viewerActions = {
       return;
     }
     applyStateUpdates(await db.selectItems(hit.model, Uint32Array.from([hit.item])));
-    viewerState.set({ suppressTintOnOverride: false });
+    viewerState.set({ tintSuppress: 'none' });
     const active = path.length ? { model: hit.model, entry: path[path.length - 1] } : null;
     selectionState.set({
       reveal: path.length ? { model: hit.model, path } : null,
@@ -936,7 +945,7 @@ export const viewerActions = {
 
   async invertSelection() {
     applyStateUpdates(await db.invertSelection());
-    viewerState.set({ suppressTintOnOverride: false });
+    viewerState.set({ tintSuppress: 'none' });
     selectionState.set({ activeGroup: null, activeGroups: [], actives: [] });
     await refreshSelectionMeta(null);
   },
@@ -946,7 +955,7 @@ export const viewerActions = {
    *  to the new selection count. */
   async selectByShapes(shapes: SelectShape[], mode: SelectShapeMode): Promise<number> {
     applyStateUpdates(await db.selectByShapes(shapes, mode));
-    viewerState.set({ suppressTintOnOverride: false });
+    viewerState.set({ tintSuppress: 'none' });
     selectionState.set({ activeGroup: null, activeGroups: [], actives: [], reveal: null });
     await refreshSelectionMeta(null);
     return selectionState.get().count;
@@ -956,7 +965,7 @@ export const viewerActions = {
    *  panel's Select — nothing is coloured). Resolves to the new count. */
   async selectByColorRules(rules: ColorRuleSpec[]): Promise<number> {
     applyStateUpdates(await db.selectByColorRules(rules));
-    viewerState.set({ suppressTintOnOverride: false });
+    viewerState.set({ tintSuppress: 'none' });
     selectionState.set({ activeGroup: null, activeGroups: [], actives: [], reveal: null });
     await refreshSelectionMeta(null);
     return selectionState.get().count;
@@ -970,11 +979,13 @@ export const viewerActions = {
 
   async resetOpacity() {
     applyStateUpdates(await db.resetOpacityOnSelection());
+    holdTintAfterReset();
     await refreshSelectionMeta(undefined);
   },
 
   async resetAllOpacity() {
     applyStateUpdates(await db.resetAllOpacity());
+    holdTintAfterReset();
     await refreshSelectionMeta(undefined);
   },
 
@@ -1021,6 +1032,7 @@ export const viewerActions = {
 
   async unhideAll() {
     applyStateUpdates(await db.unhideAll());
+    holdTintAfterReset();
     await refreshSelectionMeta(undefined);
   },
 
@@ -1031,12 +1043,14 @@ export const viewerActions = {
     rotation: [number, number, number, number];
   }) {
     applyStateUpdates(await db.unhideIntersecting(box));
+    holdTintAfterReset();
     await refreshSelectionMeta(undefined);
   },
 
   /** Unhide every hidden item within `margin` of ANY selected leaf item. */
   async unhideAroundSelectedItems(margin: number) {
     applyStateUpdates(await db.unhideAroundSelectedItems(margin));
+    holdTintAfterReset();
     await refreshSelectionMeta(undefined);
   },
 
@@ -1051,12 +1065,13 @@ export const viewerActions = {
     const a = Math.max(0, Math.min(255, Math.round(opacityPct * 2.55)));
     const packed = (r | (g << 8) | (b << 16) | (a << 24)) >>> 0;
     applyStateUpdates(await db.applyColorToSelection(packed));
-    viewerState.set({ suppressTintOnOverride: true }); // show the color, not the tint
+    viewerState.set({ tintSuppress: 'colored' }); // show the color, not the tint
     await refreshSelectionMeta(undefined);
   },
 
   async resetAllColors() {
     applyStateUpdates(await db.resetAllColors());
+    holdTintAfterReset();
     await refreshSelectionMeta(undefined);
   },
 
@@ -1076,7 +1091,7 @@ export const viewerActions = {
     }
     applyStateUpdates(updates);
     trace?.mark('gpu upload (apply state updates)');
-    viewerState.set({ suppressTintOnOverride: true });
+    viewerState.set({ tintSuppress: 'colored' });
     await refreshSelectionMeta(undefined);
     trace?.mark('refresh selection meta');
     trace?.flush();
@@ -1094,6 +1109,21 @@ export const viewerActions = {
 
   async unhideSelection() {
     applyStateUpdates(await db.unhideSelection());
+    holdTintAfterReset();
+  },
+
+  /** Selection Color ribbon › Reset › Show Sel: whether resets, unhides and
+   *  color undo / redo show the selection tint (on) or the items' own color
+   *  (off). Takes effect at the next such action. */
+  toggleShowSelAfterReset() {
+    const showSelAfterReset = !viewerState.get().showSelAfterReset;
+    viewerState.set({ showSelAfterReset });
+    consoleActions.log(
+      'info',
+      showSelAfterReset
+        ? 'Show Sel on — resets and unhides show the selection color'
+        : 'Show Sel off — resets and unhides show the standard color on the selection',
+    );
   },
 
   /** Clear every override EVERYWHERE at once: unhide all + reset all colors +
@@ -1107,21 +1137,25 @@ export const viewerActions = {
    *  as one undo step. */
   async clearOverrides(kinds: { color?: boolean; opacity?: boolean; hidden?: boolean }) {
     applyStateUpdates(await db.clearOverrides(kinds));
+    holdTintAfterReset();
     await refreshSelectionMeta(undefined);
   },
 
   async clearColor() {
     applyStateUpdates(await db.clearColorOnSelection());
+    holdTintAfterReset();
     await refreshSelectionMeta(undefined);
   },
 
   async undoColor() {
     applyStateUpdates(await db.undoColor());
+    holdTintAfterReset();
     await refreshSelectionMeta(undefined);
   },
 
   async redoColor() {
     applyStateUpdates(await db.redoColor());
+    holdTintAfterReset();
     await refreshSelectionMeta(undefined);
   },
 

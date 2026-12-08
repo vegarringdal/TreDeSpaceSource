@@ -636,6 +636,15 @@ export const HOTKEYS: HotkeyDef[] = [
     run: () => void viewerActions.clearAllOverrides(),
   },
   {
+    id: 'selection.toggleShowSelAfterReset',
+    category: 'Selection',
+    label: 'Toggle Show Sel after reset',
+    defaultKeys: 'ALT 1782',
+    description:
+      'On: resets, unhides, Clear All and color undo / redo show the selection color on the selection. Off: the selected items keep their own color until the next selection',
+    run: () => viewerActions.toggleShowSelAfterReset(),
+  },
+  {
     id: 'color.clearSel',
     category: 'Color',
     label: 'Reset selection color',

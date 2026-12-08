@@ -23,12 +23,7 @@ type Result<T> = Readonly<{ data?: T; error?: ErrorResult }>;
 
 const FILE_VERSION = 1;
 /** Per-session view state and worker-reported flags — never part of a file. */
-const VIEWER_TRANSIENT: readonly (keyof ViewerState)[] = [
-  'hasTransparency',
-  'suppressTintOnOverride',
-  'orthographic',
-  'sketch',
-];
+const VIEWER_TRANSIENT: readonly (keyof ViewerState)[] = ['hasTransparency', 'tintSuppress', 'orthographic', 'sketch'];
 
 // -----------------------------------------------------------------------------
 // helpers
@@ -155,7 +150,7 @@ export function applySettingsJson(text: string): Result<{ applied: string[] }> {
 function pickTransient(s: ViewerState): Partial<ViewerState> {
   return {
     hasTransparency: s.hasTransparency,
-    suppressTintOnOverride: s.suppressTintOnOverride,
+    tintSuppress: s.tintSuppress,
     orthographic: s.orthographic,
     sketch: s.sketch,
   };

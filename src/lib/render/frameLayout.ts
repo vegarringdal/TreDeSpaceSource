@@ -20,7 +20,7 @@ export const FRAME_SLOT = {
   darkFloor: 19,
   /** vec4f — eye in rebased space */
   eye: 20,
-  /** vec4u — x: meshlet debug, y: suppress tint, z: blend routing, w: AA seed */
+  /** vec4u — x: meshlet debug, y: suppress tint (TINT_SUPPRESS_CODE), z: blend routing, w: AA seed */
   flags: 24,
   /** vec4f — xyz: directional headlight, w: 1 = ortho */
   light: 28,
@@ -34,3 +34,12 @@ export const FRAME_SLOT = {
    *  a backdrop item's colour moves toward the canvas (0 = its own colour) */
   backdrop: 44,
 } as const;
+
+/** Where the selection tint is held back: 'none' tints every selected item,
+ *  'colored' skips items with a color override (right after a color apply,
+ *  so the color reads true), 'all' skips every selected item (after a reset /
+ *  unhide with Settings › Show Sel off). Cleared by the next selection. */
+export type TintSuppress = 'none' | 'colored' | 'all';
+
+/** frame.flags.y value per TintSuppress — the scene shader reads it. */
+export const TINT_SUPPRESS_CODE: Readonly<Record<TintSuppress, number>> = { none: 0, colored: 1, all: 2 };

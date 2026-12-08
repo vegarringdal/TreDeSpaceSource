@@ -17,6 +17,11 @@ import { PAGE_CSP } from './scripts/page-csp.mjs';
  *  the @tredespace/ui tarball (npm pack) keeps package.json's version. */
 const APP_VERSION = process.env.APP_VERSION || pkg.version;
 
+/** DEV_HTTPS=1 serves the dev server over HTTPS (self-signed). Only needed to
+ *  embed this dev instance in the deployed HTTPS viewer as an External-app
+ *  dialog — over plain HTTP that is blocked as mixed content. Off by default. */
+const DEV_HTTPS = process.env.DEV_HTTPS === '1';
+
 /** `<branch>#<short commit>` the container workflows pass (APP_BUILD_REF), shown
  *  next to the version so a branch build says what it was built from; '' for
  *  a local build. */
@@ -247,16 +252,15 @@ export default defineConfig({
   },
   // keep in sync with "paths" in tsconfig.json
   resolve: { alias: { '@treDeSpaceUI': resolve(import.meta.dirname, 'src/treDeSpaceUI') } },
-  // basicSsl serves the dev server over HTTPS (self-signed) so the deployed
-  // HTTPS viewer can embed this dev instance as an External-app dialog without
-  // mixed-content blocking. Dev-only (apply: 'serve'); never in the build.
+  // basicSsl: opt-in HTTPS for the dev server (DEV_HTTPS, above). Dev-only
+  // (apply: 'serve'); never in the build.
   plugins: [
     react(),
     tailwindcss(),
     buildVersion(),
     legalBanner(),
     contentSecurityPolicy(),
-    //basicSsl(),
+    ...(DEV_HTTPS ? [basicSsl()] : []),
     apiDocs(),
     uiPackage(),
     // demo samples live in /samples (not public/); GLB shipped gzipped, PDF raw.

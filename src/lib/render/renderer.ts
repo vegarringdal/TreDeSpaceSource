@@ -20,7 +20,7 @@
 import { projectToScreen } from '../math/project';
 import type { PackedModel } from '../model/pack';
 import { SLOT_FLOATS, TRANSFORM_POOL } from '../modeldb/transformPoolLayout';
-import { FRAME_SIZE, FRAME_SLOT } from './frameLayout';
+import { FRAME_SIZE, FRAME_SLOT, TINT_SUPPRESS_CODE, type TintSuppress } from './frameLayout';
 
 /** what the GPU upload needs — the worker keeps itemBounds for itself */
 export type GpuPackedModel = Omit<PackedModel, 'itemBounds'>;
@@ -603,9 +603,9 @@ export class Renderer {
     backdropFade: 0.7, // Background mode: how far backdrop colours move toward the canvas (0..1)
     hasTransparency: false, // any opacity overrides exist (worker-reported)
     aaSamples: 32, // TAA/AO accumulation target (was a fixed 64)
-    // true right after a color apply: overridden items show their color, not
-    // the selection tint; any new selection turns it off again
-    suppressTintOnOverride: false,
+    // where the selection tint is held back (after a color apply / reset);
+    // any new selection turns it off again
+    tintSuppress: 'none' as TintSuppress,
     gpuTimings: false, // per-pass GPU times via timestamp-query (Stats tab)
     // dev diagnostic (Settings → Stats → trace): log which render-key segment
     // changed whenever the scene re-renders with the camera at rest
@@ -3111,7 +3111,7 @@ export class Renderer {
       `${opt.aoMode};${opt.aoRadius};${opt.aoStrength};${opt.aoSlices};${opt.aoSamples};` +
       `${opt.bgColor.join(',')};${opt.ambientColor.join(',')};${opt.ambientIntensity};` +
       `${opt.headlightColor.join(',')};${opt.headlightIntensity};${opt.vertexPull};` +
-      `${opt.selectionColor.join(',')};${opt.suppressTintOnOverride};${this.stateVersion};${this.clipVersion};` +
+      `${opt.selectionColor.join(',')};${opt.tintSuppress};${this.stateVersion};${this.clipVersion};` +
       `${opt.transparencyBlend};${opt.transparencyBackdrop};${opt.backdropFade};${opt.hasTransparency};${opt.aaSamples};` +
       // outline: static options only — the hover id and pulse phase go through
       // the hold path instead so they never reset TAA/AO accumulation
@@ -3296,7 +3296,7 @@ export class Renderer {
     ff.set([eye[0] - origin[0], eye[1] - origin[1], eye[2] - origin[2], 1], FRAME_SLOT.eye);
     const fu = new Uint32Array(frameData);
     fu[FRAME_SLOT.flags] = opt.meshletVis ? 1 : 0;
-    fu[FRAME_SLOT.flags + 1] = opt.suppressTintOnOverride ? 1 : 0;
+    fu[FRAME_SLOT.flags + 1] = TINT_SUPPRESS_CODE[opt.tintSuppress];
     fu[FRAME_SLOT.flags + 2] = opt.transparencyBlend ? 1 : 0; // bit1 (blend pass) set in slot 2
     fu[FRAME_SLOT.flags + 3] = this.accumIdx; // alpha-hash seed
     // ortho: directional headlight along the view axis (surface -> light = -fwd)
