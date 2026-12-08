@@ -5,7 +5,7 @@ import type { PackedNames } from '../../lib/color/packedNames';
 import type { FitBoundsMode } from '../../lib/math/clipFit';
 import { sceneCenterOf } from '../../lib/math/clipPlane';
 import type { SelectShape, SelectShapeMode } from '../../lib/math/shapeBounds';
-import type { ColorRuleSpec, StateUpdate } from '../../lib/modeldb/modeldbWorker';
+import type { ColorRuleSpec, NavTarget, StateUpdate } from '../../lib/modeldb/modeldbWorker';
 import type { Renderer } from '../../lib/render/renderer';
 import { startTrace, traceEnabled } from '../../lib/trace';
 import { emitTreeSelect } from '../../lib/treeSelectEvent';
@@ -71,10 +71,20 @@ export async function refreshSelection(): Promise<void> {
 // path — its import-folder levels (the top folder under the plant band first),
 // then the entry chain from the model root down to the node. U walks up toward
 // the top folder, P walks back down toward the originally-picked node.
+// A ctrl+click that ADDS a node anchors there too, but additively: U/P then
+// swap only that node and keep the rest of the multi-selection (the worker
+// keeps the item base, navKeys the tree-highlight keys).
 type NavStep = Readonly<{ kind: 'folder'; group: string }> | Readonly<{ kind: 'entry'; entry: number }>;
-let navAnchor: { model: number; store: string; steps: readonly NavStep[] } | null = null;
+type NavAnchor = Readonly<{ model: number; store: string; steps: readonly NavStep[]; isAdditive: boolean }>;
+type NavKeys = Readonly<{ actives: readonly string[]; activeGroups: readonly string[] }>;
+let navAnchor: NavAnchor | null = null;
 let navDepth = 0;
 let navAnchorSeq = 0;
+/** Additive mode: the highlight keys without the navigating node (`base`), and
+ *  the arrays the last step left in selectionState (`seen`) — a different
+ *  reference means the selection changed by other means, so the base is
+ *  re-derived from what is selected now. */
+let navKeys: Readonly<{ base: NavKeys; seen: NavKeys }> | null = null;
 
 /** Cumulative folder paths of an import group: "A/B" → ["A", "A/B"] — one
  *  per folder row the tree shows above the model (same split as its reveal). */
@@ -89,15 +99,51 @@ function folderLevels(group: string): string[] {
   return levels;
 }
 
-/** Anchor U/P at a node. The placement lookup is async, so a newer anchor
- *  that lands first wins — a slow older one never overwrites it. */
-async function setNavAnchor(model: number, path: number[]): Promise<void> {
-  const seq = ++navAnchorSeq;
+function navTargetAt(anchor: NavAnchor, depth: number): NavTarget {
+  const step = anchor.steps[depth - 1];
+  if (step.kind === 'folder') {
+    return { kind: 'folder', group: step.group, store: anchor.store || undefined };
+  }
+
+  return { kind: 'entry', model: anchor.model, entry: step.entry };
+}
+
+/** The selectionState key a target highlights under: actives for an entry,
+ *  activeGroups for a folder. */
+function navKeyOf(t: NavTarget): string {
+  return t.kind === 'entry' ? `${t.model}:${t.entry}` : groupSelKey(t.group, t.store);
+}
+
+function currentNavKeys(): NavKeys {
+  const { actives, activeGroups } = selectionState.get();
+  return { actives, activeGroups };
+}
+
+/** The highlight keys of the selection without `key`. */
+function navKeysWithout(key: string): NavKeys {
+  const { actives, activeGroups } = currentNavKeys();
+  return { actives: actives.filter((k) => k !== key), activeGroups: activeGroups.filter((g) => g !== key) };
+}
+
+/** Drop the U/P anchor (and cancel one still being set). */
+async function clearNavAnchor(): Promise<void> {
+  navAnchorSeq++;
+  navAnchor = null;
+  navDepth = 0;
+  navKeys = null;
+  await db.navRelease();
+}
+
+/** Anchor U/P at a node — `isAdditive` for a ctrl+click that added it. The
+ *  placement lookup is async, so a newer anchor that lands first wins — a
+ *  slow older one never overwrites it. */
+async function setNavAnchor(model: number, path: number[], isAdditive = false): Promise<void> {
   if (!path.length) {
-    navAnchor = null;
-    navDepth = 0;
+    await clearNavAnchor();
     return;
   }
+
+  const seq = ++navAnchorSeq;
   const placement = await db.modelPlacement(model);
   if (seq !== navAnchorSeq) {
     return;
@@ -106,37 +152,84 @@ async function setNavAnchor(model: number, path: number[]): Promise<void> {
     ...folderLevels(placement?.group ?? '').map((group): NavStep => ({ kind: 'folder', group })),
     ...path.map((entry): NavStep => ({ kind: 'entry', entry })),
   ];
-  navAnchor = { model, store: placement?.store ?? '', steps };
+  navAnchor = { model, store: placement?.store ?? '', steps, isAdditive };
   navDepth = steps.length;
+  if (!isAdditive) {
+    navKeys = null;
+    await db.navRelease();
+    return;
+  }
+
+  const node = navTargetAt(navAnchor, navDepth);
+  navKeys = { base: navKeysWithout(navKeyOf(node)), seen: currentNavKeys() };
+  await db.navCapture(node);
 }
 
-/** Select the node at the current nav depth WITHOUT resetting the anchor. A
- *  folder level selects the folder as a click on its row under the model's
- *  plant band does (scoped to that store). */
-async function navSelect() {
+/** Step the nav depth by `delta` and select that level WITHOUT resetting the
+ *  anchor. A folder level selects the folder as a click on its row under the
+ *  model's plant band does (scoped to that store). */
+async function navStep(delta: number): Promise<void> {
   if (!navAnchor) {
     return;
   }
-  const { model, store, steps } = navAnchor;
-  const step = steps[navDepth - 1];
-  if (step.kind === 'folder') {
-    emitTreeSelect(-1, -1, step.group); // host event + SQL Detail, as a folder row click
-    await viewerActions.selectGroup(step.group, store || undefined);
+  const next = navDepth + delta;
+  if (next < 1 || next > navAnchor.steps.length) {
     return;
   }
 
-  const subPath = steps.slice(0, navDepth).flatMap((s) => (s.kind === 'entry' ? [s.entry] : []));
-  const entry = step.entry;
-  emitTreeSelect(model, entry); // host event + SQL Detail: U/P changed what is selected
-  applyStateUpdates(await db.selectSubtree(model, entry));
+  const from = navTargetAt(navAnchor, navDepth);
+  navDepth = next;
+  const to = navTargetAt(navAnchor, navDepth);
+  const reveal = {
+    model: navAnchor.model,
+    path: navAnchor.steps.slice(0, navDepth).flatMap((s) => (s.kind === 'entry' ? [s.entry] : [])),
+  };
+  if (to.kind === 'folder') {
+    emitTreeSelect(-1, -1, to.group); // host event + SQL Detail, as a folder row click
+  } else {
+    emitTreeSelect(to.model, to.entry); // host event + SQL Detail: U/P changed what is selected
+  }
+  if (navAnchor.isAdditive) {
+    await navSwapAdditive(from, to, reveal);
+    return;
+  }
+
+  if (to.kind === 'folder') {
+    await viewerActions.selectGroup(to.group, to.store);
+    return;
+  }
+
+  applyStateUpdates(await db.selectSubtree(to.model, to.entry));
   viewerState.set({ suppressTintOnOverride: false });
+  selectionState.set({ activeGroup: null, activeGroups: [], actives: [`${to.model}:${to.entry}`], reveal });
+  await refreshSelectionMeta({ model: to.model, entry: to.entry });
+}
+
+/** Additive U/P step: swap `from` for `to`, keep the rest of the selection. */
+async function navSwapAdditive(
+  from: NavTarget,
+  to: NavTarget,
+  reveal: { model: number; path: number[] },
+): Promise<void> {
+  applyStateUpdates(await db.navSwap(from, to));
+  viewerState.set({ suppressTintOnOverride: false });
+  const now = currentNavKeys();
+  const isFresh =
+    navKeys !== null && navKeys.seen.actives === now.actives && navKeys.seen.activeGroups === now.activeGroups;
+  const base = isFresh && navKeys ? navKeys.base : navKeysWithout(navKeyOf(from));
+  const key = navKeyOf(to);
+  const keys: NavKeys = {
+    actives: to.kind === 'entry' ? [...new Set([...base.actives, key])] : base.actives,
+    activeGroups: to.kind === 'folder' ? [...new Set([...base.activeGroups, key])] : base.activeGroups,
+  };
   selectionState.set({
     activeGroup: null,
-    activeGroups: [],
-    actives: [`${model}:${entry}`],
-    reveal: { model, path: subPath },
+    actives: [...keys.actives],
+    activeGroups: [...keys.activeGroups],
+    ...(to.kind === 'entry' ? { reveal } : {}),
   });
-  await refreshSelectionMeta({ model, entry });
+  navKeys = { base, seen: currentNavKeys() };
+  await refreshSelectionMeta(to.kind === 'entry' ? { model: to.model, entry: to.entry } : null);
 }
 
 /** Load cooked model bytes into the viewer. Returns the renderer slot index
@@ -473,22 +566,15 @@ export const viewerActions = {
     selectionState.set({ reveal: { model, path: path.slice(0, idx + 1) } });
   },
 
-  /** U hotkey: select the parent of the current selection — past the model
-   *  root into its import folders, up to the top folder under the plant band. */
+  /** U hotkey: select the parent of the last selected node — past the model
+   *  root into its import folders, up to the top folder under the plant band.
+   *  After a ctrl+click only that node moves; the rest of the selection stays. */
   async navUp() {
-    if (!navAnchor || navDepth <= 1) {
-      return;
-    }
-    navDepth--;
-    await navSelect();
+    await navStep(-1);
   },
   /** P hotkey: walk back down (folders, then entries) toward the originally-picked item. */
   async navDown() {
-    if (!navAnchor || navDepth >= navAnchor.steps.length) {
-      return;
-    }
-    navDepth++;
-    await navSelect();
+    await navStep(1);
   },
 
   /** The tree-view path (import folders first, then the entry chain, top →
@@ -614,6 +700,13 @@ export const viewerActions = {
       }
       return { activeGroup: null, actives: added ? [...actives, key] : actives };
     });
+    // an added node becomes what U/P walk from (additively); a removed one
+    // leaves nothing sensible to walk from
+    if (added) {
+      await setNavAnchor(model, await db.pathForEntry(model, entry), true);
+    } else {
+      await clearNavAnchor();
+    }
     await refreshSelectionMeta(added ? { model, entry } : undefined);
   },
 

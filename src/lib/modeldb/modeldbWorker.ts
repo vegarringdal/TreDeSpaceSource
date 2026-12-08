@@ -25,6 +25,7 @@ import { snapshotApi } from './apiSnapshot';
 import { transformApi } from './apiTransform';
 import { treeApi } from './apiTree';
 import { visibilityApi } from './apiVisibility';
+import { navSelectionApi } from './navSelection';
 import { tempIsolateApi } from './tempIsolate';
 
 export type { AnimActorSpec, AnimEnterResult, AnimSlotBinding } from './apiAnimation';
@@ -41,12 +42,14 @@ export {
   type StateUpdate,
   type TreeNode,
 } from './dbState';
+export type { NavTarget } from './navSelection';
 export { ANIM_BAND_FIRST, ANIM_BAND_SIZE, TRANSFORM_POOL } from './transformPoolLayout';
 
 const api = {
   ...modelsApi,
   ...treeApi,
   ...selectionApi,
+  ...navSelectionApi,
   ...visibilityApi,
   ...tempIsolateApi,
   ...colorApi,

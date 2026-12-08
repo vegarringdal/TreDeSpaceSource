@@ -6,6 +6,13 @@ version at release time. See CLAUDE.md for the rule.
 
 Entries from before the stable pilot (0.26.1) have been removed.
 
+- **2026.12.08** (>0.26.16):
+  U / P (select parent / child) follow a ctrl+click: the node it adds becomes
+  the one U / P walk from, and only that node moves — the rest of the
+  multi-selection stays, also when walking up through a parent and back down.
+  A ctrl+click that deselects stops U / P until the next click; a plain click
+  or pick still makes U / P replace the selection as before.
+
 - **2026.12.05** (>0.26.16):
   Navisworks import runs on several workers at once (Import Manager › Workers,
   1–8, never more than the cores the machine can spare; default 4, fewer on a

@@ -256,7 +256,7 @@ export default defineConfig({
     buildVersion(),
     legalBanner(),
     contentSecurityPolicy(),
-    basicSsl(),
+    //basicSsl(),
     apiDocs(),
     uiPackage(),
     // demo samples live in /samples (not public/); GLB shipped gzipped, PDF raw.
