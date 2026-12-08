@@ -768,7 +768,7 @@ try {
     const v = startVite();
     vite = v.vite;
     await v.up;
-    appUrl = `https://localhost:${PORT}/`;
+    appUrl = `http://localhost:${PORT}/`;
   }
   // headless: a fresh browser per scene — one long swiftshader session degrades
   // after a few scenes (random missing elements / timeouts); GPU: connect once

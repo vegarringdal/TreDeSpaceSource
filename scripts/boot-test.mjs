@@ -61,7 +61,7 @@ try {
     failed = true;
     console.error('[pageerror]', e.message);
   });
-  await page.goto(`https://localhost:${PORT}/`, { waitUntil: 'load', timeout: 60000 });
+  await page.goto(`http://localhost:${PORT}/`, { waitUntil: 'load', timeout: 60000 });
   await new Promise((r) => setTimeout(r, 5000)); // let boot + hotkey install run
   await browser.close();
 } catch (e) {

@@ -89,7 +89,7 @@ async function bootApp(browser) {
   if (process.env.DEBUG) {
     page.on('console', (m) => console.log('  [console]', m.text()));
   }
-  page.goto(`https://localhost:${PORT}/`).catch((e) => console.log('  [goto]', e.message));
+  page.goto(`http://localhost:${PORT}/`).catch((e) => console.log('  [goto]', e.message));
   try {
     await page.waitForSelector('.dock-panel[data-panel="viewport"]', { timeout: 120000 });
   } catch (e) {
