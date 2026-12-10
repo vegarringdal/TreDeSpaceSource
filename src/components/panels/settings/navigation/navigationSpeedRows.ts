@@ -87,3 +87,39 @@ export function buildSpeedRows(nav: NavState): SpeedRow[] {
     },
   ];
 }
+
+/** Number-stepper rows for the mouse-wheel dolly (Settings › Navigation › Mouse). */
+export function buildWheelRows(nav: NavState): SpeedRow[] {
+  return [
+    {
+      label: 'Wheel min step',
+      value: nav.wheelMinStep,
+      min: 0.01,
+      max: 10,
+      step: 0.05,
+      unit: 'm',
+      shortcutBase: 'nav.wheelMinStep',
+      onChange: (x) => navActions.update({ wheelMinStep: x }),
+    },
+    {
+      label: 'Wheel max speed in',
+      value: nav.wheelMaxIn,
+      min: 1,
+      max: 5000,
+      step: 10,
+      unit: 'm/s',
+      shortcutBase: 'nav.wheelMaxIn',
+      onChange: (x) => navActions.update({ wheelMaxIn: x }),
+    },
+    {
+      label: 'Wheel max speed out',
+      value: nav.wheelMaxOut,
+      min: 1,
+      max: 5000,
+      step: 10,
+      unit: 'm/s',
+      shortcutBase: 'nav.wheelMaxOut',
+      onChange: (x) => navActions.update({ wheelMaxOut: x }),
+    },
+  ];
+}

@@ -157,7 +157,15 @@ const SNAP_RESULT_WORDS = 32;
 interface PendingPick {
   x: number; // full-res pixel (for unprojection)
   y: number;
-  mode: 'pivot' | 'fly' | 'probe' | 'measure'; // probe: record; measure: snap+normal
+  /** probe: record; measure: snap+normal; dolly / orbit: the wheel's and an
+   *  orbit drag's anchor (CameraController.setDollyAnchor / setOrbitPoint) */
+  mode: 'pivot' | 'fly' | 'probe' | 'measure' | 'dolly' | 'orbit';
+}
+
+/** Navigation picks only steer the camera: they never take the pick slot
+ *  from a click, probe or measure pick, and never answer one. */
+function isNavPick(mode: PendingPick['mode']): mode is 'dolly' | 'orbit' {
+  return mode === 'dolly' || mode === 'orbit';
 }
 
 /** The view a pick's depth texel was rendered with: the stable (un-jittered,
@@ -786,6 +794,9 @@ export class Renderer {
   }
 
   private queuePick(cssX: number, cssY: number, mode: PendingPick['mode']) {
+    if (isNavPick(mode) && this.pendingPick && !isNavPick(this.pendingPick.mode)) {
+      return; // the camera keeps its provisional anchor
+    }
     const canvas = this.hostCanvas;
     this.pendingPick = {
       x: Math.min(canvas.width - 1, Math.max(0, Math.floor(cssX * this.dpr))),
@@ -1698,8 +1709,8 @@ export class Renderer {
 
     this.outline.init(dev, this.format, renderLayout, renderModule, vpLayout, vpModule);
 
-    this.camera.attach(canvas, (x, y, goto) => {
-      this.queuePick(x, y, goto ? 'fly' : 'pivot');
+    this.camera.attach(canvas, (x, y, kind) => {
+      this.queuePick(x, y, kind);
     });
   }
 
@@ -2463,6 +2474,15 @@ export class Renderer {
       this.measureResolve = null;
     };
     const inv = invert4(view.vp);
+    if (isNavPick(p.mode)) {
+      const hit = depth > BACKDROP_DEPTH_MAX && inv ? unprojectPixel(inv, view.w, view.h, p.x, p.y, depth) : null;
+      if (p.mode === 'dolly') {
+        this.camera.setDollyAnchor(hit);
+      } else {
+        this.camera.setOrbitPoint(hit);
+      }
+      return;
+    }
     if (depth <= BACKDROP_DEPTH_MAX || !inv) {
       this.trace(() => `${view.tag} ${inv ? 'background' : 'degenerate view'} → null`);
       probeDone(null);

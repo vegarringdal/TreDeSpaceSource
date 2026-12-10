@@ -5,11 +5,24 @@
 // Z-up, ortho half-height = focus distance * tan(fovY/2) so toggling
 // preserves framing).
 //
-// Input map (native): LMB drag = orbit, RMB drag = pan (distance-scaled),
-// wheel = exponential dolly, WASD/QE = fly (Shift = sprint; W/S dolly the
-// focus distance under ortho), arrows = pan, Alt+LMB = re-pivot at picked
-// point, Space = fly to picked point.
+// Input map (native): LMB drag = orbit, RMB / MMB drag = pan
+// (distance-scaled), Shift+MMB drag = orbit (CAD style), wheel = dolly
+// (cameraWheel.ts: a min step and max speeds, optionally toward the cursor),
+// WASD/QE = fly (Shift = sprint; W/S dolly the focus distance under ortho),
+// arrows = pan, Alt+LMB = re-pivot at picked point, Space = fly to picked
+// point.
+import { enqueueDolly, notchStep, provisionalAnchor, takeDolly, type Vec3, wheelNotches } from './cameraWheel';
+
 export type Mat4 = Float32Array;
+
+/** What a canvas click asks the renderer to depth-pick for: Space+LMB fly-to,
+ *  Alt+LMB re-pivot, the wheel's dolly-to-cursor anchor, or the surface an
+ *  orbit drag turns around (orbit around cursor). */
+export type CameraPickKind = 'fly' | 'pivot' | 'dolly' | 'orbit';
+
+/** The point the last orbit / dolly turned or moved about, for the pivot
+ *  marker; `t` = performance.now() of that input. */
+export type PivotHint = Readonly<{ point: Vec3; t: number }>;
 
 /** What kind of user input moved the camera (CameraController.onUserInput). */
 export type CameraInputKind = 'orbit' | 'pan' | 'dolly' | 'fly' | 'viewCube' | 'flyTo' | 'touch';
@@ -20,6 +33,22 @@ const DEG = Math.PI / 180;
 const SENSITIVITY = 0.003;
 const PAN_SENSITIVITY = 0.002;
 const DOLLY_SENSITIVITY = 1.0;
+/** The wheel dolly scales toward its anchor down to this distance (m); any
+ *  closer and it passes through, pushing the anchor ahead. */
+const DOLLY_MIN_DIST = 0.1;
+/** Ortho focus-distance limits for the wheel (the ortho W/S range). */
+const ORTHO_DIST_MIN = 0.1;
+const ORTHO_DIST_MAX = 1e7;
+/** A queued dolly remainder below this fraction of the anchor distance ends the ease. */
+const DOLLY_EPS_FRACTION = 1e-3;
+/** Dolly to cursor: a wheel event re-picks the anchor once the cursor has
+ *  moved this far (CSS px) or the wheel has rested this long (ms). */
+const ANCHOR_MOVE_PX = 4;
+const ANCHOR_STALE_MS = 400;
+/** A pivot closer than this sits at the eye (fly / walk look-around), so
+ *  orbiting there is looking around: no orbit-around-cursor, no marker. */
+const LOOK_PIVOT_MAX = 0.01;
+const MMB = 1;
 const SPRINT_MULT = 5.0; // ortho W/S dolly acceleration while Shift is held
 const MIN_PAN_SPEED = 0.5;
 const MAX_PAN_SPEED = 50.0;
@@ -106,6 +135,20 @@ export class CameraController {
   panSens = 1;
   /** Flip the vertical of the LMB mouse drag (look/orbit) — mouse only, not touch or the gizmo. */
   invertMouseY = false;
+  /** Wheel dolly (Settings › Navigation › Mouse): least metres per notch,
+   *  and max speeds in / out (m/s). */
+  wheelMinStep = 0.2;
+  wheelMaxIn = 150;
+  wheelMaxOut = 100;
+  /** Zooming in, the wheel heads for the surface under the cursor instead
+   *  of the pivot (zooming out always backs straight off the pivot). */
+  dollyToCursor = false;
+  /** An orbit drag turns around the surface under the cursor where it starts. */
+  orbitAroundCursor = false;
+  /** Dolly to cursor and orbit around cursor act only while Shift is held. */
+  cursorNeedsShift = false;
+  /** Set by every orbit / dolly move; read by the pivot marker. */
+  pivotHint: PivotHint | null = null;
 
   // smoothed targets (exponential settle like native)
   private tAz = 0.6;
@@ -126,6 +169,19 @@ export class CameraController {
   private panDY = 0;
   private wheel = 0;
   private keys = new Set<string>();
+  /** Wheel travel still to go, metres (+ = forward); see cameraWheel.ts. */
+  private dollyQueue = 0;
+  /** World point the wheel dollies toward (dolly to cursor); null = the pivot. */
+  private dollyAnchor: Vec3 | null = null;
+  /** Where (CSS px) and when the last wheel event was — decides a re-pick. */
+  private anchorCursor = { x: Number.NaN, y: Number.NaN, t: 0 };
+  /** World point an orbit drag turns around (orbit around cursor); null = the pivot. */
+  private orbitPoint: Vec3 | null = null;
+  /** The surface the last dolly to cursor zoomed toward: the next orbit drag
+   *  turns around it, until a pan, move or jump makes it stale. */
+  private dollyPivot: Vec3 | null = null;
+  /** An orbit drag (LMB, or Shift+MMB) is in progress. */
+  private isOrbitDrag = false;
 
   // smoothstep goto animation
   private anim: {
@@ -207,6 +263,7 @@ export class CameraController {
     const radius = Math.max(0.5 * Math.hypot(max[0] - min[0], max[1] - min[1], max[2] - min[2]), 0.01);
     this.orbitDistance = this.tDist = (radius * 1.3) / Math.tan(this.fovY / 2);
     this.anim = null;
+    this.dropNavAnchors();
   }
 
   /** Instant restore of a full pose (GPU recovery re-seats the camera on a
@@ -217,6 +274,7 @@ export class CameraController {
     this.setView(azimuth, elevation);
     this.orbitDistance = this.tDist = Math.max(distance, 0.05);
     this.anim = null;
+    this.dropNavAnchors();
   }
 
   /** Run camera moves that are not the user's (the animation player
@@ -239,6 +297,7 @@ export class CameraController {
 
   // Animate to a new pivot/distance keeping azimuth/elevation (native dolly()).
   dolly(point: [number, number, number], distance: number, smoothTime: number) {
+    this.dropNavAnchors();
     this.anim = {
       start: performance.now(),
       smoothTime: Math.max(smoothTime, 0.01),
@@ -376,6 +435,7 @@ export class CameraController {
     this.panDX = this.panDY = 0;
     this.padMove = [0, 0];
     this.spaceMove = [0, 0, 0];
+    this.dropNavAnchors();
     for (const k of MOVE_KEYS) {
       this.keys.delete(k);
     }
@@ -409,6 +469,7 @@ export class CameraController {
       this.panDX !== 0 ||
       this.panDY !== 0 ||
       this.wheel !== 0 ||
+      this.dollyQueue !== 0 ||
       this.padMove[0] !== 0 ||
       this.padMove[1] !== 0 ||
       this.padLook[0] !== 0 ||
@@ -420,14 +481,10 @@ export class CameraController {
       this.anim = null;
       this.lastInputT = performance.now();
       this.onUserInput?.(this.inputKind());
+      this.dropStaleAnchors();
     }
 
-    // wheel: exponential dolly (native update_camera:335-347)
-    if (this.wheel !== 0) {
-      const pct = Math.min(0.9, Math.max(-0.9, this.wheel * DOLLY_SENSITIVITY * 0.1));
-      this.tDist = Math.max(this.tDist * (1 - pct), 0.1);
-      this.wheel = 0;
-    }
+    this.wheelDolly(dt);
 
     // right touch pad: look around (same path as LMB orbit, dt-scaled)
     if (this.padLook[0] !== 0 || this.padLook[1] !== 0) {
@@ -447,6 +504,7 @@ export class CameraController {
       this.tAz -= this.orbitDX * SENSITIVITY * this.orbitSens;
       this.tEl = Math.min(EL_CLAMP, Math.max(-EL_CLAMP, this.tEl - this.orbitDY * SENSITIVITY * this.orbitSens));
       this.orbitDX = this.orbitDY = 0;
+      this.markPivot(this.orbitPoint ?? (this.orbitDistance > LOOK_PIVOT_MAX ? this.target : null));
     }
 
     // RMB pan: distance-proportional speed (native 351-363, invert_pan=true)
@@ -598,9 +656,216 @@ export class CameraController {
     // exponential settle toward targets (native smooth = 1 - exp(-10 dt))
     const s = 1 - Math.exp(-10 * dt);
     const settle = (cur: number, tgt: number) => (Math.abs(tgt - cur) < 1e-5 ? tgt : cur + (tgt - cur) * s);
+    const held = this.orbitPoint ? this.toViewFrame(this.orbitPoint) : null;
+    const az0 = this.azimuth;
+    const el0 = this.elevation;
     this.azimuth = settle(this.azimuth, this.tAz);
     this.elevation = settle(this.elevation, this.tEl);
     this.orbitDistance = settle(this.orbitDistance, this.tDist);
+    const hasTurned = this.azimuth !== az0 || this.elevation !== el0;
+    if (this.orbitPoint && held && hasTurned) {
+      this.holdInViewFrame(this.orbitPoint, held);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Wheel dolly + orbit around cursor
+  // ---------------------------------------------------------------------------
+
+  /** Turn queued wheel notches into travel and move this frame's share of it
+   *  (cameraWheel.ts). Each notch is a fraction of the distance to the
+   *  anchor (the cursor's surface, or the pivot), at least the min step. */
+  private wheelDolly(dt: number) {
+    if (this.wheel !== 0) {
+      const step = notchStep(this.anchorDistance(), this.wheelMinStep);
+      this.dollyQueue = enqueueDolly(this.dollyQueue, this.wheel * step, this.wheelMaxIn, this.wheelMaxOut);
+      this.wheel = 0;
+    }
+    if (this.dollyQueue === 0) {
+      return;
+    }
+    const eps = Math.max(this.anchorDistance() * DOLLY_EPS_FRACTION, 1e-5);
+    const { take, rest } = takeDolly(this.dollyQueue, dt, this.wheelMaxIn, this.wheelMaxOut, eps);
+    this.dollyQueue = rest;
+    this.applyDolly(take);
+  }
+
+  /** Distance the wheel step is measured from: eye → anchor (ortho: the focus distance). */
+  private anchorDistance(): number {
+    if (this.ortho || !this.dollyAnchor) {
+      return this.orbitDistance;
+    }
+    const e = this.eye();
+    const a = this.dollyAnchor;
+    return Math.hypot(a[0] - e[0], a[1] - e[1], a[2] - e[2]);
+  }
+
+  /** Move `m` metres toward the anchor (+) or away (−). Backing off, or far
+   *  enough out, it is a scale about the anchor — eye and pivot both, so the
+   *  anchor stays put on screen (and backing off a fly / walk pivot at the
+   *  eye grows the step again). Going in closer than DOLLY_MIN_DIST it slides
+   *  eye, pivot and anchor along the sight line together, so the wheel never
+   *  stalls at a surface. Ortho only zooms (scales the focus distance about
+   *  the anchor). */
+  private applyDolly(m: number) {
+    const anchor = this.dollyAnchor ?? this.target;
+    if (this.ortho) {
+      const d = this.orbitDistance;
+      const next = Math.min(ORTHO_DIST_MAX, Math.max(ORTHO_DIST_MIN, d - m));
+      this.scaleAbout(anchor, next / d);
+      return;
+    }
+    const e = this.eye();
+    const dir: Vec3 = [anchor[0] - e[0], anchor[1] - e[1], anchor[2] - e[2]];
+    const dist = Math.hypot(dir[0], dir[1], dir[2]);
+    if (dist > 1e-9 && (m < 0 || dist - m >= DOLLY_MIN_DIST)) {
+      this.scaleAbout(anchor, (dist - m) / dist);
+      return;
+    }
+    const unit = dist > 1e-9 ? dir.map((v) => v / dist) : this.forward();
+    for (let i = 0; i < 3; i++) {
+      this.target[i] += unit[i] * m;
+      if (this.dollyAnchor) {
+        this.dollyAnchor[i] += unit[i] * m;
+      }
+    }
+    this.pivotHint = null; // passing through: no fixed point to mark
+    this.dollyPivot = null; // the surface is now behind the camera
+  }
+
+  /** Scale eye and pivot about `a` by `k` (the view direction is kept). */
+  private scaleAbout(a: ArrayLike<number>, k: number) {
+    const ax = a[0],
+      ay = a[1],
+      az = a[2];
+    this.target[0] = ax + (this.target[0] - ax) * k;
+    this.target[1] = ay + (this.target[1] - ay) * k;
+    this.target[2] = az + (this.target[2] - az) * k;
+    this.orbitDistance *= k;
+    this.tDist *= k;
+    this.markPivot([ax, ay, az]);
+  }
+
+  /** `p` relative to the eye, in the view's (screen-left, up, forward) frame. */
+  private toViewFrame(p: Readonly<Vec3>): Vec3 {
+    const { f, right, up } = this.axes();
+    const e = this.eye();
+    const d = [p[0] - e[0], p[1] - e[1], p[2] - e[2]];
+    const dot = (v: readonly number[]) => d[0] * v[0] + d[1] * v[1] + d[2] * v[2];
+    return [dot(right), dot(up), dot(f)];
+  }
+
+  /** Re-seat the pivot so `p` sits at `local` in the (just turned) view
+   *  frame: the camera swings rigidly around `p` (orbit around cursor). */
+  private holdInViewFrame(p: Readonly<Vec3>, local: Readonly<Vec3>) {
+    const { f, right, up } = this.axes();
+    for (let i = 0; i < 3; i++) {
+      const eye = p[i] - (right[i] * local[0] + up[i] * local[1] + f[i] * local[2]);
+      this.target[i] = eye + f[i] * this.orbitDistance;
+    }
+  }
+
+  /** The cursor options act always, or only with Shift held (cursorNeedsShift). */
+  private cursorModifierOk(isShift: boolean): boolean {
+    return !this.cursorNeedsShift || isShift;
+  }
+
+  private markPivot(point: Readonly<Vec3> | Float64Array | null) {
+    this.pivotHint = point ? { point: [point[0], point[1], point[2]], t: performance.now() } : this.pivotHint;
+  }
+
+  /** A pan, move key, pad or SpaceMouse input ends the wheel's and the
+   *  orbit drag's borrowed points; orbit / wheel input keeps its own. Queued
+   *  wheel travel carries on (toward the pivot once its anchor is gone) — a
+   *  touch pinch pans and dollies at once. */
+  private dropStaleAnchors() {
+    const isPanning = this.panDX !== 0 || this.panDY !== 0 || MOVE_KEYS.some((k) => this.keys.has(k));
+    const isOther =
+      isPanning ||
+      this.padMove.some((v) => v !== 0) ||
+      this.padLook.some((v) => v !== 0) ||
+      this.spaceMove.some((v) => v !== 0) ||
+      this.spaceLook.some((v) => v !== 0);
+    if (isOther) {
+      this.dollyAnchor = null;
+      this.orbitPoint = null;
+      this.dollyPivot = null;
+      return;
+    }
+    if (this.wheel !== 0) {
+      this.orbitPoint = null;
+    }
+    if (this.orbitDX !== 0 || this.orbitDY !== 0) {
+      this.dollyAnchor = null;
+    }
+  }
+
+  private dropNavAnchors() {
+    this.dollyQueue = 0;
+    this.dollyAnchor = null;
+    this.orbitPoint = null;
+    this.dollyPivot = null;
+  }
+
+  /** The renderer's depth pick for the wheel's anchor landed (null = sky:
+   *  keep the provisional point on the cursor's sight line). A hit also
+   *  becomes the pivot of the next orbit drag. */
+  setDollyAnchor(point: Readonly<Vec3> | null) {
+    if (point && this.dollyAnchor && this.dollyToCursor) {
+      this.dollyAnchor = [point[0], point[1], point[2]];
+      this.dollyPivot = [point[0], point[1], point[2]];
+    }
+  }
+
+  /** The renderer's depth pick for an orbit drag landed: orbit around it
+   *  while the drag lasts (null = sky: keep what the drag started with). */
+  setOrbitPoint(point: Readonly<Vec3> | null) {
+    if (point && this.isOrbitDrag && this.orbitAroundCursor) {
+      this.seatOrbitPoint(point);
+    }
+  }
+
+  /** Orbit around `point` from now on. In perspective the pivot also moves
+   *  onto the sight line at the point's depth (the eye stays), so later pans
+   *  and wheel steps scale with what you are looking at. */
+  private seatOrbitPoint(point: Readonly<Vec3>) {
+    this.orbitPoint = [point[0], point[1], point[2]];
+    if (this.ortho) {
+      return;
+    }
+    const depth = this.toViewFrame(point)[2];
+    if (depth <= DOLLY_MIN_DIST) {
+      return;
+    }
+    const f = this.forward();
+    const e = this.eye();
+    for (let i = 0; i < 3; i++) {
+      this.target[i] = e[i] + f[i] * depth;
+    }
+    this.orbitDistance = this.tDist = depth;
+  }
+
+  /** On a wheel event with dolly to cursor on: keep the anchor while the
+   *  cursor stays and the wheel keeps turning, otherwise aim a new one on
+   *  the cursor's sight line and ask for the surface there. */
+  private aimDollyAnchor(x: number, y: number, w: number, h: number, pick: (x: number, y: number) => void) {
+    const now = performance.now();
+    const last = this.anchorCursor;
+    const isFresh =
+      this.dollyAnchor !== null &&
+      Math.hypot(x - last.x, y - last.y) <= ANCHOR_MOVE_PX &&
+      now - last.t <= ANCHOR_STALE_MS;
+    this.anchorCursor = { x, y, t: now };
+    if (isFresh) {
+      return;
+    }
+    const ndcX = (2 * x) / Math.max(w, 1) - 1;
+    const ndcY = 1 - (2 * y) / Math.max(h, 1);
+    const aspect = Math.max(w, 1) / Math.max(h, 1);
+    const f = this.forward();
+    this.dollyAnchor = provisionalAnchor(this.eye(), f, ndcX, ndcY, aspect, Math.tan(this.fovY / 2), this.focusDist);
+    this.dollyPivot = null; // until the pick finds geometry here
+    pick(x, y);
   }
 
   /** Discard every accumulated input (kiosk lock). */
@@ -620,7 +885,7 @@ export class CameraController {
     if (this.touches.size > 0) {
       return 'touch';
     }
-    if (this.wheel !== 0) {
+    if (this.wheel !== 0 || this.dollyQueue !== 0) {
       return 'dolly';
     }
     if (this.panDX !== 0 || this.panDY !== 0) {
@@ -772,8 +1037,10 @@ export class CameraController {
     this.claimed.delete(pointerId);
   }
 
-  // pick(x, y, goto): goto=false re-pivots (alt+LMB), goto=true flies there (Space+LMB)
-  attach(canvas: HTMLCanvasElement, pick: (x: number, y: number, goto: boolean) => void) {
+  /** Wire the canvas and keyboard. `pick` asks the renderer for the surface
+   *  under a CSS pixel; the answer comes back through flyTo / rePivot /
+   *  setDollyAnchor / setOrbitPoint, per kind. */
+  attach(canvas: HTMLCanvasElement, pick: (x: number, y: number, kind: CameraPickKind) => void) {
     let button = -1;
     // touch gestures: one finger = look/orbit (past TOUCH_SLOP), two fingers =
     // pan (their centroid) + pinch = dolly. Mouse keeps the button-based
@@ -796,15 +1063,38 @@ export class CameraController {
       }
       if (e.button === 0 && this.keys.has(' ')) {
         e.preventDefault();
-        pick(e.offsetX, e.offsetY, true); // Space+LMB: fly to the clicked point
+        pick(e.offsetX, e.offsetY, 'fly'); // Space+LMB: fly to the clicked point
         return;
       }
       if (e.altKey && e.button === 0) {
         e.preventDefault();
-        pick(e.offsetX, e.offsetY, false);
+        pick(e.offsetX, e.offsetY, 'pivot');
         return;
       }
-      button = e.button;
+      // Shift+MMB orbits like LMB (the Navisworks / Revit habit) and, like
+      // the wheel, is an orbit-style input that leaves fly / walk
+      const isCadOrbit = e.button === MMB && e.shiftKey;
+      button = isCadOrbit ? 0 : e.button;
+      this.isOrbitDrag = button === 0;
+      this.orbitPoint = null;
+      if (isCadOrbit) {
+        this.onOrbitIntent?.();
+      }
+      if (!this.isOrbitDrag) {
+        canvas.setPointerCapture(e.pointerId);
+        return;
+      }
+      // the surface the wheel last zoomed to is the pivot, until orbit
+      // around cursor finds one under the cursor (a miss keeps it)
+      if (this.dollyPivot) {
+        this.seatOrbitPoint(this.dollyPivot);
+      }
+      // orbit around cursor — not while the pivot sits at the eye (fly /
+      // walk look-around), unless Shift+MMB asked for an orbit explicitly
+      const wantsCursor = this.orbitAroundCursor && this.cursorModifierOk(e.shiftKey);
+      if (wantsCursor && (isCadOrbit || this.orbitDistance > LOOK_PIVOT_MAX)) {
+        pick(e.offsetX, e.offsetY, 'orbit');
+      }
       canvas.setPointerCapture(e.pointerId);
     });
     const endTouch = (e: PointerEvent) => {
@@ -812,6 +1102,7 @@ export class CameraController {
       this.claimed.delete(e.pointerId);
       if (e.pointerType !== 'touch') {
         button = -1;
+        this.isOrbitDrag = false;
       }
       this.pointerActive = touches.size > 0 || button !== -1;
     };
@@ -867,8 +1158,26 @@ export class CameraController {
       (e) => {
         e.preventDefault();
         this.onOrbitIntent?.(); // wheel dolly is an orbit-style move
-        // normalize pixel-mode wheels to "lines"; wheel up = zoom in
-        this.wheel += e.deltaMode === 0 ? -e.deltaY / 100 : -e.deltaY;
+        if (this.inputLocked) {
+          return;
+        }
+        // Chrome on Windows / Linux turns Shift+wheel into a sideways scroll
+        const delta = e.shiftKey && e.deltaY === 0 ? e.deltaX : e.deltaY;
+        const notches = wheelNotches(delta, e.deltaMode); // + = toward the scene
+        // only zooming IN heads for the cursor: backing out moves straight
+        // back from the pivot, which stays put (no sideways swing)
+        const wantsCursor = this.dollyToCursor && this.cursorModifierOk(e.shiftKey);
+        if (wantsCursor && !this.scanEye && notches > 0) {
+          this.aimDollyAnchor(e.offsetX, e.offsetY, canvas.clientWidth, canvas.clientHeight, (x, y) =>
+            pick(x, y, 'dolly'),
+          );
+        } else {
+          this.dollyAnchor = null;
+          if (notches > 0) {
+            this.dollyPivot = null; // zooming in on the centre: the old surface is not the target now
+          }
+        }
+        this.wheel += notches;
       },
       { passive: false },
     );

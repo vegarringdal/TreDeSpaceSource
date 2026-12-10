@@ -31,7 +31,34 @@ export interface NavState {
   spaceCrosshair: boolean;
   /** SpaceMouse: seconds the crosshair stays after the device goes still, then fades. */
   spaceCrosshairHoldSec: number;
+  /** Zooming in, the mouse wheel heads for the surface under the cursor
+   *  instead of the pivot; zooming out backs straight off the pivot. */
+  dollyToCursor: boolean;
+  /** An orbit drag turns around the surface under the cursor where it starts. */
+  orbitAroundCursor: boolean;
+  /** Dolly to cursor / orbit around cursor act only while Shift is held. */
+  cursorNeedsShift: boolean;
+  /** Show a dot at the point the view turns or zooms around, while it does. */
+  pivotMarker: boolean;
+  /** Wheel: least metres one notch travels (the wheel never stalls near a surface). */
+  wheelMinStep: number;
+  /** Wheel: max speed toward / away from the scene, m/s (a spun wheel is capped). */
+  wheelMaxIn: number;
+  wheelMaxOut: number;
 }
+
+/** Nav fields the number-input +/- hotkeys can step. */
+export type NavStepField =
+  | 'flySpeed'
+  | 'flyShift'
+  | 'walkSpeed'
+  | 'walkShift'
+  | 'orbitSens'
+  | 'panSens'
+  | 'keyPanSens'
+  | 'wheelMinStep'
+  | 'wheelMaxIn'
+  | 'wheelMaxOut';
 
 export const NAV_DEFAULTS: NavState = {
   mode: 'fly',
@@ -52,6 +79,27 @@ export const NAV_DEFAULTS: NavState = {
   spaceInvertForward: false,
   spaceCrosshair: true,
   spaceCrosshairHoldSec: 2.5,
+  dollyToCursor: false,
+  orbitAroundCursor: false,
+  cursorNeedsShift: false,
+  pivotMarker: true,
+  wheelMinStep: 0.2,
+  wheelMaxIn: 150,
+  wheelMaxOut: 100,
+};
+
+/** Lowest value a +/- hotkey may step a field down to. */
+const STEP_MIN: Readonly<Record<NavStepField, number>> = {
+  flySpeed: 0.5,
+  flyShift: 0.5,
+  walkSpeed: 0.5,
+  walkShift: 0.5,
+  orbitSens: 0.1,
+  panSens: 0.1,
+  keyPanSens: 0.1,
+  wheelMinStep: 0.01,
+  wheelMaxIn: 1,
+  wheelMaxOut: 1,
 };
 const DEFAULTS = NAV_DEFAULTS;
 const KEY = storageKey('nav');
@@ -93,14 +141,12 @@ export const navActions = {
   },
   /** Orbit-style input (alt+click, wheel dolly, space+click) → back to orbit. */
   orbitActivate: () => navState.set((s) => (s.mode === 'orbit' ? s : { mode: 'orbit' })),
-  /** Clamp-bump a numeric field (drives the number-input +/- hotkeys);
-   *  sensitivities go down to 0.1, speeds stop at 0.5. */
-  bump: (
-    field: 'flySpeed' | 'flyShift' | 'walkSpeed' | 'walkShift' | 'orbitSens' | 'panSens' | 'keyPanSens',
-    delta: number,
-  ) =>
+  /** Clamp-bump a numeric field (drives the number-input +/- hotkeys), down
+   *  to the field's STEP_MIN. */
+  bump: (field: NavStepField, delta: number) =>
     navState.set((s) => {
-      const min = field === 'orbitSens' || field === 'panSens' || field === 'keyPanSens' ? 0.1 : 0.5;
-      return { [field]: Math.max(min, +(s[field] + delta).toFixed(2)) } as Partial<NavState>;
+      const patch: Partial<NavState> = {};
+      patch[field] = Math.max(STEP_MIN[field], +(s[field] + delta).toFixed(2));
+      return patch;
     }),
 };
