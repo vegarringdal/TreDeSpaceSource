@@ -82,7 +82,7 @@ export const NAV_DEFAULTS: NavState = {
   dollyToCursor: false,
   orbitAroundCursor: false,
   cursorNeedsShift: false,
-  pivotMarker: true,
+  pivotMarker: false,
   wheelMinStep: 0.2,
   wheelMaxIn: 150,
   wheelMaxOut: 100,

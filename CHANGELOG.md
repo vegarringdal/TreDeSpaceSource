@@ -31,7 +31,7 @@ Entries from before the stable pilot (0.26.1) have been removed.
   the wheel). **Orbit around cursor** (off)
   — an orbit drag turns rigidly around the surface under the cursor where it
   starts (an `'orbit'` pick); not in fly / walk look-around. **Show pivot
-  marker** (on) — a dot at the point the view orbits or dollies around,
+  marker** (off) — a dot at the point the view orbits or dollies around,
   fading out 0.5 s after the move. Hotkey toggles ALT 1783–1786 and
   steppers ALT 824–829, no default keys. **Shift + middle-drag** now orbits
   (Navisworks / Revit style) and, like the wheel, leaves fly / walk; plain
