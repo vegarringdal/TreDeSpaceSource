@@ -582,6 +582,8 @@ export interface SettingsGetResult {
   version: string;
   /** the persisted viewer-settings snapshot (read-only) */
   viewer: Record<string, unknown>;
+  /** Settings → Navigation, key for key (what settingsNavigationSet takes) */
+  navigation: NavigationSettings;
 }
 
 /** Settings → Rendering, key for key: antialiasing, culling, picking, the
@@ -750,6 +752,57 @@ export interface AoSettings {
   aoStrength: number;
   aoSlices: number;
   aoSamples: number;
+}
+
+/** Settings → Navigation, key for key: the camera mode, fly / walk speeds,
+ *  mouse and arrow-key sensitivities, the mouse wheel and cursor options,
+ *  and the SpaceMouse tuning. Speeds are m/s (the model's units per second). */
+export interface NavigationSettings {
+  /** 'orbit' turns around a pivot (movement keys switch to fly / walk);
+   *  'fly' moves along the view (default); 'walk' keeps the height. */
+  mode: 'orbit' | 'fly' | 'walk';
+  /** Fly speed and the speed while Shift is held, m/s (defaults 6 / 18). */
+  flySpeed: number;
+  flyShift: number;
+  /** Walk speed and the speed while Shift is held, m/s (defaults 4 / 10). */
+  walkSpeed: number;
+  walkShift: number;
+  /** Left-drag orbit / look and right-drag pan sensitivity multipliers (defaults 1 / 3.5). */
+  orbitSens: number;
+  panSens: number;
+  /** Flip the vertical of the left-button drag (default false). */
+  mouseInvertY: boolean;
+  /** Arrow-key pan sensitivity multiplier (default 0.3). */
+  keyPanSens: number;
+  /** Movement keys out of orbit enter walk instead of fly (default false). */
+  keysDefaultWalk: boolean;
+  /** Zooming in, the wheel heads for the surface under the cursor; zooming
+   *  out backs straight off the pivot (default false). */
+  dollyToCursor: boolean;
+  /** An orbit drag turns around the surface under the cursor where it starts (default false). */
+  orbitAroundCursor: boolean;
+  /** The two cursor options act only while Shift is held (default false). */
+  cursorNeedsShift: boolean;
+  /** A dot marks the point the view orbits or zooms around while it moves (default false). */
+  pivotMarker: boolean;
+  /** Least metres one wheel notch travels (default 0.2). */
+  wheelMinStep: number;
+  /** Max wheel speed toward / away from the scene, m/s (defaults 150 / 100). */
+  wheelMaxIn: number;
+  wheelMaxOut: number;
+  /** SpaceMouse turn-rate multiplier (default 1). */
+  spaceLookSens: number;
+  /** SpaceMouse deadzone, a fraction of full deflection (default 0.1). */
+  spaceDeadzone: number;
+  /** SpaceMouse acts on the most-deflected axis only (default false). */
+  spaceDominant: boolean;
+  spaceInvertPitch: boolean;
+  spaceInvertYaw: boolean;
+  spaceInvertForward: boolean;
+  /** Show the centre crosshair while the SpaceMouse is used (default true). */
+  spaceCrosshair: boolean;
+  /** Seconds the crosshair stays after the SpaceMouse goes still (default 2.5). */
+  spaceCrosshairHoldSec: number;
 }
 
 /** The six view-cube faces and their names (at most 5 characters each). */
@@ -2353,6 +2406,17 @@ export class TredespaceClient {
    *  same rules as {@link TredespaceClient.settingsRenderingSet}. */
   settingsAoSet(patch: SettingsPatch<AoSettings> = {}): Promise<Result<AoSettings>> {
     return this.send('settings.ao.set', { ...patch });
+  }
+
+  /** Set Settings → Navigation (mode, fly / walk speeds, sensitivities, the
+   *  mouse wheel and cursor options, SpaceMouse tuning) — any subset of
+   *  {@link NavigationSettings}, same rules as
+   *  {@link TredespaceClient.settingsRenderingSet}. The user can switch
+   *  `mode` at any time (TAB, the movement keys, the wheel), so it is the
+   *  mode they start in, not a lock. {@link TredespaceClient.settingsGet}
+   *  returns the same values under `navigation`. */
+  settingsNavigationSet(patch: SettingsPatch<NavigationSettings> = {}): Promise<Result<NavigationSettings>> {
+    return this.send('settings.navigation.set', { ...patch });
   }
 
   /** Set Settings → Gizmo: the navigation gizmo (style, ball click, snap dots,

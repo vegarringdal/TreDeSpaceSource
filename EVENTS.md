@@ -538,11 +538,13 @@ response: { matches: [12, 90] }   // run; clear responds {}
 
 ### settings.get
 Read-only snapshot of the viewer settings (the persisted `viewerState`
-shape) plus app info.
+shape) and Settings → Navigation (`NavigationSettings`, the shape
+`settings.navigation.set` takes), plus app info.
 
 ```js
 payload:  {}
-response: { version: '0.0.10', viewer: { sketch: false, geoEdges: true, ... } }
+response: { version: '0.0.10', viewer: { sketch: false, geoEdges: true, ... },
+            navigation: { mode: 'fly', flySpeed: 6, ..., dollyToCursor: false, ... } }
 ```
 
 ### settings.rendering.set
@@ -595,6 +597,23 @@ too, 2 at rest only). Same rules as `settings.rendering.set`.
 ```js
 payload:  { aoMode: 2, aoStrength: 0.25 }
 response: { aoMode: 2, aoRadius: 0.8, aoStrength: 0.25, aoSlices: 6, aoSamples: 6 }
+```
+
+### settings.navigation.set
+Settings → Navigation (`NavigationSettings`): the camera mode, fly / walk
+speeds (m/s, with the faster speeds used while Shift is held), the mouse and
+arrow-key sensitivities, the mouse options (`dollyToCursor`,
+`orbitAroundCursor`, `cursorNeedsShift`, `pivotMarker`, and the wheel's
+`wheelMinStep` in metres and `wheelMaxIn` / `wheelMaxOut` in m/s) and the
+SpaceMouse tuning. `mode` is `'orbit'`, `'fly'` (default) or `'walk'`; the
+user can switch it at any time (TAB, the movement keys, the wheel), so it is
+where they start, not a lock. Same rules as `settings.rendering.set`, and
+`settings.get` returns the same values under `navigation`.
+
+```js
+payload:  { flySpeed: 3, flyShift: 10, dollyToCursor: true, orbitAroundCursor: true, cursorNeedsShift: true }
+response: { mode: 'fly', flySpeed: 3, flyShift: 10, walkSpeed: 4, ..., dollyToCursor: true, orbitAroundCursor: true,
+            cursorNeedsShift: true, pivotMarker: false, wheelMinStep: 0.2, wheelMaxIn: 150, wheelMaxOut: 100, ... }
 ```
 
 ### settings.gizmo.set

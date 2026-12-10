@@ -42,6 +42,16 @@ Entries from before the stable pilot (0.26.1) have been removed.
   and its reference table (`npm run docs:shots -- --only settings`, shot
   `settings-navigation`),
   then commit `docs/guide/img/` and `docs/guide/data/`.
+  postMessage API: `settings.navigation.set` (SDK `settingsNavigationSet`,
+  type `NavigationSettings`) sets Settings › Navigation — any subset of
+  the nav store's keys (mode, speeds, sensitivities, the mouse wheel and
+  cursor options above, SpaceMouse tuning), with the same strict rules,
+  `reset` and read-back as the other `settings.<tab>.set` commands.
+  `settings.get` now also returns these under `navigation`, so a host can
+  read the current values and build presets / project defaults from them.
+  The settings validator became generic over the store (`validateNavPatch`
+  next to `validateViewerPatch`); a compile-time check pins the SDK type to
+  the store's keys.
 
 - **2026.12.08** (>0.26.16):
   Set Color: each rule header has a select button (left of insert-before)
