@@ -770,8 +770,19 @@ export class CameraController {
     return !this.cursorNeedsShift || isShift;
   }
 
+  /** Record the point the view turns / zooms around for the pivot marker —
+   *  never while the SpaceMouse moves the view (it steers the eye; its own
+   *  crosshair marks what it aims at). */
   private markPivot(point: Readonly<Vec3> | Float64Array | null) {
+    if (this.isSpaceMouseMoving()) {
+      this.pivotHint = null;
+      return;
+    }
     this.pivotHint = point ? { point: [point[0], point[1], point[2]], t: performance.now() } : this.pivotHint;
+  }
+
+  private isSpaceMouseMoving(): boolean {
+    return this.spaceMove.some((v) => v !== 0) || this.spaceLook.some((v) => v !== 0);
   }
 
   /** A pan, move key, pad or SpaceMouse input ends the wheel's and the
@@ -781,15 +792,12 @@ export class CameraController {
   private dropStaleAnchors() {
     const isPanning = this.panDX !== 0 || this.panDY !== 0 || MOVE_KEYS.some((k) => this.keys.has(k));
     const isOther =
-      isPanning ||
-      this.padMove.some((v) => v !== 0) ||
-      this.padLook.some((v) => v !== 0) ||
-      this.spaceMove.some((v) => v !== 0) ||
-      this.spaceLook.some((v) => v !== 0);
+      isPanning || this.padMove.some((v) => v !== 0) || this.padLook.some((v) => v !== 0) || this.isSpaceMouseMoving();
     if (isOther) {
       this.dollyAnchor = null;
       this.orbitPoint = null;
       this.dollyPivot = null;
+      this.pivotHint = null; // the marked point no longer anchors what moves
       return;
     }
     if (this.wheel !== 0) {

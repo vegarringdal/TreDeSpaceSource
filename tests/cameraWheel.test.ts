@@ -299,3 +299,26 @@ describe('pivot after dolly to cursor', () => {
     expect(Array.from(cam.target)).toEqual(target); // plain orbit around the pivot
   });
 });
+
+describe('pivot marker hint', () => {
+  it('is set by an orbit drag and cleared by SpaceMouse input', () => {
+    const { cam, canvas } = attachCamera();
+    cam.setPose([0, 0, 0], 0, 0, 20);
+    pointerDown(canvas, 0, 400, 300);
+    drag(canvas, 30, 0);
+    cam.update(DT);
+    expect(cam.pivotHint?.point).toEqual([0, 0, 0]);
+    cam.spaceLook = [0.5, 0];
+    cam.update(DT);
+    expect(cam.pivotHint).toBeNull();
+  });
+
+  it('is not set while the SpaceMouse moves', () => {
+    const { cam, canvas } = attachCamera();
+    cam.setPose([0, 0, 0], 0, 0, 20);
+    cam.spaceMove = [0, 0.5, 0];
+    wheel(canvas, 1);
+    run(cam, 10);
+    expect(cam.pivotHint).toBeNull();
+  });
+});
