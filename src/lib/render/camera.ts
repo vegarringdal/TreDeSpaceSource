@@ -145,8 +145,9 @@ export class CameraController {
   dollyToCursor = false;
   /** An orbit drag turns around the surface under the cursor where it starts. */
   orbitAroundCursor = false;
-  /** Dolly to cursor and orbit around cursor act only while Shift is held. */
-  cursorNeedsShift = false;
+  /** Dolly to cursor / orbit around cursor act only while Shift is held (each on its own). */
+  dollyNeedsShift = false;
+  orbitNeedsShift = false;
   /** Set by every orbit / dolly move; read by the pivot marker. */
   pivotHint: PivotHint | null = null;
 
@@ -765,11 +766,6 @@ export class CameraController {
     }
   }
 
-  /** The cursor options act always, or only with Shift held (cursorNeedsShift). */
-  private cursorModifierOk(isShift: boolean): boolean {
-    return !this.cursorNeedsShift || isShift;
-  }
-
   /** Record the point the view turns / zooms around for the pivot marker —
    *  never while the SpaceMouse moves the view (it steers the eye; its own
    *  crosshair marks what it aims at). */
@@ -1099,7 +1095,7 @@ export class CameraController {
       }
       // orbit around cursor — not while the pivot sits at the eye (fly /
       // walk look-around), unless Shift+MMB asked for an orbit explicitly
-      const wantsCursor = this.orbitAroundCursor && this.cursorModifierOk(e.shiftKey);
+      const wantsCursor = this.orbitAroundCursor && (!this.orbitNeedsShift || e.shiftKey);
       if (wantsCursor && (isCadOrbit || this.orbitDistance > LOOK_PIVOT_MAX)) {
         pick(e.offsetX, e.offsetY, 'orbit');
       }
@@ -1174,7 +1170,7 @@ export class CameraController {
         const notches = wheelNotches(delta, e.deltaMode); // + = toward the scene
         // only zooming IN heads for the cursor: backing out moves straight
         // back from the pivot, which stays put (no sideways swing)
-        const wantsCursor = this.dollyToCursor && this.cursorModifierOk(e.shiftKey);
+        const wantsCursor = this.dollyToCursor && (!this.dollyNeedsShift || e.shiftKey);
         if (wantsCursor && !this.scanEye && notches > 0) {
           this.aimDollyAnchor(e.offsetX, e.offsetY, canvas.clientWidth, canvas.clientHeight, (x, y) =>
             pick(x, y, 'dolly'),

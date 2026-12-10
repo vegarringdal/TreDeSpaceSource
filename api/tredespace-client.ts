@@ -781,8 +781,10 @@ export interface NavigationSettings {
   dollyToCursor: boolean;
   /** An orbit drag turns around the surface under the cursor where it starts (default false). */
   orbitAroundCursor: boolean;
-  /** The two cursor options act only while Shift is held (default false). */
-  cursorNeedsShift: boolean;
+  /** Dolly to cursor acts only while Shift is held (default false). */
+  dollyNeedsShift: boolean;
+  /** Orbit around cursor acts only while Shift is held (default false). */
+  orbitNeedsShift: boolean;
   /** A dot marks the point the view orbits or zooms around while it moves (default false). */
   pivotMarker: boolean;
   /** Least metres one wheel notch travels (default 0.2). */

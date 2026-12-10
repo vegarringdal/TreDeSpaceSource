@@ -2,6 +2,9 @@ import { Checkbox, NumberInput } from '@treDeSpaceUI/widgets';
 import { navActions, navState } from '../../../../state/viewer/nav.state';
 import { buildWheelRows } from './navigationSpeedRows';
 
+/** Indents an option that belongs to the checkbox above it. */
+const SUB_OPTION_CLASS = 'ml-5';
+
 /** Settings → Navigation → Mouse: where the wheel and orbit drags aim, the
  *  pivot marker, and the wheel's min step / max speeds. */
 export function MouseNavSettings() {
@@ -26,6 +29,15 @@ export function MouseNavSettings() {
         }
       />
       <Checkbox
+        className={SUB_OPTION_CLASS}
+        label="Only while Shift is held"
+        checked={nav.dollyNeedsShift}
+        disabled={!nav.dollyToCursor}
+        shortcut="nav.dollyNeedsShift"
+        onChange={(x) => navActions.update({ dollyNeedsShift: x })}
+        info={<>Shift + wheel zooms toward the cursor; the wheel alone zooms toward the centre pivot.</>}
+      />
+      <Checkbox
         label="Orbit around cursor"
         checked={nav.orbitAroundCursor}
         shortcut="nav.orbitAroundCursor"
@@ -38,17 +50,13 @@ export function MouseNavSettings() {
         }
       />
       <Checkbox
+        className={SUB_OPTION_CLASS}
         label="Only while Shift is held"
-        checked={nav.cursorNeedsShift}
-        disabled={!nav.dollyToCursor && !nav.orbitAroundCursor}
-        shortcut="nav.cursorNeedsShift"
-        onChange={(x) => navActions.update({ cursorNeedsShift: x })}
-        info={
-          <>
-            Dolly to cursor and orbit around cursor act only while Shift is held; without Shift the wheel and orbit use
-            the centre pivot as usual.
-          </>
-        }
+        checked={nav.orbitNeedsShift}
+        disabled={!nav.orbitAroundCursor}
+        shortcut="nav.orbitNeedsShift"
+        onChange={(x) => navActions.update({ orbitNeedsShift: x })}
+        info={<>Shift + left-drag orbits around the cursor; a plain left-drag orbits the centre pivot.</>}
       />
       <Checkbox
         label="Show pivot marker"

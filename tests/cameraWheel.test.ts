@@ -242,7 +242,8 @@ describe('cursor options with Shift', () => {
     const { cam, canvas } = attachCamera(picks);
     cam.dollyToCursor = true;
     cam.orbitAroundCursor = true;
-    cam.cursorNeedsShift = true;
+    cam.dollyNeedsShift = true;
+    cam.orbitNeedsShift = true;
     cam.setPose([0, 0, 0], 0, 0, 20);
     wheel(canvas, 1, 600, 200);
     pointerDown(canvas, 0, 600, 200);
@@ -250,6 +251,23 @@ describe('cursor options with Shift', () => {
     wheel(canvas, 1, 600, 200, true);
     pointerDown(canvas, 0, 600, 200, true);
     expect(picks.map((p) => p.kind)).toEqual(['dolly', 'orbit']);
+  });
+
+  it('gates the dolly and the orbit each on its own', () => {
+    const picks: Pick[] = [];
+    const { cam, canvas } = attachCamera(picks);
+    cam.dollyToCursor = true;
+    cam.orbitAroundCursor = true;
+    cam.dollyNeedsShift = true; // Shift for the dolly only
+    cam.setPose([0, 0, 0], 0, 0, 20);
+    wheel(canvas, 1, 600, 200);
+    pointerDown(canvas, 0, 600, 200);
+    expect(picks.map((p) => p.kind)).toEqual(['orbit']);
+    cam.dollyNeedsShift = false;
+    cam.orbitNeedsShift = true; // Shift for the orbit only
+    wheel(canvas, 1, 650, 250);
+    pointerDown(canvas, 0, 650, 250);
+    expect(picks.map((p) => p.kind)).toEqual(['orbit', 'dolly']);
   });
 
   it('reads the Shift+wheel sideways scroll as the wheel', () => {

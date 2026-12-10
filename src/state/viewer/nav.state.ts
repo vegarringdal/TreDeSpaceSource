@@ -36,8 +36,10 @@ export interface NavState {
   dollyToCursor: boolean;
   /** An orbit drag turns around the surface under the cursor where it starts. */
   orbitAroundCursor: boolean;
-  /** Dolly to cursor / orbit around cursor act only while Shift is held. */
-  cursorNeedsShift: boolean;
+  /** Dolly to cursor acts only while Shift is held. */
+  dollyNeedsShift: boolean;
+  /** Orbit around cursor acts only while Shift is held. */
+  orbitNeedsShift: boolean;
   /** Show a dot at the point the view turns or zooms around, while it does. */
   pivotMarker: boolean;
   /** Wheel: least metres one notch travels (the wheel never stalls near a surface). */
@@ -81,7 +83,8 @@ export const NAV_DEFAULTS: NavState = {
   spaceCrosshairHoldSec: 2.5,
   dollyToCursor: false,
   orbitAroundCursor: false,
-  cursorNeedsShift: false,
+  dollyNeedsShift: false,
+  orbitNeedsShift: false,
   pivotMarker: false,
   wheelMinStep: 0.2,
   wheelMaxIn: 150,

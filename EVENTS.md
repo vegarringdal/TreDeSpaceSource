@@ -603,7 +603,8 @@ response: { aoMode: 2, aoRadius: 0.8, aoStrength: 0.25, aoSlices: 6, aoSamples: 
 Settings → Navigation (`NavigationSettings`): the camera mode, fly / walk
 speeds (m/s, with the faster speeds used while Shift is held), the mouse and
 arrow-key sensitivities, the mouse options (`dollyToCursor`,
-`orbitAroundCursor`, `cursorNeedsShift`, `pivotMarker`, and the wheel's
+`orbitAroundCursor`, each with its own Shift-only switch `dollyNeedsShift` /
+`orbitNeedsShift`, `pivotMarker`, and the wheel's
 `wheelMinStep` in metres and `wheelMaxIn` / `wheelMaxOut` in m/s) and the
 SpaceMouse tuning. `mode` is `'orbit'`, `'fly'` (default) or `'walk'`; the
 user can switch it at any time (TAB, the movement keys, the wheel), so it is
@@ -611,9 +612,9 @@ where they start, not a lock. Same rules as `settings.rendering.set`, and
 `settings.get` returns the same values under `navigation`.
 
 ```js
-payload:  { flySpeed: 3, flyShift: 10, dollyToCursor: true, orbitAroundCursor: true, cursorNeedsShift: true }
+payload:  { flySpeed: 3, flyShift: 10, dollyToCursor: true, orbitAroundCursor: true, orbitNeedsShift: true }
 response: { mode: 'fly', flySpeed: 3, flyShift: 10, walkSpeed: 4, ..., dollyToCursor: true, orbitAroundCursor: true,
-            cursorNeedsShift: true, pivotMarker: false, wheelMinStep: 0.2, wheelMaxIn: 150, wheelMaxOut: 100, ... }
+            dollyNeedsShift: false, orbitNeedsShift: true, pivotMarker: false, wheelMinStep: 0.2, wheelMaxIn: 150, wheelMaxOut: 100, ... }
 ```
 
 ### settings.gizmo.set

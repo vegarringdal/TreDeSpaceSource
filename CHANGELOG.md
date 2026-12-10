@@ -26,14 +26,15 @@ Entries from before the stable pilot (0.26.1) have been removed.
   straight off the pivot and leaves it where it is, so backing out never
   swings the view sideways. A surface it zoomed to becomes the pivot of the
   next orbit drag (until a pan, move or jump, or a zoom in on the centre).
-  **Only while Shift is held** (off) — both cursor options then act only
-  with Shift (Shift+wheel's sideways scroll on Windows / Linux is read as
-  the wheel). **Orbit around cursor** (off)
+  **Only while Shift is held** (off), one under each cursor option
+  (`dollyNeedsShift`, `orbitNeedsShift`) — that option then acts only with
+  Shift, so Shift can gate the dolly, the orbit or both (Shift+wheel's
+  sideways scroll on Windows / Linux is read as the wheel). **Orbit around cursor** (off)
   — an orbit drag turns rigidly around the surface under the cursor where it
   starts (an `'orbit'` pick); not in fly / walk look-around. **Show pivot
   marker** (off) — a dot at the point the view orbits or dollies around,
   fading out 0.5 s after the move; never while the SpaceMouse moves the view,
-  and a pan, movement key, touch pad or SpaceMouse input clears it at once. Hotkey toggles ALT 1783–1786 and
+  and a pan, movement key, touch pad or SpaceMouse input clears it at once. Hotkey toggles ALT 1783–1787 and
   steppers ALT 824–829, no default keys. **Shift + middle-drag** now orbits
   (Navisworks / Revit style) and, like the wheel, leaves fly / walk; plain
   middle-drag still pans. The navigation picks never take the single pick slot
