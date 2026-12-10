@@ -52,6 +52,9 @@ Entries from before the stable pilot (0.26.1) have been removed.
   The settings validator became generic over the store (`validateNavPatch`
   next to `validateViewerPatch`); a compile-time check pins the SDK type to
   the store's keys.
+  SpaceMouse **Invert forward/back** is on by default (pull the cap toward you
+  to move forward). Only users who never changed the setting get the new
+  default; a saved choice is kept.
 
 - **2026.12.08** (>0.26.16):
   Set Color: each rule header has a select button (left of insert-before)

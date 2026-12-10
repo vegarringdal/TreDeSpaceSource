@@ -76,7 +76,7 @@ export const NAV_DEFAULTS: NavState = {
   spaceDominant: false,
   spaceInvertPitch: false,
   spaceInvertYaw: false,
-  spaceInvertForward: false,
+  spaceInvertForward: true,
   spaceCrosshair: true,
   spaceCrosshairHoldSec: 2.5,
   dollyToCursor: false,

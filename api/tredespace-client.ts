@@ -796,8 +796,10 @@ export interface NavigationSettings {
   spaceDeadzone: number;
   /** SpaceMouse acts on the most-deflected axis only (default false). */
   spaceDominant: boolean;
+  /** SpaceMouse: flip look up/down and left/right (defaults false). */
   spaceInvertPitch: boolean;
   spaceInvertYaw: boolean;
+  /** SpaceMouse: flip forward/back — pulling the cap moves forward (default true). */
   spaceInvertForward: boolean;
   /** Show the centre crosshair while the SpaceMouse is used (default true). */
   spaceCrosshair: boolean;
