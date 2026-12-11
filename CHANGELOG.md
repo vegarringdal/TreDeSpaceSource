@@ -6,6 +6,13 @@ version at release time. See CLAUDE.md for the rule.
 
 Entries from before the stable pilot (0.26.1) have been removed.
 
+- **2026.12.11** (>0.26.18):
+  Right-button pan dragged off the viewport no longer pops a context menu on
+  release — neither the browser's nor the menu of the panel it ends over
+  (hierarchy, tables, timeline, dock tabs). Windows fires `contextmenu` at the
+  element under the cursor, not at the canvas holding the pointer capture, so
+  the canvas's own suppression missed it; the release now swallows that one
+  event in the window's capture phase, before any panel handler.
 - **2026.12.10** (>0.26.17):
   Mouse-wheel navigation, rebuilt (`cameraWheel.ts`). A notch moves 10 % of
   the distance to where the wheel heads, but never less than **Wheel min
