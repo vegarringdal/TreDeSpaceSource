@@ -49,6 +49,9 @@ const ANCHOR_STALE_MS = 400;
  *  orbiting there is looking around: no orbit-around-cursor, no marker. */
 const LOOK_PIVOT_MAX = 0.01;
 const MMB = 1;
+const RMB = 2;
+/** How long after a right-button release a stray `contextmenu` is still swallowed. */
+const CONTEXT_MENU_GRACE_MS = 300;
 const SPRINT_MULT = 5.0; // ortho W/S dolly acceleration while Shift is held
 const MIN_PAN_SPEED = 0.5;
 const MAX_PAN_SPEED = 50.0;
@@ -1057,6 +1060,25 @@ export class CameraController {
       return { cx, cy, d: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) };
     };
     canvas.style.touchAction = 'none'; // we own all touch gestures on the canvas
+    // Windows fires `contextmenu` after the right button's mouseup, at the
+    // element under the cursor — not the canvas holding the capture — so a pan
+    // dragged off the viewport would pop the browser menu there, or the menu of
+    // whatever panel it lands on (hierarchy, tables, dock tabs). Swallow the one
+    // that ends a right-button press that began on the canvas, in the window's
+    // capture phase so no panel handler sees it.
+    const swallowNextContextMenu = () => {
+      const swallow = (e: MouseEvent) => {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        stop();
+      };
+      const timer = window.setTimeout(() => stop(), CONTEXT_MENU_GRACE_MS);
+      const stop = () => {
+        window.clearTimeout(timer);
+        window.removeEventListener('contextmenu', swallow, true);
+      };
+      window.addEventListener('contextmenu', swallow, true);
+    };
 
     canvas.addEventListener('pointerdown', (e) => {
       this.pointerActive = true;
@@ -1105,6 +1127,9 @@ export class CameraController {
       touches.delete(e.pointerId);
       this.claimed.delete(e.pointerId);
       if (e.pointerType !== 'touch') {
+        if (button === RMB && e.button === RMB) {
+          swallowNextContextMenu();
+        }
         button = -1;
         this.isOrbitDrag = false;
       }
