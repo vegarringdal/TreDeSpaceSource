@@ -6,6 +6,7 @@ import type {
   EdgesSettings,
   GizmoSettings,
   LightingSettings,
+  NavigationSettings,
   RenderingSettings,
 } from '../../../api/tredespace-client';
 import {
@@ -15,13 +16,14 @@ import {
   gizmoLabelsState,
   mergeGizmoLabels,
 } from '../../state/viewer/gizmoLabels.state';
+import { NAV_DEFAULTS, type NavState, navActions, navState } from '../../state/viewer/nav.state';
 import { getRenderer, viewerActions } from '../../state/viewer/viewer.actions';
 import { initialViewerState, type ViewerState, viewerState } from '../../state/viewer/viewer.state';
 import { pickViewer, SETTINGS_TAB_KEYS } from '../../state/viewer/viewerSettingsGroups';
 import { wrapDegrees } from '../render/axisGizmo';
 import { probeAdapters, sameAdapter } from '../render/gpuProbe';
 import { ApiError, type ApiHandler, isRecord } from './protocol';
-import { validateViewerPatch } from './settingsPatch';
+import { validateNavPatch, validateViewerPatch } from './settingsPatch';
 
 // -----------------------------------------------------------------------------
 // SDK parity (compile-time)
@@ -39,7 +41,8 @@ export const SDK_TAB_PARITY: {
   edges: Exact<TabKey<'edges'>, keyof EdgesSettings>;
   ao: Exact<TabKey<'ao'>, keyof AoSettings>;
   gizmo: Exact<TabKey<'gizmo'> | 'labels', keyof GizmoSettings>;
-} = { rendering: true, lighting: true, edges: true, ao: true, gizmo: true };
+  navigation: Exact<keyof NavState, keyof NavigationSettings>;
+} = { rendering: true, lighting: true, edges: true, ao: true, gizmo: true, navigation: true };
 
 // -----------------------------------------------------------------------------
 // helpers
@@ -65,6 +68,22 @@ function applyViewerPatch<K extends keyof ViewerState>(
 
 function tabSetter<K extends keyof ViewerState>(keys: readonly K[]): ApiHandler {
   return ({ p }) => applyViewerPatch(p, keys);
+}
+
+/** Settings → Navigation lives in its own store (nav.state), every key of
+ *  it — same rules as the viewer tabs. */
+function applyNavPatch(p: Record<string, unknown>): NavState {
+  const r = validateNavPatch(p, NAV_DEFAULTS);
+  if (!r.ok) {
+    throw new ApiError('bad-payload', r.error);
+  }
+  if (r.reset) {
+    navActions.reset();
+  }
+  if (Object.keys(r.patch).length > 0) {
+    navActions.update(r.patch);
+  }
+  return navState.get();
 }
 
 const isFaceName = (k: string): k is GizmoFaceName => k in DEFAULT_GIZMO_LABELS;
@@ -95,12 +114,13 @@ function faceLabels(v: unknown): Partial<Record<GizmoFaceName, string>> {
 // -----------------------------------------------------------------------------
 
 export const settingsHandlers: Record<string, ApiHandler> = {
-  'settings.get': () => ({ version: __APP_VERSION__, viewer: viewerState.get() }),
+  'settings.get': () => ({ version: __APP_VERSION__, viewer: viewerState.get(), navigation: navState.get() }),
 
   'settings.rendering.set': tabSetter(SETTINGS_TAB_KEYS.rendering),
   'settings.lighting.set': tabSetter(SETTINGS_TAB_KEYS.lighting),
   'settings.edges.set': tabSetter(SETTINGS_TAB_KEYS.edges),
   'settings.ao.set': tabSetter(SETTINGS_TAB_KEYS.ao),
+  'settings.navigation.set': ({ p }) => applyNavPatch(p),
 
   // the Gizmo tab spans two stores: the navigation gizmo + cube colours
   // (viewer state) and the face names

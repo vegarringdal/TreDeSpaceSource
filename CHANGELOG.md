@@ -6,6 +6,58 @@ version at release time. See CLAUDE.md for the rule.
 
 Entries from before the stable pilot (0.26.1) have been removed.
 
+- **2026.12.10** (>0.26.17):
+  Mouse-wheel navigation, rebuilt (`cameraWheel.ts`). A notch moves 10 % of
+  the distance to where the wheel heads, but never less than **Wheel min
+  step** (0.2 m), so the wheel no longer crawls to a stop near the pivot: it
+  passes through it, pushing the pivot ahead. Right after WASD flying (pivot
+  at the eye) the wheel used to do nothing forward and crawl backward; it now
+  moves at the min step forward, and backing off grows the step again.
+  Travel goes into a queue drained at most at **Wheel max speed in / out**
+  (150 / 100 m/s) and holding at most 0.4 s of travel; the other direction
+  clears it. A spun free-wheel used to multiply the distance by up to 1.9 every
+  frame, with no ceiling, and kept going after the wheel stopped. A notch now
+  counts the same in every browser (Firefox's line mode was 3× Chrome's
+  pixel mode).
+  Settings › Navigation › Mouse (new): **Dolly to cursor** (off) — zooming
+  in, the wheel heads for the surface under the cursor, which stays under the
+  cursor (a `'dolly'` depth pick; until it lands, and over empty space, the
+  point on the cursor's sight line level with the pivot). Zooming out backs
+  straight off the pivot and leaves it where it is, so backing out never
+  swings the view sideways. A surface it zoomed to becomes the pivot of the
+  next orbit drag (until a pan, move or jump, or a zoom in on the centre).
+  **Only while Shift is held** (off), one under each cursor option
+  (`dollyNeedsShift`, `orbitNeedsShift`) — that option then acts only with
+  Shift, so Shift can gate the dolly, the orbit or both (Shift+wheel's
+  sideways scroll on Windows / Linux is read as the wheel). **Orbit around cursor** (off)
+  — an orbit drag turns rigidly around the surface under the cursor where it
+  starts (an `'orbit'` pick); not in fly / walk look-around. **Show pivot
+  marker** (off) — a dot at the point the view orbits or dollies around,
+  fading out 0.5 s after the move; never while the SpaceMouse moves the view,
+  and a pan, movement key, touch pad or SpaceMouse input clears it at once. Hotkey toggles ALT 1783–1787 and
+  steppers ALT 824–829, no default keys. **Shift + middle-drag** now orbits
+  (Navisworks / Revit style) and, like the wheel, leaves fly / walk; plain
+  middle-drag still pans. The navigation picks never take the single pick slot
+  from a click / probe / measure pick, and never answer one.
+  User guide › Settings › Navigation describes the new settings.
+  **TODO before the prod build:** retake the Navigation settings screenshot
+  and its reference table (`npm run docs:shots -- --only settings`, shot
+  `settings-navigation`),
+  then commit `docs/guide/img/` and `docs/guide/data/`.
+  postMessage API: `settings.navigation.set` (SDK `settingsNavigationSet`,
+  type `NavigationSettings`) sets Settings › Navigation — any subset of
+  the nav store's keys (mode, speeds, sensitivities, the mouse wheel and
+  cursor options above, SpaceMouse tuning), with the same strict rules,
+  `reset` and read-back as the other `settings.<tab>.set` commands.
+  `settings.get` now also returns these under `navigation`, so a host can
+  read the current values and build presets / project defaults from them.
+  The settings validator became generic over the store (`validateNavPatch`
+  next to `validateViewerPatch`); a compile-time check pins the SDK type to
+  the store's keys.
+  SpaceMouse **Invert forward/back** is on by default (pull the cap toward you
+  to move forward). Only users who never changed the setting get the new
+  default; a saved choice is kept.
+
 - **2026.12.08** (>0.26.16):
   Set Color: each rule header has a select button (left of insert-before)
   that selects what ONLY that rule matches — also when the rule is Off, so a

@@ -3,6 +3,7 @@ import { type NavState, navActions, navState } from '../../../../state/viewer/na
 import { viewerActions } from '../../../../state/viewer/viewer.actions';
 import { useViewer } from '../../../../state/viewer/viewer.state';
 import { SettingsSection } from '../SettingsSection';
+import { MouseNavSettings } from './MouseNavSettings';
 import { buildSpeedRows } from './navigationSpeedRows';
 import { SpaceMouseSettings } from './SpaceMouseSettings';
 
@@ -41,7 +42,7 @@ export function NavigationTab() {
         <>
           How the camera moves: orbit around a pivot, fly freely along the view direction, or walk at a constant height
           (TAB toggles). Speeds are units per second with a separate Shift speed; the sensitivities scale the mouse and
-          the arrow keys.
+          the arrow keys. Mouse sets where the wheel and orbit drags aim and how fast the wheel may move.
         </>
       }
     >
@@ -86,6 +87,7 @@ export function NavigationTab() {
           </>
         }
       />
+      <MouseNavSettings />
       <SpaceMouseSettings />
     </SettingsSection>
   );

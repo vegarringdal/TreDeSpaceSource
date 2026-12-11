@@ -3037,6 +3037,46 @@ export const HOTKEYS: HotkeyDef[] = [
     run: () => navActions.update({ keysDefaultWalk: !navState.get().keysDefaultWalk }),
   },
   {
+    id: 'nav.dollyToCursor',
+    category: 'View',
+    label: 'Nav: dolly to cursor',
+    defaultKeys: 'ALT 1783',
+    description: 'Toggle: the mouse wheel heads for the surface under the cursor instead of the pivot',
+    run: () => navActions.update({ dollyToCursor: !navState.get().dollyToCursor }),
+  },
+  {
+    id: 'nav.orbitAroundCursor',
+    category: 'View',
+    label: 'Nav: orbit around cursor',
+    defaultKeys: 'ALT 1784',
+    description: 'Toggle: an orbit drag turns around the surface under the cursor where it starts',
+    run: () => navActions.update({ orbitAroundCursor: !navState.get().orbitAroundCursor }),
+  },
+  {
+    id: 'nav.dollyNeedsShift',
+    category: 'View',
+    label: 'Nav: dolly to cursor only with Shift',
+    defaultKeys: 'ALT 1786',
+    description: 'Toggle: dolly to cursor acts only while Shift is held',
+    run: () => navActions.update({ dollyNeedsShift: !navState.get().dollyNeedsShift }),
+  },
+  {
+    id: 'nav.orbitNeedsShift',
+    category: 'View',
+    label: 'Nav: orbit around cursor only with Shift',
+    defaultKeys: 'ALT 1787',
+    description: 'Toggle: orbit around cursor acts only while Shift is held',
+    run: () => navActions.update({ orbitNeedsShift: !navState.get().orbitNeedsShift }),
+  },
+  {
+    id: 'nav.pivotMarker',
+    category: 'View',
+    label: 'Nav: pivot marker',
+    defaultKeys: 'ALT 1785',
+    description: 'Toggle the dot at the point the view turns or zooms around',
+    run: () => navActions.update({ pivotMarker: !navState.get().pivotMarker }),
+  },
+  {
     id: 'home.importManager',
     category: 'Home',
     label: 'Import Manager',
@@ -3921,7 +3961,7 @@ export const HOTKEYS: HotkeyDef[] = [
     description: 'Switch the camera between walk and fly navigation',
     run: () => navActions.toggleMode(),
   },
-  // navigation speed steppers — codes 810..817
+  // navigation speed steppers — codes 810..829
   ...(
     [
       { id: 'flySpeed', label: 'Fly speed', field: 'flySpeed', step: 1, code: 810 },
@@ -3931,6 +3971,9 @@ export const HOTKEYS: HotkeyDef[] = [
       { id: 'orbitSens', label: 'Orbit sensitivity', field: 'orbitSens', step: 0.1, code: 818 },
       { id: 'panSens', label: 'Pan sensitivity (mouse)', field: 'panSens', step: 0.1, code: 820 },
       { id: 'keyPanSens', label: 'Pan sensitivity (arrows)', field: 'keyPanSens', step: 0.1, code: 822 },
+      { id: 'wheelMinStep', label: 'Wheel min step', field: 'wheelMinStep', step: 0.05, code: 824 },
+      { id: 'wheelMaxIn', label: 'Wheel max speed in', field: 'wheelMaxIn', step: 10, code: 826 },
+      { id: 'wheelMaxOut', label: 'Wheel max speed out', field: 'wheelMaxOut', step: 10, code: 828 },
     ] as const
   ).flatMap((n) => [
     {

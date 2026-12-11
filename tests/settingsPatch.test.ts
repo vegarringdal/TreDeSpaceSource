@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { validateViewerPatch } from '../src/lib/messageApi/settingsPatch';
+import { validateNavPatch, validateViewerPatch } from '../src/lib/messageApi/settingsPatch';
+import { NAV_DEFAULTS } from '../src/state/viewer/nav.state';
 import type { ViewerState } from '../src/state/viewer/viewer.state';
 import { SETTINGS_TAB_KEYS, VIEWER_SECTION_KEYS } from '../src/state/viewer/viewerSettingsGroups';
 
@@ -56,5 +57,19 @@ describe('validateViewerPatch', () => {
     for (const keys of Object.values(SETTINGS_TAB_KEYS)) {
       expect(new Set(keys).size).toBe(keys.length);
     }
+  });
+});
+
+describe('validateNavPatch', () => {
+  it('accepts any nav key, reads out reset', () => {
+    const r = validateNavPatch({ flySpeed: 3, dollyToCursor: true, mode: 'walk', reset: true }, NAV_DEFAULTS);
+    expect(r).toEqual({ ok: true, patch: { flySpeed: 3, dollyToCursor: true, mode: 'walk' }, reset: true });
+  });
+
+  it('rejects unknown keys, a bad mode and wrong types', () => {
+    expect(validateNavPatch({ flySped: 3 }, NAV_DEFAULTS).ok).toBe(false);
+    expect(validateNavPatch({ mode: 'swim' }, NAV_DEFAULTS).ok).toBe(false);
+    expect(validateNavPatch({ wheelMaxIn: '100' }, NAV_DEFAULTS).ok).toBe(false);
+    expect(validateNavPatch({ pivotMarker: 1 }, NAV_DEFAULTS).ok).toBe(false);
   });
 });

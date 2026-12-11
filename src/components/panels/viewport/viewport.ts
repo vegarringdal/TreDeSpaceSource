@@ -13,6 +13,7 @@ import { attachMeasureAim, type MeasureAim } from './measureAim';
 import { attachMeasureBar } from './measureBar';
 import { traceMeasureProbe } from './measureTrace';
 import { attachNavGizmo, type NavGizmo } from './navGizmo';
+import { attachPivotMarker, type PivotMarker } from './pivotMarker';
 import { planeToolTarget } from './planeToolTarget';
 import { createSelectionGizmo } from './selectionGizmo';
 import { shapeGizmoTarget } from './shapeGizmo';
@@ -254,6 +255,7 @@ export const viewport: PanelDefinition = {
     let measureAim: MeasureAim | null = null;
     let measureBar: { dispose(): void } | null = null;
     let spaceCrosshair: SpaceCrosshair | null = null;
+    let pivotMarker: PivotMarker | null = null;
     let residencyBoxes: ResidencyBoxOverlay | null = null;
     let detachAnimation: (() => void) | null = null;
     let unmountPlayBar: (() => void) | null = null;
@@ -413,6 +415,13 @@ export const viewport: PanelDefinition = {
       cam.panSens = nav.panSens;
       cam.invertMouseY = nav.mouseInvertY;
       cam.keyPanSens = nav.keyPanSens;
+      cam.wheelMinStep = nav.wheelMinStep;
+      cam.wheelMaxIn = nav.wheelMaxIn;
+      cam.wheelMaxOut = nav.wheelMaxOut;
+      cam.dollyToCursor = nav.dollyToCursor;
+      cam.orbitAroundCursor = nav.orbitAroundCursor;
+      cam.dollyNeedsShift = nav.dollyNeedsShift;
+      cam.orbitNeedsShift = nav.orbitNeedsShift;
       renderer.fitDense = viewerState.get().fitDense;
       const showPads = viewerState.get().touchPads;
       const hw = host.clientWidth || 1;
@@ -519,6 +528,7 @@ export const viewport: PanelDefinition = {
       // SpaceMouse: re-open a device paired on an earlier visit (idempotent)
       spaceMouseActions.init();
       spaceCrosshair = attachSpaceCrosshair(host);
+      pivotMarker = attachPivotMarker(host, renderer);
       // measure-probe trace (Settings → Stats → verbose trace → Console)
       const traceDeps = { host, canvas, renderer };
       renderer.onTrace = (line) => consoleActions.log('info', line);
@@ -885,6 +895,7 @@ export const viewport: PanelDefinition = {
         spaceMouseActions.feed(renderer.camera);
         spaceCrosshair?.update(now);
         renderer.frame(canvas);
+        pivotMarker?.update(now);
         residency.tick(renderer, now); // VRAM budget (no-op while disabled)
         // laser-scan point streaming (no-op without open scans); a scan opened
         // or closed moves the scene box the clip planes are packed around
@@ -970,6 +981,7 @@ export const viewport: PanelDefinition = {
       detachAnimation?.();
       spaceMouseActions.setCenterActions(null);
       spaceCrosshair?.dispose();
+      pivotMarker?.dispose();
       unmountPlayBar?.();
       measureAim?.dispose();
       measureBar?.dispose();
