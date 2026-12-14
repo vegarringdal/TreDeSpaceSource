@@ -171,6 +171,7 @@ export const labelsActions = {
         opacity: s.opacity,
         textColor: s.textColor,
         fontSize: s.fontSize,
+        leaderColor: s.leaderColor,
         sphere: s.sphere,
       },
     ]);
@@ -604,6 +605,7 @@ export const labelsActions = {
         opacity: s.opacity,
         textColor: s.textColor,
         fontSize: s.fontSize,
+        leaderColor: s.leaderColor,
         sphere: s.sphere,
       })),
     ]);

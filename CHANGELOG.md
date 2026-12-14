@@ -6,6 +6,12 @@ version at release time. See CLAUDE.md for the rule.
 
 Entries from before the stable pilot (0.26.1) have been removed.
 
+- **2026.12.14** (>0.26.19):
+  Labels placed by hand or by tag import now keep the leader colour they were
+  created with. They used to follow the panel's colour, so changing "Leader
+  line" with nothing selected recoloured the line and border of every existing
+  label instead of only the next ones.
+
 - **2026.12.11** (>0.26.18):
   Right-button pan dragged off the viewport no longer pops a context menu on
   release — neither the browser's nor the menu of the panel it ends over
