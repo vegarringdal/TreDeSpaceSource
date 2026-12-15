@@ -6,6 +6,16 @@ version at release time. See CLAUDE.md for the rule.
 
 Entries from before the stable pilot (0.26.1) have been removed.
 
+- **2026.12.15** (>0.26.19):
+  Settings → Camera: the field of view can now be edited (default still 55°
+  vertical), either as a vertical angle or as a horizontal one, which keeps
+  its angle when the viewport is resized and matches how lens datasheets give
+  it. Two placement buttons, "Eye at selection center" and "Eye at last
+  click", move the camera eye to that point keeping the view direction, so
+  you can look from a camera / lens object and check what it covers. Both
+  have hotkeys, and hosts can set `fovAxis` / `fovDeg` through
+  `settings.navigation.set`.
+
 - **2026.12.14** (>0.26.19):
   Labels placed by hand or by tag import now keep the leader colour they were
   created with. They used to follow the panel's colour, so changing "Leader

@@ -122,6 +122,7 @@ function bump(field: keyof ViewerState, delta: number, lo: number, hi: number) {
 const LATE_SECTION_KEYS: Partial<Record<SettingsSectionId, string>> = {
   navGizmo: 'ALT 1265',
   editGizmo: 'ALT 1266',
+  camera: 'ALT 1267',
 };
 
 // singleton number-input steppers (per-axis clipping + component-local opacity
@@ -3960,6 +3961,39 @@ export const HOTKEYS: HotkeyDef[] = [
     defaultKeys: 'TAB',
     description: 'Switch the camera between walk and fly navigation',
     run: () => navActions.toggleMode(),
+  },
+  // Settings → Camera — codes 1790..1793
+  {
+    id: 'camera.fov.inc',
+    category: 'Camera',
+    label: 'Field of view +',
+    defaultKeys: 'ALT 1790',
+    description: 'Widen the camera field of view by 1° (Settings → Camera)',
+    run: () => navActions.bumpFov(1),
+  },
+  {
+    id: 'camera.fov.dec',
+    category: 'Camera',
+    label: 'Field of view −',
+    defaultKeys: 'ALT 1791',
+    description: 'Narrow the camera field of view by 1° (Settings → Camera)',
+    run: () => navActions.bumpFov(-1),
+  },
+  {
+    id: 'camera.eyeAtSelection',
+    category: 'Camera',
+    label: 'Eye at selection center',
+    defaultKeys: 'ALT 1792',
+    description: 'Move the camera eye to the center of the selection, keeping the view direction',
+    run: () => void viewerActions.placeEyeAtSelection(),
+  },
+  {
+    id: 'camera.eyeAtClick',
+    category: 'Camera',
+    label: 'Eye at last click',
+    defaultKeys: 'ALT 1793',
+    description: 'Move the camera eye to the last clicked point, keeping the view direction',
+    run: () => viewerActions.placeEyeAtLastClick(),
   },
   // navigation speed steppers — codes 810..829
   ...(

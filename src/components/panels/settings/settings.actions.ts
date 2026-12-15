@@ -59,12 +59,12 @@ export const settingsActions = {
     settingsState.set({ snap });
   },
   /** Reset every settings tab EXCEPT Layout slots and External apps: rendering,
-   *  lighting, GPU, navigation, edges, AO, gizmo, stats, editor, theme, and the
+   *  lighting, GPU, navigation, camera, edges, AO, gizmo, stats, editor, theme, and the
    *  custom keyboard shortcuts. Layout and External have their own reset buttons
    *  (they hold user content, not preferences, so a defaults reset leaves them). */
   resetAll() {
     viewerState.set(initialViewerState); // rendering/lighting/edges/AO/culling/picking/outline/debug/stats
-    navActions.reset(); // navigation
+    navActions.reset(); // navigation + camera field of view
     gizmoLabelsActions.reset(); // gizmo face labels
     hotkeysActions.resetAll(); // custom keyboard shortcuts
     settingsState.set({ ...SETTINGS_DEFAULTS }); // theme + GPU pref + editor (autosave/modules/snap)

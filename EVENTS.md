@@ -606,8 +606,11 @@ arrow-key sensitivities, the mouse options (`dollyToCursor`,
 `orbitAroundCursor`, each with its own Shift-only switch `dollyNeedsShift` /
 `orbitNeedsShift`, `pivotMarker`, and the wheel's
 `wheelMinStep` in metres and `wheelMaxIn` / `wheelMaxOut` in m/s) and the
-SpaceMouse tuning. `mode` is `'orbit'`, `'fly'` (default) or `'walk'`; the
-user can switch it at any time (TAB, the movement keys, the wheel), so it is
+SpaceMouse tuning, plus Settings → Camera's field of view: `fovDeg` in
+degrees on `fovAxis`, `'vertical'` (default, 55°) or `'horizontal'` — a
+horizontal FOV keeps that angle whatever the viewport's shape, which is how
+lens datasheets give it; the app clamps `fovDeg` to 1..170. `mode` is
+`'orbit'`, `'fly'` (default) or `'walk'`; the user can switch it at any time (TAB, the movement keys, the wheel), so it is
 where they start, not a lock. Same rules as `settings.rendering.set`, and
 `settings.get` returns the same values under `navigation`.
 

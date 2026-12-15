@@ -4,6 +4,7 @@ import { dialogs } from '../../dialogs/dialogs.actions';
 import { PanelFileFooter } from '../../shared/save-file/PanelFileFooter';
 import { AboutTab } from './about/AboutTab';
 import { AoTab } from './ao/AoTab';
+import { CameraTab } from './camera/CameraTab';
 import { EdgesTab } from './edges/EdgesTab';
 import { EditorTab } from './editor/EditorTab';
 import { ExternalTab } from './external/ExternalTab';
@@ -36,6 +37,7 @@ export function Settings() {
           { id: 'lighting', label: 'Lighting', content: <LightingTab /> },
           { id: 'gpu', label: 'GPU', content: <GpuTab /> },
           { id: 'navigation', label: 'Navigation', content: <NavigationTab /> },
+          { id: 'camera', label: 'Camera', content: <CameraTab /> },
           { id: 'edges', label: 'Edges', content: <EdgesTab /> },
           { id: 'ao', label: 'Ambient Occlusion', content: <AoTab /> },
           { id: 'gizmo', label: 'Gizmo', content: <GizmoTab /> },
@@ -65,13 +67,13 @@ export function Settings() {
         </Button>
         <Button
           tooltip={
-            'Reset Rendering, Lighting, GPU, Navigation, Edges, Ambient Occlusion, Gizmo, Stats, Editor, theme and custom Shortcuts to defaults.\n\nLayout slots and External apps are NOT touched — reset those from their own tabs.'
+            'Reset Rendering, Lighting, GPU, Navigation, Camera, Edges, Ambient Occlusion, Gizmo, Stats, Editor, theme and custom Shortcuts to defaults.\n\nLayout slots and External apps are NOT touched — reset those from their own tabs.'
           }
           shortcut="settings.resetAll"
           onClick={() => {
             void dialogs
               .confirm(
-                'Reset all settings to defaults? This covers Rendering, Lighting, GPU, Navigation, Edges, Ambient Occlusion, Gizmo, Stats, Editor, theme and your custom keyboard Shortcuts.\n\nLayout slots and External apps are left as-is.',
+                'Reset all settings to defaults? This covers Rendering, Lighting, GPU, Navigation, Camera, Edges, Ambient Occlusion, Gizmo, Stats, Editor, theme and your custom keyboard Shortcuts.\n\nLayout slots and External apps are left as-is.',
                 { okLabel: 'Reset all' },
               )
               .then((ok) => ok && settingsActions.resetAll());

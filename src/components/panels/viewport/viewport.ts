@@ -1,3 +1,4 @@
+import { fovYRadians } from '../../../lib/math/fov';
 import { projectToScreen } from '../../../lib/math/project';
 import { ClipGizmo, type GizmoTargets } from '../../../lib/overlay/ClipGizmo';
 import { LabelOverlay } from '../../../lib/overlay/LabelOverlay';
@@ -422,6 +423,12 @@ export const viewport: PanelDefinition = {
       cam.orbitAroundCursor = nav.orbitAroundCursor;
       cam.dollyNeedsShift = nav.dollyNeedsShift;
       cam.orbitNeedsShift = nav.orbitNeedsShift;
+      // Settings → Camera: a horizontal FOV is re-converted every pass, so it
+      // keeps its angle when the panel's aspect changes; scan look-around
+      // owns fovY (its wheel zoom) while the eye is pinned
+      if (!cam.scanEye) {
+        cam.fovY = fovYRadians(nav.fovAxis, nav.fovDeg, (host.clientWidth || 1) / (host.clientHeight || 1));
+      }
       renderer.fitDense = viewerState.get().fitDense;
       const showPads = viewerState.get().touchPads;
       const hw = host.clientWidth || 1;
