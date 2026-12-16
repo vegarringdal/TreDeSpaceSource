@@ -6,6 +6,16 @@ version at release time. See CLAUDE.md for the rule.
 
 Entries from before the stable pilot (0.26.1) have been removed.
 
+- **2026.12.16** (>0.26.19):
+  New setting "Avoid indirect draws" (Settings → Rendering → Culling, off by
+  default, hotkey ALT 994, `avoidIndirect` for hosts), to try on a PC where
+  the GPU hangs or the device is lost; Intel Iris Xe / UHD drivers are reported
+  to hang on indirect draws. It draws with counts read back from the last
+  frame and splits a heavy view over several submits. The price: newly visible
+  parts appear one frame later while moving, the frame rate can be lower, "Two
+  frames in flight" is ignored, and selection / hover outlines fall back to the
+  selection tint. Not yet confirmed to cure a hang.
+
 - **2026.12.15** (>0.26.19):
   Settings → Camera: the field of view can now be edited (default still 55°
   vertical), either as a vertical angle or as a horizontal one, which keeps

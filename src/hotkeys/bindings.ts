@@ -1808,6 +1808,15 @@ export const HOTKEYS: HotkeyDef[] = [
     run: () => viewerState.set((s) => ({ twoFramesInFlight: !s.twoFramesInFlight })),
   },
   {
+    id: 'render.avoidIndirect',
+    category: 'View',
+    label: 'Toggle avoiding indirect draws',
+    defaultKeys: 'ALT 994',
+    description:
+      'Draw with counts from the CPU instead of indirect draws, for GPU drivers that hang on them (new geometry shows one frame later, outlines become the tint)',
+    run: () => viewerState.set((s) => ({ avoidIndirect: !s.avoidIndirect })),
+  },
+  {
     id: 'render.vertexPull',
     category: 'View',
     label: 'Toggle vertex-pull culling',

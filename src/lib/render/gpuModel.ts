@@ -1,6 +1,7 @@
 // Per-model GPU resources + the draw-list replay shared by every pass that
 // re-renders the scene's culled geometry (item pick, outline mask).
 
+import { type DirectCounts, VERTICES_PER_MESHLET } from './directDraw';
 import type { DrawPath, IndexWidth } from './drawLayout';
 import { SORT_COUNT_WORD } from './shaders/cull';
 
@@ -51,6 +52,9 @@ export interface ModelBinds {
   sortScan: GPUBindGroup | null;
   sortScatter: GPUBindGroup | null;
   outlineList: GPUBindGroup;
+  /** Direct draws: the pad pass's groups over the pass-1 and sorted lists,
+   *  built the first time the mode draws the model. */
+  pad?: Readonly<{ opaque: GPUBindGroup; transparent: GPUBindGroup | null }>;
 }
 
 export interface GpuModel {
@@ -112,6 +116,12 @@ export interface GpuModel {
   /** Left out of the cull passes last frame — its visibility words were
    *  cleared on the way in, so the skip clears them only once. */
   cullSkipped: boolean;
+  /** Direct draws (directDraw.ts): the instance counts its lists are drawn
+   *  with, null while the mode is off — the lists then draw indirect. */
+  direct: DirectCounts | null;
+  /** Direct draws: most meshlets pass 1 can emit next frame, from the last
+   *  frame's counts. */
+  visibleBound: number;
 }
 
 /** A draw list's MDI record buffer, its count-slot byte offset and its
@@ -176,6 +186,25 @@ export function replayDrawLists(
   }
 }
 
+/** Draw `count` entries of a model's vertex-pull list from `first` on, with a
+ *  CPU-side count. Entries past what the cull wrote hold LIST_PAD. */
+export function drawListDirect(
+  pass: GPURenderPassEncoder,
+  m: GpuModel,
+  list: DrawList,
+  first: number,
+  count: number,
+  frameOffset: number,
+): void {
+  const vpBind = drawListOf(m, list)?.vpBind;
+  if (!vpBind || count === 0) {
+    return;
+  }
+  pass.setBindGroup(0, m.renderBind, [frameOffset]);
+  pass.setBindGroup(1, vpBind);
+  pass.draw(VERTICES_PER_MESHLET, count, 0, first);
+}
+
 /** One model's share of replayDrawLists. */
 function replayModelList(
   pass: GPURenderPassEncoder,
@@ -185,6 +214,16 @@ function replayModelList(
   cullMode: DrawPath,
   frameOffset: number,
 ): void {
+  if (m.direct) {
+    // pass 2's list is only counted in this mode, and the outline has no count
+    // to draw with (the renderer falls back to the tint)
+    if (list === 1) {
+      drawListDirect(pass, m, list, 0, m.direct.opaque, frameOffset);
+    } else if (list === TRANSPARENT_LIST) {
+      drawListDirect(pass, m, list, 0, 2 * m.direct.transparent, frameOffset);
+    }
+    return;
+  }
   if (cullMode === 'full' && list !== OUTLINE_LIST) {
     if (!m.full || !m.binds.vpFull) {
       return;

@@ -57,6 +57,10 @@ export interface ViewerState {
    *  smoother when the GPU is the limit, one frame more input latency and
    *  more GPU load. Off by default. */
   twoFramesInFlight: boolean;
+  /** Draw the vertex-pull path with CPU-side counts instead of indirect draws
+   *  (and never multi-draw indirect), for GPU drivers that hang on them. New
+   *  geometry shows one frame later; outlines fall back to the tint. */
+  avoidIndirect: boolean;
   /** Render scale (canvas px per CSS px). Ignored when useDevicePixelRatio. */
   pixelRatio: number;
   /** Follow window.devicePixelRatio instead of the fixed pixelRatio. */
@@ -271,6 +275,7 @@ export const initialViewerState: ViewerState = {
   cullMoved: false,
   modelCullSkip: false,
   twoFramesInFlight: false,
+  avoidIndirect: false,
   pixelRatio: 1,
   useDevicePixelRatio: false,
   smartPixelRatio: true,

@@ -612,6 +612,8 @@ export interface RenderingSettings {
   modelCullSkip: boolean;
   /** let a second frame start on the GPU before the last one finished (default off) */
   twoFramesInFlight: boolean;
+  /** draw without indirect draws, for GPU drivers that hang on them (default off) */
+  avoidIndirect: boolean;
   /** metres around the camera never pixel-culled */
   protectDist: number;
   /** pixel-size cut while the camera moves (px) */

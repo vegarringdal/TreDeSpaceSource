@@ -311,6 +311,7 @@ export const viewport: PanelDefinition = {
       o.cullMoved = s.cullMoved;
       o.modelCullSkip = s.modelCullSkip;
       o.twoFramesInFlight = s.twoFramesInFlight;
+      o.avoidIndirect = s.avoidIndirect;
       o.geoEdges = s.geoEdges;
       o.itemEdges = s.itemEdges;
       o.sketch = s.sketch;

@@ -69,6 +69,7 @@ import { CameraController } from './camera';
 import { clipDiscardsPoint } from './clipCull';
 import { type PreparedClip, prepareClip } from './clipCullBox';
 import { isMobileDevice } from './device';
+import { isFilled, MESHLETS_PER_SUBMIT, NO_DIRECT, PAD_WORKGROUP, planSubmits, visibleBound } from './directDraw';
 import {
   type DrawPath,
   type GpuSizing,
@@ -79,7 +80,14 @@ import {
   meshletBytes,
   transparentEntryBytes,
 } from './drawLayout';
-import { type DrawList, type GpuModel, type ModelBinds, replayDrawLists, TRANSPARENT_LIST } from './gpuModel';
+import {
+  type DrawList,
+  drawListDirect,
+  type GpuModel,
+  type ModelBinds,
+  replayDrawLists,
+  TRANSPARENT_LIST,
+} from './gpuModel';
 import { type AdapterFacts, adapterFacts } from './gpuProbe';
 import { GpuTimings } from './gpuTimings';
 import { ItemPickPass, type PickGbuffer } from './itemPickPass';
@@ -116,6 +124,7 @@ import {
   lineWgsl,
   markerWgsl,
   measureSnapWgsl,
+  padListWgsl,
   pickDepthWgsl,
   postWgsl,
   renderVpWgsl,
@@ -239,7 +248,7 @@ const COUNT_SLOT = 256; // storage-binding offset alignment
 /** Count slots per model: pass 1, pass 2, sorted transparent list, outline list. */
 const COUNT_SLOTS = 4;
 const MAX_MODELS = 4096;
-const PARAMS_SIZE = 240; // CullParams in shaders/cull.ts
+const PARAMS_SIZE = 256; // CullParams in shaders/cull.ts
 /** Perspective sort-key span above the near plane before any model has bounds. */
 const SORT_FAR_FALLBACK_OCTAVES = 20;
 // Background transparency mode: the backdrop pass squeezes its depths into
@@ -389,6 +398,7 @@ export class Renderer {
   private cull2Pipeline!: GPUComputePipeline;
   private cullVp1Pipeline!: GPUComputePipeline; // vertex-pull emit
   private cullVp2Pipeline!: GPUComputePipeline;
+  private padListPipeline!: GPUComputePipeline; // direct draws (directDraw.ts)
   private sortScanPipeline!: GPUComputePipeline; // sorted blend list: histogram scan
   private sortScatterPipeline!: GPUComputePipeline; // MDI records
   private sortScatterVpPipeline!: GPUComputePipeline; // vertex-pull entries
@@ -591,6 +601,9 @@ export class Renderer {
     freezeCull: false, // keep last cull results, camera stays live
     cullMoved: false, // rigid-transformed meshlets keep cone + HZB tests (DESIGN.md › Animation, D21)
     modelCullSkip: false, // CPU box test per model before the cull passes (off-screen / clipped models skip them)
+    // vertex-pull path without any GPU-written draw or dispatch arguments, for
+    // drivers that hang on them (directDraw.ts; DESIGN.md "Direct draws")
+    avoidIndirect: false,
     twoFramesInFlight: false, // allow a second frame on the GPU (smoother when GPU-bound, one frame more latency)
     debugBuf: 0, // 0 off, 1 normal, 2 depth, 3 item id, 4 raw edge, 5 ao
     aoMode: 0, // 0 off, 1 motion (every frame), 2 static (accumulate at rest)
@@ -898,7 +911,16 @@ export class Renderer {
    *  cap to two: the GPU starts the next frame while the last one finishes
    *  (throughput over one frame of latency), still never a growing queue. */
   get gpuBusy(): boolean {
+    if (this.options.avoidIndirect) {
+      return this.framesInFlight > 0 || this.isCountPending;
+    }
+
     return this.framesInFlight >= (this.options.twoFramesInFlight ? 2 : 1);
+  }
+  /** Last frame's draw counts have not arrived yet. Direct draws take their
+   *  instance counts from them, so no frame may start before. */
+  private get isCountPending(): boolean {
+    return this.statsInFlight || this.capReadInFlight;
   }
   /** Submitted frames the GPU has not finished yet (see `gpuBusy`). */
   private framesInFlight = 0;
@@ -921,6 +943,8 @@ export class Renderer {
    *  resolving from before the last key change describes the OLD scene and
    *  must not count toward convergence */
   private capReadFrame = 0;
+  /** last frame whose readback hit the new-meshlet cap (directDraw.ts isFilled) */
+  private cappedFrame = 0;
   /** consecutive budget readbacks (from the current scene state) reporting
    *  that pass 2 drew nothing new — the occlusion has reached its fixed point */
   private zeroNewReads = 0;
@@ -1288,6 +1312,7 @@ export class Renderer {
     this.cull2Pipeline = compute(cullWgsl(true, false));
     this.cullVp1Pipeline = compute(cullWgsl(false, true));
     this.cullVp2Pipeline = compute(cullWgsl(true, true));
+    this.padListPipeline = compute(padListWgsl());
     this.sortScanPipeline = compute(sortScanWgsl());
     this.sortScatterPipeline = compute(sortScatterWgsl(false));
     this.sortScatterVpPipeline = compute(sortScatterWgsl(true));
@@ -1837,6 +1862,8 @@ export class Renderer {
       box: [...packed.boundsMin, ...packed.boundsMax],
       hasMovedItems: false, // the fresh item state buffer is zeroed: no transforms
       cullSkipped: false,
+      direct: this.options.avoidIndirect ? NO_DIRECT : null,
+      visibleBound: 0,
     };
     const m: GpuModel = { ...base, binds: this.bindModel(base), bytes: 0 };
     this.ensureLayout(m);
@@ -1847,7 +1874,7 @@ export class Renderer {
   /** The draw path this frame's options select: vertex pull when asked for,
    *  else MDI when the browser has it, else the no-cull fallback. */
   private drawPath(): DrawPath {
-    if (this.options.vertexPull) {
+    if (this.options.vertexPull || this.options.avoidIndirect) {
       return 'vp';
     }
     return this.multiDraw ? 'mdi' : 'full';
@@ -2780,7 +2807,10 @@ export class Renderer {
     return Math.max(Math.sqrt(far), near * 2);
   }
 
-  private async resolveStats(bytes: number, word: number) {
+  /** Read back the per-model draw counts. `counted` are the models the slots
+   *  belonged to when the frame was encoded: direct draws size their next
+   *  frame from it. */
+  private async resolveStats(bytes: number, word: number, counted: readonly GpuModel[]) {
     await this.statsBuf.mapAsync(GPUMapMode.READ, 0, bytes);
     const counts = new Uint32Array(this.statsBuf.getMappedRange(0, bytes));
     if (this.drawnPerModel.length < this.models.length) {
@@ -2798,6 +2828,10 @@ export class Renderer {
       p1 += m1;
       p2 += m2;
       pt += mt;
+      const model = counted[i];
+      if (model?.direct) {
+        model.visibleBound = visibleBound(m1, m2, mt, model.meshletCount);
+      }
     }
     this.statsBuf.unmap();
     this.statsInFlight = false;
@@ -2826,6 +2860,9 @@ export class Renderer {
     this.capReadInFlight = false;
     const cap = Math.max(0, Math.floor(this.options.newMeshletCap));
     this.capBacklog = cap > 0 && this.newVisibleWanted >= cap;
+    if (this.capBacklog) {
+      this.cappedFrame = armedOn;
+    }
     if (armedOn <= this.keyChangeFrame) {
       this.zeroNewReads = 0;
       return;
@@ -3035,6 +3072,11 @@ export class Renderer {
     const t0 = performance.now();
     const dev = this.device;
     const opt = this.options;
+    // the tick checks gpuBusy before it applies options, so the frame that
+    // turns the mode on can still meet an unread count here
+    if (opt.avoidIndirect && this.isCountPending) {
+      return;
+    }
     this.timings.enabled = !!opt.gpuTimings;
 
     const w = (canvas.clientWidth * this.dpr * this.captureScale) | 0;
@@ -3122,7 +3164,7 @@ export class Renderer {
     // changes the picture belongs in it, or changing it waits for a camera move.
     const key =
       `${vpKey};${pxCut};${opt.meshletVis};${opt.protectDist};` +
-      `${opt.fastAA};${opt.msaa4x};${opt.freezeCull};${opt.cullMoved};${opt.modelCullSkip};` +
+      `${opt.fastAA};${opt.msaa4x};${opt.freezeCull};${opt.cullMoved};${opt.modelCullSkip};${opt.avoidIndirect};` +
       `${opt.geoEdges};${opt.itemEdges};${opt.sketch};${opt.edgeColor.join(',')};${opt.fadeExp};` +
       `${opt.depthThr};${opt.normalThr};${opt.whiteOnDark};${opt.darkThr};${opt.darkFloor};${opt.debugBuf};` +
       `${opt.smoothDepthThr};${opt.smoothNormalThr};${opt.smoothFadeExp};` +
@@ -3149,15 +3191,19 @@ export class Renderer {
 
     // outline effect: is anything outlined, and does it need frames beyond
     // convergence (hover changed, or the pulse animation is running)?
-    const effHover = opt.outlineHover ? this.hoverItemId : 0;
+    // Direct draws have no count for the outline's own list: the selection
+    // falls back to the tint (selColor below).
+    const effHover = opt.outlineHover && !opt.avoidIndirect ? this.hoverItemId : 0;
     const outlineOn =
-      this.models.length > 0 && (effHover !== 0 || (opt.outlineSelection && opt.outlineSelectionActive));
+      !opt.avoidIndirect &&
+      this.models.length > 0 &&
+      (effHover !== 0 || (opt.outlineSelection && opt.outlineSelectionActive));
     // hidden-when-still: the hidden part waits until the camera has rested;
     // keep rendering until the outline shows it, even once the scene itself
     // would go idle
     const outlineHidden = !opt.outlineHiddenWhenStill || performance.now() - this.lastMoveT >= OUTLINE_HIDDEN_STILL_MS;
     const outlineWork =
-      (opt.outlineHover && effHover !== this.drawnHoverId) ||
+      (opt.outlineHover && !opt.avoidIndirect && effHover !== this.drawnHoverId) ||
       (outlineOn && opt.outlinePulse > 0) ||
       (outlineOn && !this.outline.showsHidden);
 
@@ -3202,7 +3248,13 @@ export class Renderer {
     const settleCeiling =
       this.frameCounter - this.keyChangeFrame >= Math.max(0, Math.floor(opt.settleFrames)) ||
       (this.capReadFresh && performance.now() - this.keyChangeT >= SETTLE_CEILING_MS);
-    const settled = !cullConverges || this.zeroNewReads >= SETTLE_ZERO_READS || settleCeiling;
+    // direct draws: what pass 2 found is only on screen a frame later, so
+    // neither ceiling may end the window before that frame, and a frame that
+    // still misses something must not enter the accumulation
+    const isIncomplete = () =>
+      opt.avoidIndirect && cullConverges && !isFilled(this.frameCounter, this.keyChangeFrame, this.cappedFrame);
+    const isFilling = isIncomplete();
+    const settled = !isFilling && (!cullConverges || this.zeroNewReads >= SETTLE_ZERO_READS || settleCeiling);
     let hold = false;
     if (key === this.lastKey) {
       const taaConverged = holdAccum || !opt.fastAA || this.accumIdx >= this.aaMax - 1;
@@ -3228,11 +3280,16 @@ export class Renderer {
         this.lastStat = performance.now();
         return;
       }
-      if (!taaConverged && opt.fastAA) {
-        this.accumIdx++;
-      }
-      if (!aoConverged && opt.aoMode !== 0) {
-        this.aoAccum++;
+      if (isFilling) {
+        this.accumIdx = 0;
+        this.aoAccum = 0;
+      } else {
+        if (!taaConverged && opt.fastAA) {
+          this.accumIdx++;
+        }
+        if (!aoConverged && opt.aoMode !== 0) {
+          this.aoAccum++;
+        }
       }
       // a held frame re-presents the accumulation and encodes NOTHING
       // scene-side, so it can neither drain a capped backlog nor advance the
@@ -3260,7 +3317,9 @@ export class Renderer {
     // this frame completes accumulation → it's the one a snapshot may capture
     // (same convergence terms as the idle check above)
     const snapReady =
-      (!opt.fastAA || this.accumIdx >= this.aaMax - 1) && (opt.aoMode === 0 || this.aoAccum >= this.aaMax - 1);
+      !isIncomplete() &&
+      (!opt.fastAA || this.accumIdx >= this.aaMax - 1) &&
+      (opt.aoMode === 0 || this.aoAccum >= this.aaMax - 1);
 
     // lastVP holds the STABLE (un-jittered) matrix. The label overlay (boxes +
     // leader lines), picking and world→screen projection all read it via
@@ -3326,7 +3385,7 @@ export class Renderer {
     ff.set([...opt.headlightColor, opt.headlightIntensity], FRAME_SLOT.headlight);
     // selection REPLACES the color (a = blend); outline-only style zeroes the
     // blend so selected items keep their true color (outline shows instead)
-    ff.set([...opt.selectionColor, opt.selectionTint ? 1.0 : 0.0], FRAME_SLOT.selColor);
+    ff.set([...opt.selectionColor, opt.selectionTint || opt.avoidIndirect ? 1.0 : 0.0], FRAME_SLOT.selColor);
     ff.set([...opt.bgColor, opt.backdropFade], FRAME_SLOT.backdrop);
     dev.queue.writeBuffer(this.frameBuf, 0, frameData);
     this.pointsLayer.prepare(origin, canvas.width, canvas.height, this.camera.lastP11, this.dpr * this.captureScale);
@@ -3372,6 +3431,7 @@ export class Renderer {
       pf[57] = this.sortFar(eye);
       new Uint32Array(params)[58] = Math.max(0, Math.floor(opt.newMeshletCap));
       new Uint32Array(params)[59] = opt.cullMoved ? 1 : 0;
+      new Uint32Array(params)[60] = opt.avoidIndirect ? 1 : 0;
       dev.queue.writeBuffer(this.paramsBuf, 0, params);
     }
 
@@ -3449,7 +3509,16 @@ export class Renderer {
       dev.queue.writeBuffer(this.aoParamsBuf, 0, ap);
     }
 
-    const enc = dev.createCommandEncoder();
+    let enc = dev.createCommandEncoder();
+    // direct draws: hand the GPU what is encoded so far and go on in a new
+    // encoder, so no single submit comes near the driver's watchdog
+    const flushDirect = () => {
+      if (opt.avoidIndirect) {
+        dev.queue.submit([enc.finish()]);
+        enc = dev.createCommandEncoder();
+      }
+    };
+    this.syncDirectMode(enc);
     const swapTex = this.context.getCurrentTexture();
     const swapView = swapTex.createView();
     const sceneView = usePost ? this.sceneColor!.createView() : swapView;
@@ -3571,6 +3640,10 @@ export class Renderer {
           }
         }
 
+        if (opt.avoidIndirect) {
+          this.prepareDirectLists(enc, culled, sortActive);
+        }
+
         // cull pass 1: meshlets visible last frame, frustum + cone
         const cull1 = enc.beginComputePass({ timestampWrites: this.timings.writes(0) });
         cull1.setPipeline(vp ? this.cullVp1Pipeline : this.cull1Pipeline);
@@ -3582,14 +3655,39 @@ export class Renderer {
         cull1.end();
       }
 
-      // render pass 1 (frozen: replay last frozen records)
-      const pass1 = enc.beginRenderPass({
-        colorAttachments: sceneAttachments(true, false),
-        depthStencilAttachment: depthAttachment(true),
-        timestampWrites: this.timings.writes(1),
-      });
-      drawScene(pass1, 1);
-      pass1.end();
+      // render pass 1 (frozen: replay last frozen records). Direct draws know
+      // their counts here, so a heavy view is spread over several submits.
+      const submits = opt.avoidIndirect
+        ? planSubmits(
+            this.models.map((m) => (m.dead ? 0 : (m.direct?.opaque ?? 0))),
+            MESHLETS_PER_SUBMIT,
+          )
+        : null;
+      const lastPart = submits ? submits.length - 1 : 0;
+      for (let part = 0; part <= lastPart; part++) {
+        const pass1 = enc.beginRenderPass({
+          colorAttachments: sceneAttachments(part === 0, false),
+          depthStencilAttachment: depthAttachment(part === 0),
+          timestampWrites:
+            lastPart === 0
+              ? this.timings.writes(1)
+              : part === 0
+                ? this.timings.span(1, 'begin')
+                : part === lastPart
+                  ? this.timings.span(1, 'end')
+                  : undefined,
+        });
+        if (submits) {
+          pass1.setPipeline(vpPipeline);
+          for (const range of submits[part]) {
+            drawListDirect(pass1, this.models[range.model], 1, range.first, range.count, 0);
+          }
+        } else {
+          drawScene(pass1, 1);
+        }
+        pass1.end();
+        flushDirect();
+      }
 
       if (cullActive) {
         // HZB build: min-reduce depth into the pyramid chain
@@ -3640,7 +3738,12 @@ export class Renderer {
               continue;
             }
             scatter.setBindGroup(0, m.binds.sortScatter);
-            scatter.dispatchWorkgroupsIndirect(m.sort.sortArgsBuf, 0);
+            if (m.direct) {
+              // the shader stops at the real candidate count
+              scatter.dispatchWorkgroups(Math.ceil(m.direct.transparent / 64));
+            } else {
+              scatter.dispatchWorkgroupsIndirect(m.sort.sortArgsBuf, 0);
+            }
           }
           scatter.end();
         }
@@ -3657,6 +3760,7 @@ export class Renderer {
       this.drawHelperLines(pass2, opt.msaa4x);
       this.drawMarkerSpheres(pass2, opt.msaa4x);
       pass2.end();
+      flushDirect();
 
       drawBlendPass(enc);
     } else {
@@ -3769,7 +3873,7 @@ export class Renderer {
     // residency commit's effect is known before the next decision
     let statsBytes = 0;
     const countsDue = t0 - this.lastCountRead > 500 || (this.accumIdx === 0 && !moving);
-    if (cullActive && !this.statsInFlight && countsDue) {
+    if (cullActive && !this.statsInFlight && (countsDue || opt.avoidIndirect)) {
       this.statsInFlight = true;
       this.lastCountRead = t0;
       statsBytes = this.models.length * COUNT_SLOT * COUNT_SLOTS;
@@ -3825,7 +3929,14 @@ export class Renderer {
     }
     if (statsBytes > 0) {
       // vp mode: the counter is instanceCount, word 1 of the args block
-      this.resolveStats(statsBytes, cullMode === 'vp' ? 1 : 0).catch(() => (this.statsInFlight = false));
+      const counted = [...this.models];
+      this.resolveStats(statsBytes, cullMode === 'vp' ? 1 : 0, counted).catch(() => {
+        this.statsInFlight = false;
+        // a bound that was never read cannot be drawn with: start over
+        for (const m of counted) {
+          m.direct = null;
+        }
+      });
     }
 
     this.cpuMs = this.cpuMs * 0.9 + (performance.now() - t0) * 0.1;
@@ -3870,6 +3981,63 @@ export class Renderer {
     }
     this.cullSkipStats = skipOn ? { skipped, tested: out.length + skipped } : { skipped: 0, tested: 0 };
     return out;
+  }
+
+  /** Follow the "avoid indirect draws" switch. A model entering the mode has
+   *  no known count for the meshlets already marked drawn, so its visibility
+   *  is cleared: pass 2 finds them again, like a fresh upload. */
+  private syncDirectMode(enc: GPUCommandEncoder) {
+    for (const m of this.models) {
+      if (m.dead) {
+        continue;
+      }
+      if (!this.options.avoidIndirect) {
+        m.direct = null;
+      } else if (!m.direct) {
+        m.direct = NO_DIRECT;
+        m.visibleBound = 0;
+        enc.clearBuffer(m.visBuf);
+      }
+    }
+  }
+
+  /** Direct draws, before cull pass 1: fix the counts this frame draws with
+   *  and pad that much of each list, so a slot the cull leaves unwritten draws
+   *  nothing. Models left out of the cull draw nothing at all. */
+  private prepareDirectLists(enc: GPUCommandEncoder, culled: readonly GpuModel[], sortActive: boolean) {
+    for (const m of this.models) {
+      m.direct = NO_DIRECT;
+    }
+    const pass = enc.beginComputePass({ label: 'padLists' });
+    pass.setPipeline(this.padListPipeline);
+    for (const m of culled) {
+      const bound = m.visibleBound;
+      if (bound === 0) {
+        continue;
+      }
+      const isSorted = sortActive && m.transparent && m.sort !== null;
+      m.direct = { opaque: bound, transparent: isSorted ? bound : 0 };
+      m.binds.pad ??= {
+        opaque: this.padBindOf(m.recordBuf1),
+        transparent: m.sort ? this.padBindOf(m.sort.recordBufT) : null,
+      };
+      pass.setBindGroup(0, m.binds.pad.opaque);
+      pass.dispatchWorkgroups(Math.ceil(bound / PAD_WORKGROUP));
+      if (isSorted && m.binds.pad.transparent) {
+        // two entries per transparent meshlet
+        pass.setBindGroup(0, m.binds.pad.transparent);
+        pass.dispatchWorkgroups(Math.ceil((2 * bound) / PAD_WORKGROUP));
+      }
+    }
+    pass.end();
+  }
+
+  private padBindOf(list: GPUBuffer): GPUBindGroup {
+    return this.device.createBindGroup({
+      label: 'padListBind',
+      layout: this.padListPipeline.getBindGroupLayout(0),
+      entries: [{ binding: 0, resource: { buffer: list } }],
+    });
   }
 
   /** Count this frame in flight until everything submitted so far has
