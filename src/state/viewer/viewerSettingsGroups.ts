@@ -31,6 +31,7 @@ export function pickViewer<K extends keyof ViewerState>(state: ViewerState, keys
 export const VIEWER_SECTION_KEYS = {
   antialiasing: keys('fastAA', 'aaSamples', 'msaa4x', 'pixelRatio', 'useDevicePixelRatio', 'smartPixelRatio'),
   culling: keys(
+    'avoidIndirect',
     'fpsLimit',
     'cullMoved',
     'freezeCull',

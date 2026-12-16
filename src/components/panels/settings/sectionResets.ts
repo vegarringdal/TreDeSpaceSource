@@ -11,7 +11,7 @@ import {
   pickerSwatchesState,
 } from '../../../state/pickerSwatches.state';
 import { DEFAULT_GIZMO_LABELS, gizmoLabelsActions, gizmoLabelsState } from '../../../state/viewer/gizmoLabels.state';
-import { NAV_DEFAULTS, navActions, navState } from '../../../state/viewer/nav.state';
+import { CAMERA_NAV_KEYS, NAV_DEFAULTS, type NavState, navActions, navState } from '../../../state/viewer/nav.state';
 import { viewerActions } from '../../../state/viewer/viewer.actions';
 import { initialViewerState, type ViewerState, viewerState } from '../../../state/viewer/viewer.state';
 import { pickViewer, VIEWER_SECTION_KEYS } from '../../../state/viewer/viewerSettingsGroups';
@@ -45,6 +45,21 @@ function differs(state: object, defaults: object): boolean {
   const s: Record<string, unknown> = { ...state };
   const d: Record<string, unknown> = { ...defaults };
   return Object.keys(d).some((k) => !same(s[k], d[k]));
+}
+
+/** Whether any of `keys` differs from its default — `keep: false` checks
+ *  every OTHER key instead (Navigation owns all nav keys but the Camera ones). */
+function navDiffers(keys: readonly (keyof NavState)[], keep: boolean): boolean {
+  const nav = navState.get();
+  return Object.keys(NAV_DEFAULTS)
+    .filter((k): k is keyof NavState => k in NAV_DEFAULTS)
+    .filter((k) => keys.includes(k) === keep)
+    .some((k) => !same(nav[k], NAV_DEFAULTS[k]));
+}
+
+/** The Camera section's keys at their defaults (its reset patch). */
+function cameraNavDefaults(): Partial<NavState> {
+  return { fovAxis: NAV_DEFAULTS.fovAxis, fovDeg: NAV_DEFAULTS.fovDeg };
 }
 
 /** A section made of viewer-state keys only (the common case). */
@@ -83,9 +98,12 @@ export const SETTINGS_SECTIONS = {
   navigation: {
     label: 'Navigation',
     stores: [navState, viewerState],
-    isDirty: () => differs(navState.get(), NAV_DEFAULTS) || viewerState.get().fitDense !== initialViewerState.fitDense,
+    isDirty: () => navDiffers(CAMERA_NAV_KEYS, false) || viewerState.get().fitDense !== initialViewerState.fitDense,
     reset: () => {
+      // every nav key but Settings → Camera's, which has its own reset
+      const camera: Partial<NavState> = { fovAxis: navState.get().fovAxis, fovDeg: navState.get().fovDeg };
       navActions.reset();
+      navActions.update(camera);
       viewerActions.update({ fitDense: initialViewerState.fitDense });
     },
   },
@@ -124,6 +142,12 @@ export const SETTINGS_SECTIONS = {
   // section gets a fixed key in bindings.ts › LATE_SECTION_KEYS.
   navGizmo: viewerSection('Navigation gizmo', VIEWER_SECTION_KEYS.navGizmo),
   editGizmo: viewerSection('Edit handles', VIEWER_SECTION_KEYS.editGizmo),
+  camera: {
+    label: 'Camera',
+    stores: [navState],
+    isDirty: () => navDiffers(CAMERA_NAV_KEYS, true),
+    reset: () => navActions.update(cameraNavDefaults()),
+  },
 } satisfies Record<string, SectionDef>;
 
 export type SettingsSectionId = keyof typeof SETTINGS_SECTIONS;

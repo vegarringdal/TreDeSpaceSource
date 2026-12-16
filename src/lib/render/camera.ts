@@ -48,6 +48,9 @@ const ANCHOR_STALE_MS = 400;
 /** A pivot closer than this sits at the eye (fly / walk look-around), so
  *  orbiting there is looking around: no orbit-around-cursor, no marker. */
 const LOOK_PIVOT_MAX = 0.01;
+/** Fly / walk / eye placement pin the orbit pivot this far in front of the
+ *  eye, so an orbit drag afterwards looks around from where the eye is. */
+const LOOK_NUDGE = 0.001;
 const MMB = 1;
 const RMB = 2;
 /** How long after a right-button release a stray `contextmenu` is still swallowed. */
@@ -391,6 +394,32 @@ export class CameraController {
     }
   }
 
+  /** Animated move of the EYE to `point`, keeping the view direction — e.g.
+   *  to look from where a camera / lens object sits. The pivot is pinned just
+   *  in front of the eye (as after fly movement), so an orbit drag then looks
+   *  around from that point; target and distance both ease linearly, which
+   *  moves the eye along a straight line. Returns false (nothing moves) while
+   *  input is locked or the eye is pinned at a scan setup. */
+  placeEye(point: readonly [number, number, number], smoothTime = 0.5): boolean {
+    if (this.inputLocked || this.scanEye) {
+      return false;
+    }
+    this.reportMove();
+    const f = this.forward();
+    const target: [number, number, number] = [
+      point[0] + f[0] * LOOK_NUDGE,
+      point[1] + f[1] * LOOK_NUDGE,
+      point[2] + f[2] * LOOK_NUDGE,
+    ];
+    this.dolly(target, LOOK_NUDGE, smoothTime);
+    if (this.anim) {
+      // dolly() floors the distance for framing moves; the eye must land ON the point
+      this.anim.eDist = LOOK_NUDGE;
+    }
+
+    return true;
+  }
+
   /** Scan look-around: the eye is pinned at a scanner position (laser-scan
    *  panorama view) — orbit / look input turns the view, the wheel zooms
    *  (fovY), pan / dolly / movement are ignored. null = normal navigation. */
@@ -628,11 +657,10 @@ export class CameraController {
         // fly/walk: move the EYE and pin the orbit pivot an epsilon in front of
         // it, so orbiting after moving is essentially look-around at the camera
         // (not a swing around a far point).
-        const NUDGE = 0.001;
         const eye = this.eye(); // uses the current (pre-collapse) distance
-        this.orbitDistance = this.tDist = NUDGE;
+        this.orbitDistance = this.tDist = LOOK_NUDGE;
         for (let i = 0; i < 3; i++) {
-          this.target[i] = eye[i] + mv[i] * s + f[i] * NUDGE;
+          this.target[i] = eye[i] + mv[i] * s + f[i] * LOOK_NUDGE;
         }
       }
     }

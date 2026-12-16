@@ -122,6 +122,7 @@ function bump(field: keyof ViewerState, delta: number, lo: number, hi: number) {
 const LATE_SECTION_KEYS: Partial<Record<SettingsSectionId, string>> = {
   navGizmo: 'ALT 1265',
   editGizmo: 'ALT 1266',
+  camera: 'ALT 1267',
 };
 
 // singleton number-input steppers (per-axis clipping + component-local opacity
@@ -1805,6 +1806,15 @@ export const HOTKEYS: HotkeyDef[] = [
     description:
       'Let the GPU start the next frame before the last one finished: smoother when the GPU is the limit, at one frame more latency and more GPU load',
     run: () => viewerState.set((s) => ({ twoFramesInFlight: !s.twoFramesInFlight })),
+  },
+  {
+    id: 'render.avoidIndirect',
+    category: 'View',
+    label: 'Toggle avoiding indirect draws',
+    defaultKeys: 'ALT 994',
+    description:
+      'Draw with counts from the CPU instead of indirect draws, for GPU drivers that hang on them (new geometry shows one frame later, outlines become the tint)',
+    run: () => viewerState.set((s) => ({ avoidIndirect: !s.avoidIndirect })),
   },
   {
     id: 'render.vertexPull',
@@ -3960,6 +3970,39 @@ export const HOTKEYS: HotkeyDef[] = [
     defaultKeys: 'TAB',
     description: 'Switch the camera between walk and fly navigation',
     run: () => navActions.toggleMode(),
+  },
+  // Settings → Camera — codes 1790..1793
+  {
+    id: 'camera.fov.inc',
+    category: 'Camera',
+    label: 'Field of view +',
+    defaultKeys: 'ALT 1790',
+    description: 'Widen the camera field of view by 1° (Settings → Camera)',
+    run: () => navActions.bumpFov(1),
+  },
+  {
+    id: 'camera.fov.dec',
+    category: 'Camera',
+    label: 'Field of view −',
+    defaultKeys: 'ALT 1791',
+    description: 'Narrow the camera field of view by 1° (Settings → Camera)',
+    run: () => navActions.bumpFov(-1),
+  },
+  {
+    id: 'camera.eyeAtSelection',
+    category: 'Camera',
+    label: 'Eye at selection center',
+    defaultKeys: 'ALT 1792',
+    description: 'Move the camera eye to the center of the selection, keeping the view direction',
+    run: () => void viewerActions.placeEyeAtSelection(),
+  },
+  {
+    id: 'camera.eyeAtClick',
+    category: 'Camera',
+    label: 'Eye at last click',
+    defaultKeys: 'ALT 1793',
+    description: 'Move the camera eye to the last clicked point, keeping the view direction',
+    run: () => viewerActions.placeEyeAtLastClick(),
   },
   // navigation speed steppers — codes 810..829
   ...(

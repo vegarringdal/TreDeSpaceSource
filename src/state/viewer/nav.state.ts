@@ -1,8 +1,10 @@
 import { createStore } from '@treDeSpaceUI/lib/createStore';
+import { clampFovDeg, type FovAxis } from '../../lib/math/fov';
 import { storageKey } from '../../lib/storageKeys';
 
 /** Camera navigation settings — fly vs walk mode and per-mode speeds
- *  (units/second), with a separate speed while Shift is held. Persisted. */
+ *  (units/second), with a separate speed while Shift is held, plus the
+ *  camera's field of view (Settings → Camera). Persisted. */
 export interface NavState {
   mode: 'orbit' | 'fly' | 'walk';
   flySpeed: number;
@@ -47,7 +49,16 @@ export interface NavState {
   /** Wheel: max speed toward / away from the scene, m/s (a spun wheel is capped). */
   wheelMaxIn: number;
   wheelMaxOut: number;
+  /** Which angle `fovDeg` fixes; a horizontal FOV is converted to the
+   *  camera's vertical one per viewport aspect (Settings → Camera). */
+  fovAxis: FovAxis;
+  /** Field of view in degrees on `fovAxis`. */
+  fovDeg: number;
 }
+
+/** The nav keys Settings → Camera owns — its own section reset; the
+ *  Navigation section's reset leaves them alone. */
+export const CAMERA_NAV_KEYS = ['fovAxis', 'fovDeg'] as const satisfies readonly (keyof NavState)[];
 
 /** Nav fields the number-input +/- hotkeys can step. */
 export type NavStepField =
@@ -89,6 +100,8 @@ export const NAV_DEFAULTS: NavState = {
   wheelMinStep: 0.2,
   wheelMaxIn: 150,
   wheelMaxOut: 100,
+  fovAxis: 'vertical',
+  fovDeg: 55,
 };
 
 /** Lowest value a +/- hotkey may step a field down to. */
@@ -146,6 +159,8 @@ export const navActions = {
   orbitActivate: () => navState.set((s) => (s.mode === 'orbit' ? s : { mode: 'orbit' })),
   /** Clamp-bump a numeric field (drives the number-input +/- hotkeys), down
    *  to the field's STEP_MIN. */
+  /** Step the field of view by `delta` degrees, within the accepted range. */
+  bumpFov: (delta: number) => navState.set((s) => ({ fovDeg: clampFovDeg(+(s.fovDeg + delta).toFixed(2)) })),
   bump: (field: NavStepField, delta: number) =>
     navState.set((s) => {
       const patch: Partial<NavState> = {};

@@ -6,6 +6,7 @@
 // only knows how, and what a model holds right now.
 // -----------------------------------------------------------------------------
 
+import { VERTICES_PER_MESHLET } from './directDraw';
 import {
   type DrawPath,
   type IndexWidth,
@@ -24,10 +25,6 @@ import { SORT_STATE_WORDS } from './shaders/cull';
  *  triangles) must still satisfy each pipeline's minimum binding size (the
  *  largest stride any binding reads is 48 B). */
 export const MIN_MODEL_BUFFER_BYTES = 64;
-
-/** Vertex-pull drawIndirect args of the static full list: 372 vertices
- *  (124 triangles) per meshlet instance. */
-const VP_VERTICES_PER_MESHLET = 372;
 
 // -----------------------------------------------------------------------------
 // Helpers
@@ -102,7 +99,7 @@ export function createFullList(dev: GPUDevice, meshletCount: number): FullList {
     size: 16,
     usage: GPUBufferUsage.INDIRECT | GPUBufferUsage.COPY_DST,
   });
-  dev.queue.writeBuffer(fullArgsBuf, 0, new Uint32Array([VP_VERTICES_PER_MESHLET, meshletCount, 0, 0]));
+  dev.queue.writeBuffer(fullArgsBuf, 0, new Uint32Array([VERTICES_PER_MESHLET, meshletCount, 0, 0]));
   return { fullListBuf, fullArgsBuf };
 }
 

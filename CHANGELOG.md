@@ -6,6 +6,32 @@ version at release time. See CLAUDE.md for the rule.
 
 Entries from before the stable pilot (0.26.1) have been removed.
 
+- **2026.12.16** (>0.26.19):
+  New setting "Avoid indirect draws" (Settings → Rendering → Culling, off by
+  default, hotkey ALT 994, `avoidIndirect` for hosts), to try on a PC where
+  the GPU hangs or the device is lost; Intel Iris Xe / UHD drivers are reported
+  to hang on indirect draws. It draws with counts read back from the last
+  frame and splits a heavy view over several submits. The price: newly visible
+  parts appear one frame later while moving, the frame rate can be lower, "Two
+  frames in flight" is ignored, and selection / hover outlines fall back to the
+  selection tint. Not yet confirmed to cure a hang.
+
+- **2026.12.15** (>0.26.19):
+  Settings → Camera: the field of view can now be edited (default still 55°
+  vertical), either as a vertical angle or as a horizontal one, which keeps
+  its angle when the viewport is resized and matches how lens datasheets give
+  it. Two placement buttons, "Eye at selection center" and "Eye at last
+  click", move the camera eye to that point keeping the view direction, so
+  you can look from a camera / lens object and check what it covers. Both
+  have hotkeys, and hosts can set `fovAxis` / `fovDeg` through
+  `settings.navigation.set`.
+
+- **2026.12.14** (>0.26.19):
+  Labels placed by hand or by tag import now keep the leader colour they were
+  created with. They used to follow the panel's colour, so changing "Leader
+  line" with nothing selected recoloured the line and border of every existing
+  label instead of only the next ones.
+
 - **2026.12.11** (>0.26.18):
   Right-button pan dragged off the viewport no longer pops a context menu on
   release — neither the browser's nor the menu of the panel it ends over

@@ -29,7 +29,8 @@ export function CullingSection() {
             meshlets smaller than that many pixels while the camera moves, and Protect distance keeps the nearby ones;
             Freeze cull stops updating the visible set (debugging); Occlusion-cull moved items keeps the back-face and
             occlusion tests for moved and animated items (rigid moves only — scaled items are still always drawn);
-            Vertex pull is the culling path that needs no multi-draw extension.
+            Vertex pull is the culling path that needs no multi-draw extension; Avoid indirect draws runs that path with
+            counts from the CPU, for a GPU driver that hangs (device lost) on indirect draws.
           </>
         }
       >
@@ -76,6 +77,13 @@ export function CullingSection() {
           checked={v.vertexPull}
           shortcut="render.vertexPull"
           onChange={(x) => act.update({ vertexPull: x })}
+        />
+        <Checkbox
+          label="Avoid indirect draws"
+          checked={v.avoidIndirect}
+          shortcut="render.avoidIndirect"
+          tooltip="Try this when the GPU hangs or the device is lost (seen on Intel Iris Xe / UHD). Draws with counts read back from the last frame instead of letting the GPU write them, and splits a heavy view over several submits. Uses vertex-pull culling whatever the setting above says. Newly visible parts appear one frame later while moving, Two frames in flight is ignored, and selection / hover outlines fall back to the selection tint"
+          onChange={(x) => act.update({ avoidIndirect: x })}
         />
         <Checkbox
           label="Pixel cut while moving"

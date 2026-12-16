@@ -612,6 +612,8 @@ export interface RenderingSettings {
   modelCullSkip: boolean;
   /** let a second frame start on the GPU before the last one finished (default off) */
   twoFramesInFlight: boolean;
+  /** draw without indirect draws, for GPU drivers that hang on them (default off) */
+  avoidIndirect: boolean;
   /** metres around the camera never pixel-culled */
   protectDist: number;
   /** pixel-size cut while the camera moves (px) */
@@ -807,6 +809,12 @@ export interface NavigationSettings {
   spaceCrosshair: boolean;
   /** Seconds the crosshair stays after the SpaceMouse goes still (default 2.5). */
   spaceCrosshairHoldSec: number;
+  /** Which angle `fovDeg` fixes (Settings → Camera): 'vertical' (default)
+   *  or 'horizontal', which keeps that angle whatever the viewport's shape. */
+  fovAxis: 'vertical' | 'horizontal';
+  /** Camera field of view in degrees on `fovAxis` (default 55; the app
+   *  clamps it to 1..170). */
+  fovDeg: number;
 }
 
 /** The six view-cube faces and their names (at most 5 characters each). */

@@ -11,6 +11,8 @@
 // scan + scatter kernels below turn that into a back-to-front draw list the
 // blend pass draws on its own — no full-scene replay, no vertex-shader routing.
 
+import { LIST_PAD, PAD_WORKGROUP } from '../directDraw';
+
 /** Depth buckets of the sorted blend list (per-model histogram words). With
  *  the log-mapped perspective key over near..sort_far (typically 14-18
  *  octaves) a bucket spans well under 1 % of the view depth. */
@@ -62,6 +64,7 @@ struct CullParams {
   sort_far: f32,     // perspective sort-key range end (view depth from the eye)
   new_cap: u32,      // max meshlets pass 2 may newly draw in one frame (0 = no cap)
   cull_moved: u32,   // 1 = rigid-transformed meshlets keep the cone + HZB tests
+  defer_new: u32,    // 1 = direct draws: pass 2 only counts, pass 1 draws next frame
 };
 
 @group(0) @binding(0) var<storage, read> meshlets: array<u32>;
@@ -435,7 +438,13 @@ fn emit_new(m: MeshletCull, i: u32) -> bool {
   if (params.new_cap > 0u && charged >= params.new_cap) {
     return false;
   }
-  emit(m, i);
+  // direct draws: list 2 is only counted, never drawn — transparent meshlets
+  // too, so the sorted list stays within the count the CPU already knows
+  if (params.defer_new == 1u) {
+    emit_opaque(m, i);
+  } else {
+    emit(m, i);
+  }
   return true;
 }
 
@@ -530,6 +539,20 @@ export function cullWgsl(pass2: boolean, vp: boolean): string {
   const emit = vp ? CULL_EMIT_VP : CULL_EMIT_MDI;
   const body = pass2 ? CULL2_BODY : CULL1_MAIN;
   return (CULL_COMMON + emit + body).replaceAll('STAMP', vp ? 'stamp_args(gid);' : '');
+}
+
+/** Direct draws: fill the part of a vertex-pull list this frame will draw with
+ *  LIST_PAD before the cull writes it, so the slots past the real count draw
+ *  nothing instead of replaying last frame's entries. */
+export function padListWgsl(): string {
+  return /* wgsl */ `
+@group(0) @binding(0) var<storage, read_write> list: array<u32>;
+
+@compute @workgroup_size(${PAD_WORKGROUP})
+fn main(@builtin(global_invocation_id) gid: vec3u) {
+  if (gid.x < arrayLength(&list)) { list[gid.x] = ${LIST_PAD}u; }
+}
+`;
 }
 
 /** Outline draw list (outlinePass.ts): one thread per meshlet, emits the
