@@ -1,5 +1,5 @@
 // Settings as one JSON file: the scope "Reset all settings" covers (rendering,
-// lighting, GPU, navigation, edges, AO, gizmo, stats, editor, theme) plus the
+// lighting, GPU, navigation, camera, edges, AO, gizmo, stats, editor, theme) plus the
 // colour-picker swatches and the custom keyboard shortcuts. Layout slots and
 // External apps are user content, not preferences — they stay out, exactly as
 // they do for Reset all.

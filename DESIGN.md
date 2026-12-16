@@ -303,6 +303,36 @@ own. Key facts, kept here so the port history isn't lost:
   model entering the skip has its visibility words cleared once (what pass 2
   would write for it), so pass 1 and the outline list never replay stale
   "drawn" meshlets; its draw counts stay at the frame's cleared zero.
+- **Direct draws** (*Avoid indirect draws*, `avoidIndirect`, 2026-12-16;
+  Settings → Culling, off by default). Some Intel Iris Xe / UHD drivers are
+  reported to hang (`DXGI_ERROR_DEVICE_HUNG`) on WebGPU indirect draws, and
+  every normal path uses them. This mode is the vertex-pull path without one
+  GPU-written draw or dispatch argument. **Status: an experiment for such
+  machines. It has not been confirmed to cure a hang.**
+  - *Where the count comes from.* Pass 1 replays the meshlets marked drawn
+    last frame, and one is only marked drawn when a pass of that frame emitted
+    it. So last frame's pass 1 + pass 2 + transparent counts are an upper bound
+    for this frame's pass 1 (`visibleBound`, clamped to the model's meshlet
+    count). The list is filled with `LIST_PAD` up to that bound before the cull
+    writes it (`padListWgsl`), and the vertex shader collapses a padded slot.
+  - *Pass 2 only counts* (`defer_new` in `CullParams`). Its count is not
+    known while encoding, so what it finds is drawn by the next frame's pass 1:
+    newly visible parts show one frame late while moving. At rest the renderer
+    may not idle, accumulate TAA/AO or capture until those frames have run
+    (`isFilled`).
+  - *The cost.* The counts are read back every culled frame, and the next frame
+    waits for them (`gpuBusy`), so *Two frames in flight* has no effect. Padded
+    slots cost 372 vertex invocations each.
+  - *Submits.* Pass 1 is split at `MESHLETS_PER_SUBMIT` (100 000), so one heavy
+    view is not a single long submit in front of the ~2 s driver watchdog. The
+    normal paths still encode the whole frame into one submit.
+  - *Left out.* The outline's own list has no CPU-side count: selection falls
+    back to the tint, and hover has no outline.
+  - *Entering the mode* clears each model's visibility words and starts from a
+    bound of 0, like a fresh upload. With *Freeze cull* on, nothing shows until
+    it is turned off.
+  - The bookkeeping is in `directDraw.ts` (unit-tested). New passes must not
+    call `drawIndirect` / `dispatchWorkgroupsIndirect` while `m.direct` is set.
 - **The idle skip.** A frame renders only when its `key` string changes
   (`renderer.ts`, built from the camera and every image-affecting option).
   Every new renderer option that changes the picture must be added to that
@@ -2676,6 +2706,8 @@ guess, so one over-budget correction, bounded by dwell, is expected.
   likely an Intel/Chromium driver TDR rather than our code. Our uncapped pick
   passes (hazard #2) could aggravate a marginal GPU but are not the root
   cause; the same guard caps that load.
+  A second PC (Dell 5440, Iris Xe) reported the same error in 2026-12; the
+  mode to try there is *Direct draws* (Rendering features).
 - **Click-pick robustness under rapid clicking (status 2026-07-26: both
   hazards addressed).** Historical analysis kept for context (the names in
   the hazards are from before the pick moved into `itemPickPass.ts`); the

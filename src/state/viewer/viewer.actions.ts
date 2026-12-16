@@ -433,6 +433,14 @@ async function splitActiveAncestor(
 // camera helpers
 // -----------------------------------------------------------------------------
 
+/** Move the eye to `point` (Settings → Camera placement), saying why when
+ *  the camera cannot move. `what` names the action in the console line. */
+function placeEye(point: [number, number, number], what: string): void {
+  if (renderer && !renderer.camera.placeEye(point)) {
+    consoleActions.log('info', `${what} — the camera is locked (animation playing or scan look-around)`);
+  }
+}
+
 /** Glide the camera to frame a world box: pivot on its centre at the distance
  *  that puts the bounding sphere (13% margin) inside the vertical FOV — the
  *  same framing camera.fit() uses for the load view. */
@@ -867,6 +875,31 @@ export const viewerActions = {
     }
     const { min, max } = bounds;
     renderer.camera.rePivot([(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2]);
+  },
+
+  /** Put the camera EYE at the selection's bounds center, keeping the view
+   *  direction — to see what a camera / lens object would see. */
+  async placeEyeAtSelection() {
+    if (!renderer) {
+      return;
+    }
+    const bounds = await db.selectionBounds();
+    if (!bounds) {
+      consoleActions.log('info', 'Eye at selection — nothing with geometry is selected');
+      return;
+    }
+    const { min, max } = bounds;
+    placeEye([(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2], 'Eye at selection');
+  },
+
+  /** Put the camera EYE at the last clicked point, keeping the view direction. */
+  placeEyeAtLastClick() {
+    const p = renderer?.lastClickWorld;
+    if (!p) {
+      consoleActions.log('info', 'Eye at last click — click a point in the model first');
+      return;
+    }
+    placeEye([p[0], p[1], p[2]], 'Eye at last click');
   },
 
   /** Host API `nav.flyTo`: fly the camera to a fullname's subtree; `select`

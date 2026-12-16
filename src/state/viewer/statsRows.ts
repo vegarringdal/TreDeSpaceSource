@@ -87,7 +87,7 @@ export function collectStats(r: Renderer | null): StatsSnapshot {
     {
       key: 'culling',
       label: 'culling',
-      value: r.cullMode === 'full' ? 'none (no MDI; enable vertex-pull)' : r.cullMode === 'vp' ? 'vertex-pull' : 'MDI',
+      value: cullingText(r),
     },
     {
       // the model-level cull skip (Settings → Culling): models left out of
@@ -198,4 +198,16 @@ export function formatOverlay(snap: StatsSnapshot, hidden: readonly string[]): s
     lines.push('GPU pass times', ...gpu.map((x) => line(x, '  ')));
   }
   return lines.join('\n');
+}
+
+/** The draw path in words. */
+function cullingText(r: Renderer): string {
+  if (r.cullMode === 'full') {
+    return 'none (no MDI; enable vertex-pull)';
+  }
+  if (r.cullMode === 'mdi') {
+    return 'MDI';
+  }
+
+  return r.options.avoidIndirect ? 'vertex-pull, direct draws' : 'vertex-pull';
 }

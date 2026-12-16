@@ -3,6 +3,7 @@
 // two modules interpolate these so the clip/lighting/pick logic can never
 // drift apart between the paths.
 // -----------------------------------------------------------------------------
+import { LIST_PAD } from '../directDraw';
 
 const RENDER_FRAME = /* wgsl */ `struct Frame {
   // CAMERA-RELATIVE: clip = view_proj * (world_abs - origin). Everything the
@@ -534,7 +535,23 @@ fn load_geo(mi: u32) -> MeshletDraw {
 @group(1) @binding(3) var<storage, read> qverts: array<vec2u>; // u16x4 per vertex
 
 // per-item state, native MeshItem bit layout (item_state.rs)
-${RENDER_COMMON}${RENDER_MISC}@vertex
+${RENDER_COMMON}${RENDER_MISC}
+// a vertex of a meshlet this pass does not draw: zero-area, culled pre-raster
+fn degenerate() -> VsOut {
+  var o: VsOut;
+  o.clip = vec4f(0.0);
+  o.world = vec3f(0.0);
+  o.color = vec4f(0.0);
+  o.id = 0u;
+  o.opacity = 1.0;
+  o.normal = vec3f(0.0);
+  o.edge_bits = 0u;
+  o.centre = vec3f(0.0);
+  o.facing = 0u;
+  return o;
+}
+
+@vertex
 fn vs(
   @builtin(vertex_index) vid: u32,
   @builtin(instance_index) inst: u32,
@@ -542,6 +559,8 @@ fn vs(
   // the sorted transparent list holds two entries per meshlet, the second
   // with bit 31 set: the facing half this instance keeps
   let entry = vis_list[inst];
+  // direct draws ask for an upper bound: the unused slots hold the pad value
+  if (entry == ${LIST_PAD}u) { return degenerate(); }
   let mi = entry & 0x7fffffffu;
   let facing = entry >> 31u;
   let m = load_geo(mi);
@@ -564,16 +583,7 @@ fn vs(
   // second facing entry outside the split blend pass -> degenerate
   if ((item_states[info.item].flags & 1u) != 0u || opacity <= 0.0 ||
       (blend_mode && transparent != blend_pass) || (facing == 1u && !split)) {
-    o.clip = vec4f(0.0);
-    o.world = vec3f(0.0);
-    o.color = vec4f(0.0);
-    o.id = 0u;
-    o.opacity = 1.0;
-    o.normal = vec3f(0.0);
-    o.edge_bits = 0u;
-    o.centre = vec3f(0.0);
-    o.facing = 0u;
-    return o;
+    return degenerate();
   }
   o.opacity = opacity;
   o.edge_bits = select(0u, 4u, (item_states[info.item].flags & 256u) != 0u);

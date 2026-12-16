@@ -20,10 +20,11 @@ type EnumLists = Readonly<Record<string, readonly (string | number)[]>>;
 /** The one payload key that is not a setting. */
 export const RESET_KEY = 'reset';
 
-/** Settings → Navigation's one literal setting. */
+/** Settings → Navigation's literal settings. */
 const NAV_ENUM_VALUES = {
   mode: ['orbit', 'fly', 'walk'],
-} as const satisfies { mode: readonly NavState['mode'][] };
+  fovAxis: ['vertical', 'horizontal'],
+} as const satisfies { mode: readonly NavState['mode'][]; fovAxis: readonly NavState['fovAxis'][] };
 
 // -----------------------------------------------------------------------------
 // helpers

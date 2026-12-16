@@ -14,6 +14,7 @@ import {
   markerWgsl,
   measureSnapWgsl,
   outlineWgsl,
+  padListWgsl,
   pickDepthWgsl,
   pickItemIdWgsl,
   postWgsl,
@@ -37,6 +38,7 @@ describe('shader text pins', () => {
         hashes[`cullWgsl(${pass2},${vp})`] = sha(cullWgsl(pass2, vp));
       }
     }
+    hashes['padListWgsl()'] = sha(padListWgsl());
     hashes['sortScanWgsl()'] = sha(sortScanWgsl());
     for (const vp of [false, true]) {
       hashes[`sortScatterWgsl(${vp})`] = sha(sortScatterWgsl(vp));
