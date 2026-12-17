@@ -1408,7 +1408,7 @@ type RibbonButtonProps = {
   title?: string;
   tooltip?: string;         // "\n" for multiple lines
   shortcut?: string;
-  onClick?: () => void;
+  onClick?: (e: ReactMouseEvent) => void;         // e.altKey etc. for modifier-clicks
   onPointerDown?: (e: ReactPointerEvent) => void; // raw pointer-down, e.g. to start a drag
   className?: string;
 };

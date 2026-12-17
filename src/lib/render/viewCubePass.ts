@@ -88,6 +88,8 @@ export class ViewCubePass {
     ballsBackground: { color: '#ffffff', opacity: 0 },
   };
   private navHover = '';
+  /** Axis balls left out of the drawing (Alt+Screenshot: Top/Bottom). */
+  private omitBalls: readonly GizmoFace[] = [];
   private revealTarget = 0;
   private reveal = 0;
   private revealT = 0;
@@ -213,6 +215,11 @@ export class ViewCubePass {
     this.nav = options;
   }
 
+  /** Leave these axis balls out of the drawing ([] = all six). */
+  setOmitBalls(faces: readonly GizmoFace[]) {
+    this.omitBalls = faces;
+  }
+
   /** Per frame: the axis-ball item under the pointer ('' for none) and
    *  whether the snap dots should show; their fade runs in draw(). */
   setNavHover(hoverKey: string, isRevealed: boolean) {
@@ -237,7 +244,7 @@ export class ViewCubePass {
       `${this.faceCol.join(',')};${this.lineCol.join(',')};${this.hoverCol.join(',')};${this.textCol};` +
       `${n.style};${n.snapDots};${Object.values(n.letters).join(',')};${n.northAngle};${n.northMarker};` +
       `${n.ballsBackground.color},${n.ballsBackground.opacity};` +
-      `${this.navHover};${this.revealTarget}`
+      `${this.navHover};${this.revealTarget};${this.omitBalls.join(',')}`
     );
   }
 
@@ -270,7 +277,7 @@ export class ViewCubePass {
     const key =
       `${vx},${vy},${vw},${vh},${S};${q.x},${q.y},${q.z},${q.w};${n.style};${n.snapDots};` +
       `${Object.values(n.letters).join(',')};${n.northAngle};${n.northMarker};${this.navHover};${this.reveal.toFixed(3)};` +
-      `${n.ballsBackground.color},${n.ballsBackground.opacity};` +
+      `${n.ballsBackground.color},${n.ballsBackground.opacity};${this.omitBalls.join(',')};` +
       `${this.faceCol.join(',')};${this.lineCol.join(',')};${this.hoverCol.join(',')};${this.textCol}`;
     if (!this.overlayTex || this.overlayTex.width !== vw || this.overlayTex.height !== vh) {
       this.overlayTex?.destroy();
@@ -311,7 +318,7 @@ export class ViewCubePass {
     const oy = cy - vy;
     const palette = this.palette();
     if (n.style === 'balls') {
-      const items = layoutAxisGizmo(basis, n.snapDots, this.reveal);
+      const items = layoutAxisGizmo(basis, n.snapDots, this.reveal, this.omitBalls);
       paintAxisGizmo(ctx, items, {
         cx: ox,
         cy: oy,

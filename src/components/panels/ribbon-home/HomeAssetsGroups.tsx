@@ -11,13 +11,22 @@ import {
   IconTrashX,
 } from '@tabler/icons-react';
 import { RibbonButton, RibbonSection } from '@treDeSpaceUI/widgets';
+import type { MouseEvent as ReactMouseEvent } from 'react';
 import { openImportManagerPanel } from '../import-manager/importManagerPanel';
 import { openModelAssetsPanel } from '../model-assets/modelAssetsPanel';
 import { settingsActions } from '../settings/settings.actions';
 import { settingsState } from '../settings/settings.state';
 import { openSqlAssetsPanel } from '../sql-assets/sqlAssetsPanel';
-import { ribbonHomeActions as act } from './ribbonHome.actions';
+import { ribbonHomeActions as act, VERTICAL_BALLS } from './ribbonHome.actions';
 import { ribbonHomeState } from './ribbonHome.state';
+
+const SCREENSHOT_TOOLTIP =
+  'Download the current viewport as a PNG (includes the view cube)\nALT+click: leave the Top/Bottom axis balls out of the gizmo';
+
+/** Alt+click = the same screenshot without the gizmo's Top/Bottom balls. */
+function handleScreenshot(e: ReactMouseEvent) {
+  void act.screenshot(e.altKey ? { omitBalls: VERTICAL_BALLS } : {});
+}
 
 /** Assets: the library/import panel openers plus the wipe-everything local
  *  reset. Canvas: clear/screenshot, the perspective/ortho camera switch and
@@ -70,9 +79,9 @@ export function HomeAssetsGroups() {
         <RibbonButton
           icon={<IconCamera />}
           label="Screenshot"
-          tooltip="Download the current viewport as a PNG (includes the view cube)"
+          tooltip={SCREENSHOT_TOOLTIP}
           shortcut="home.screenshot"
-          onClick={() => void act.screenshot()}
+          onClick={handleScreenshot}
         />
         <RibbonButton
           icon={<IconPerspective />}
