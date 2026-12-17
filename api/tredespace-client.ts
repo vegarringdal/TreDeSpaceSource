@@ -423,7 +423,8 @@ export interface LabelInfo {
   bg: string;
   opacity: number;
   textColor: string;
-  /** per-label leader/border colour, or null when it follows the panel's */
+  /** per-label leader/border colour, or null while it follows the panel's
+   *  (a change of the panel's colour gives it the old one as its own) */
   leaderColor: string | null;
   sphere: SphereMarker | null;
   /** hidden in the viewport by the panel's per-label mute */

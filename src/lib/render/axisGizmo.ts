@@ -163,11 +163,20 @@ function dotId(d: Vec3): string {
 /**
  * The balls (and the snap dots when `snapDots` is set) laid out for one view,
  * sorted back to front for painting. `reveal` (0..1) scales the dots: 0 while
- * the pointer is away, so only the six balls show.
+ * the pointer is away, so only the six balls show. `omit` leaves those balls
+ * out (a screenshot without the Top/Bottom balls).
  */
-export function layoutAxisGizmo(basis: GizmoBasis, snapDots: SnapDotSet | null, reveal: number): AxisItem[] {
+export function layoutAxisGizmo(
+  basis: GizmoBasis,
+  snapDots: SnapDotSet | null,
+  reveal: number,
+  omit: readonly GizmoFace[] = [],
+): AxisItem[] {
   const items: AxisItem[] = [];
   for (const ball of AXIS_BALLS) {
+    if (omit.includes(ball.face)) {
+      continue;
+    }
     const dir = FACE_DIR[ball.face];
     const p = projectPoint(basis, [dir[0] * BALL_ARM, dir[1] * BALL_ARM, dir[2] * BALL_ARM]);
     items.push({ kind: 'ball', id: `ball:${ball.face}`, dir, x: p.x, y: p.y, depth: p.depth, alpha: 1, ball });

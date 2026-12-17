@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode, PointerEvent as ReactPointerEvent } from 'react';
+import type { CSSProperties, MouseEvent as ReactMouseEvent, ReactNode, PointerEvent as ReactPointerEvent } from 'react';
 import { RIBBON_HEIGHT, type RibbonSize } from './ribbonSizes';
 
 export interface RibbonButtonProps {
@@ -22,7 +22,8 @@ export interface RibbonButtonProps {
   /** Hotkey id (data-shortcut) — the tooltip gets a footer line showing the
    *  current combo. */
   shortcut?: string;
-  onClick?: () => void;
+  /** The click; the event tells modifier-clicks apart (`e.altKey` …). */
+  onClick?: (e: ReactMouseEvent) => void;
   /** Raw pointer-down — used to start a drag (e.g. dragging a panel out of the
    *  Panels ribbon into the dock). */
   onPointerDown?: (e: ReactPointerEvent) => void;
