@@ -1,4 +1,5 @@
 import { removeViewerOpfsEntries } from '../../../lib/opfs/opfs';
+import type { GizmoFace } from '../../../lib/overlay/ViewGizmo';
 import { clearViewerStorage } from '../../../lib/storageKeys';
 import { drawViewportOverlays } from '../../../state/viewer/captureOverlays';
 import { labelsActions } from '../../../state/viewer/labels.actions';
@@ -13,6 +14,13 @@ import { dialogs } from '../../dialogs/dialogs.actions';
 import { consoleActions } from '../console/console.actions';
 import { type RibbonHomeState, ribbonHomeState } from './ribbonHome.state';
 
+/** What a screenshot leaves out: `omitBalls` = axis balls of the gizmo
+ *  (Alt+Screenshot drops Top/Bottom). */
+export type ScreenshotOptions = Readonly<{ omitBalls?: readonly GizmoFace[] }>;
+
+/** The vertical axis balls an Alt+Screenshot leaves out of the gizmo. */
+export const VERTICAL_BALLS: readonly GizmoFace[] = ['top', 'bottom'];
+
 const log = (label: string) => consoleActions.log('info', `Home → ${label}`);
 
 export const ribbonHomeActions = {
@@ -26,14 +34,14 @@ export const ribbonHomeActions = {
   /** Grab the rendered frame (incl. the view cube overlay) and download a PNG.
    *  DOM/SVG overlays (measurements, clip gizmo) are rasterised on top —
    *  they live outside the GPU canvas. */
-  async screenshot() {
+  async screenshot(opts: ScreenshotOptions = {}) {
     const r = getRenderer();
     if (!r?.canvasEl) {
       return;
     }
     dialogs.loading('Please wait — generating screenshot…', 'Screenshot');
     try {
-      await ribbonHomeActions.screenshotInner();
+      await ribbonHomeActions.screenshotInner(opts);
     } finally {
       dialogs.hideLoading();
     }
@@ -44,8 +52,11 @@ export const ribbonHomeActions = {
    *  and copies the post output (edges, AA, AO, view cube included) — so the PNG
    *  is a higher-resolution, anti-aliased version of the viewport through the
    *  same pixel-tuned pipeline (not a broken off-screen re-render). Shared by the
-   *  download button and the postMessage `view.screenshot` command. */
-  async captureScreenshotBlob(): Promise<{ blob: Blob; width: number; height: number } | null> {
+   *  download button and the postMessage `view.screenshot` command. `opts`
+   *  holds only for this capture (the live gizmo is back right after). */
+  async captureScreenshotBlob(
+    opts: ScreenshotOptions = {},
+  ): Promise<{ blob: Blob; width: number; height: number } | null> {
     const r = getRenderer();
     if (!r?.canvasEl) {
       return null;
@@ -53,10 +64,12 @@ export const ribbonHomeActions = {
     // the 4K capture reallocates every render target for its duration; that
     // transient must not read as budget pressure and evict geometry
     residency.pause();
+    r.setNavGizmoOmitBalls(opts.omitBalls ?? []);
     let shot: Awaited<ReturnType<typeof r.snapshotHiRes>>;
     try {
       shot = await r.snapshotHiRes();
     } finally {
+      r.setNavGizmoOmitBalls([]);
       residency.resume();
     }
     const canvas = document.createElement('canvas');
@@ -75,8 +88,8 @@ export const ribbonHomeActions = {
     return blob ? { blob, width: shotW, height: shotH } : null;
   },
 
-  async screenshotInner() {
-    const shot = await ribbonHomeActions.captureScreenshotBlob();
+  async screenshotInner(opts: ScreenshotOptions = {}) {
+    const shot = await ribbonHomeActions.captureScreenshotBlob(opts);
     if (!shot) {
       return;
     }

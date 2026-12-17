@@ -38,6 +38,8 @@ function isCrossOriginFrame(): boolean {
 
 const isAbort = (err: unknown): boolean => err instanceof DOMException && err.name === 'AbortError';
 
+const describe = (err: unknown): string => (err instanceof Error ? err.message : String(err));
+
 // -----------------------------------------------------------------------------
 // api
 // -----------------------------------------------------------------------------
@@ -45,6 +47,56 @@ const isAbort = (err: unknown): boolean => err instanceof DOMException && err.na
 /** Can this page show the save dialog? */
 export function canPickSaveLocation(): boolean {
   return typeof window !== 'undefined' && hasSavePicker(window) && !isCrossOriginFrame();
+}
+
+/** What the save dialog offers as the file type: `Snapshot file` + `.tdsnap`. */
+export type SaveFileType = Readonly<{ description: string; mime: string; ext: string }>;
+
+const JSON_FILE: SaveFileType = { description: 'JSON file', mime: 'application/json', ext: '.json' };
+
+/**
+ * Show the save dialog with `suggestedName` and return the file the user
+ * picked, or null when they cancelled. Must run inside the click / key press
+ * that asked for it (the browser needs that user gesture) — so a save whose
+ * content takes a while to build asks FIRST, then writes into the handle.
+ */
+export async function pickSaveFile(
+  suggestedName: string,
+  type: SaveFileType,
+): Promise<Result<FileSystemFileHandle | null>> {
+  if (typeof window === 'undefined' || !hasSavePicker(window)) {
+    return { error: { err: null, msg: 'This browser has no save dialog.' } };
+  }
+  try {
+    const handle = await window.showSaveFilePicker({
+      suggestedName,
+      types: [{ description: type.description, accept: { [type.mime]: [type.ext] } }],
+    });
+    return { data: handle };
+  } catch (err) {
+    if (isAbort(err)) {
+      return { data: null };
+    }
+    return { error: { err, msg: `Could not save the file: ${describe(err)}` } };
+  }
+}
+
+/** Write `data` into a file the save dialog returned. A Blob / File streams
+ *  from its source (an OPFS file is never copied into JS memory). */
+export async function writeSaveFile(handle: FileSystemFileHandle, data: string | Blob): Promise<Result<string>> {
+  try {
+    const out = await handle.createWritable();
+    if (typeof data === 'string') {
+      await out.write(data);
+      await out.close();
+    } else {
+      // pipeTo closes the writable when the stream ends
+      await data.stream().pipeTo(out);
+    }
+    return { data: handle.name };
+  } catch (err) {
+    return { error: { err, msg: `Could not save the file: ${describe(err)}` } };
+  }
 }
 
 /**
@@ -58,22 +110,13 @@ export async function saveTextViaPicker(
   text: string,
   mime: string,
 ): Promise<Result<string | null>> {
-  if (typeof window === 'undefined' || !hasSavePicker(window)) {
-    return { error: { err: null, msg: 'This browser has no save dialog.' } };
+  const picked = await pickSaveFile(suggestedName, { ...JSON_FILE, mime });
+  if (picked.error) {
+    return { error: picked.error };
   }
-  try {
-    const handle = await window.showSaveFilePicker({
-      suggestedName,
-      types: [{ description: 'JSON file', accept: { [mime]: ['.json'] } }],
-    });
-    const out = await handle.createWritable();
-    await out.write(text);
-    await out.close();
-    return { data: handle.name };
-  } catch (err) {
-    if (isAbort(err)) {
-      return { data: null };
-    }
-    return { error: { err, msg: `Could not save the file: ${err instanceof Error ? err.message : String(err)}` } };
+  if (!picked.data) {
+    return { data: null };
   }
+
+  return writeSaveFile(picked.data, text);
 }

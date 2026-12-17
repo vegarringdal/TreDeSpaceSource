@@ -15,6 +15,7 @@ export const SAVE_FILE_KINDS = [
   'animations',
   'clipShapes',
   'sqlReports',
+  'snapshot',
 ] as const;
 export type SaveFileKind = (typeof SAVE_FILE_KINDS)[number];
 
@@ -22,7 +23,7 @@ export type SaveFilesState = Readonly<{
   /** The typed base name per kind; the date stamp is added at save time. */
   names: Readonly<Record<SaveFileKind, string>>;
   /** Per kind: Save asks where to save (the browser's save dialog) instead of
-   *  downloading to the download folder. Off by default. */
+   *  downloading to the download folder. See SAVE_AS_DEFAULTS. */
   saveAs: Readonly<Record<SaveFileKind, boolean>>;
   /** Name (without extension) of the file last loaded, per slot: a kind, or a kind's own
    *  sub-slot (the viewpoint's Set Color). This session only. */
@@ -44,13 +45,15 @@ export const SAVE_FILE_DEFAULTS: Readonly<Record<SaveFileKind, string>> = {
   animations: 'Animations',
   clipShapes: 'Clipping_Shapes',
   sqlReports: 'SQL_Reports',
+  snapshot: 'State_Snapshot',
 };
 
 // -----------------------------------------------------------------------------
 // store
 // -----------------------------------------------------------------------------
 
-/** Save as is off for every kind until the user turns it on. */
+/** Save as is off until the user turns it on — except the state snapshot, a
+ *  file people keep and reload, which asks where to save by default. */
 export const SAVE_AS_DEFAULTS: Readonly<Record<SaveFileKind, boolean>> = {
   settings: false,
   setColor: false,
@@ -61,6 +64,7 @@ export const SAVE_AS_DEFAULTS: Readonly<Record<SaveFileKind, boolean>> = {
   animations: false,
   clipShapes: false,
   sqlReports: false,
+  snapshot: true,
 };
 
 export const saveFilesState = createStore<SaveFilesState>({

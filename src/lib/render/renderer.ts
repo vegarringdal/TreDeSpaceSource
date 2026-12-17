@@ -4206,6 +4206,12 @@ export class Renderer {
     this.viewCube.setNavOptions(options);
   }
 
+  /** Leave these axis balls out of the gizmo drawing ([] = all six) — the
+   *  Alt+Screenshot without the Top/Bottom balls sets it around the capture. */
+  setNavGizmoOmitBalls(faces: readonly GizmoFace[]) {
+    this.viewCube.setOmitBalls(faces);
+  }
+
   /** Per frame: the axis-ball item under the pointer ('' for none) and
    *  whether the snap dots show (pointer over the gizmo, or a recent tap). */
   setNavGizmoHover(hoverKey: string, isRevealed: boolean) {

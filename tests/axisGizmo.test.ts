@@ -65,6 +65,12 @@ describe('axis gizmo layout', () => {
     expect(shown.filter((i) => i.kind === 'dot').every((i) => i.depth > 0)).toBe(true);
   });
 
+  it('leaves the omitted balls out (Alt+Screenshot without Top/Bottom)', () => {
+    const items = layoutAxisGizmo(FRONT_VIEW, 'iso', 0, ['top', 'bottom']);
+    const faces = items.flatMap((i) => (i.kind === 'ball' ? [i.ball.face] : []));
+    expect(faces.sort()).toEqual(['back', 'front', 'left', 'right']);
+  });
+
   it('picks the nearest item first and skips faint dots', () => {
     const items = layoutAxisGizmo(FRONT_VIEW, 'iso', 1);
     // the front and back balls overlap at the centre: the front one wins

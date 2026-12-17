@@ -375,7 +375,9 @@ Every scene label as the Labels panel holds it: the `labels.set` fields plus
 `id`, the style, the offset the user dragged it to (screen px; a leader line
 is drawn when non-zero), the sphere marker and the per-label mute — so a host
 can store labels and later restore (`labels.set`) or diff them. `leaderColor`
-is null while the label follows the panel's leader colour.
+is null while the label follows the panel's leader colour; when the user changes
+the panel's leader colour, such labels keep the old one as their own (only the
+selected labels and new ones take the new colour), so it is then reported.
 
 ```js
 payload:  {}

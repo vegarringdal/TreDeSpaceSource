@@ -4,7 +4,7 @@ import { ribbonClippingBoxState } from '../../components/panels/ribbon-clipping-
 import { projectToScreen } from '../../lib/math/project';
 import { quatAxes } from '../../lib/math/quat';
 import { saveFilesActions } from '../saveFiles/saveFiles.actions';
-import { readLabelsFile } from './annotationInput';
+import { type LabelStyle, readLabelsFile } from './annotationInput';
 import { clipShapesState } from './clipShapes.state';
 import { db } from './db';
 import { clampLabelFontSize } from './labelFont';
@@ -71,19 +71,69 @@ export function activeClipVolumes(): ((p: P3) => boolean)[] {
   return out;
 }
 
+/** One undo step: the labels AND the panel style. A label without its own
+ *  leader colour draws with the panel's, so the two must go back together. */
+interface UndoStep {
+  readonly items: SceneLabel[];
+  readonly style: LabelStyle;
+}
+
+/** Style edits to the same fields of the same selection within this window
+ *  are one undo step — a colour-picker drag or a held +/- hotkey would
+ *  otherwise fill the whole undo stack. */
+const STYLE_STEP_MERGE_MS = 800;
+
 // snapshot undo (own domain like coloring/transforms — never global)
-const undoStack: SceneLabel[][] = [];
-const redoStack: SceneLabel[][] = [];
+const undoStack: UndoStep[] = [];
+const redoStack: UndoStep[] = [];
+let lastStyleStep: { key: string; at: number } | null = null;
 
 const clone = (items: SceneLabel[]): SceneLabel[] => items.map((l) => ({ ...l }));
 
-/** Push the CURRENT items as an undo step (call before mutating). */
-function snapshot() {
-  undoStack.push(clone(labelsState.get().items));
+const pickStyle = (s: LabelsState): LabelStyle => ({
+  bg: s.bg,
+  opacity: s.opacity,
+  textColor: s.textColor,
+  fontSize: s.fontSize,
+  leaderColor: s.leaderColor,
+  sphere: s.sphere,
+});
+
+const currentStep = (): UndoStep => {
+  const s = labelsState.get();
+
+  return { items: clone(s.items), style: pickStyle(s) };
+};
+
+/** Fresh ids for labels coming into the scene, so they never collide. */
+const rebase = (items: SceneLabel[]): SceneLabel[] => items.map((l) => ({ ...l, id: nextId++, selected: false }));
+
+/** Labels without their own leader colour (null: API / file / viewpoint
+ *  labels) take `color` as their own — run before the panel colour changes,
+ *  so only the selection and the next labels get the new one. */
+const pinLeaderColor = (items: SceneLabel[], color: string): SceneLabel[] =>
+  items.map((l) => ({ ...l, leaderColor: l.leaderColor ?? color }));
+
+function pushUndo(step: UndoStep) {
+  undoStack.push(step);
   if (undoStack.length > LABEL_UNDO_MAX) {
     undoStack.shift();
   }
   redoStack.length = 0;
+  lastStyleStep = null;
+}
+
+/** Push the CURRENT items + style as an undo step (call before mutating). */
+function snapshot() {
+  pushUndo(currentStep());
+}
+
+/** Put a stored step back: style first, then the items (which bumps version
+ *  so the overlay restyles the borders). */
+function restore(step: UndoStep) {
+  lastStyleStep = null;
+  labelsState.set(step.style);
+  commit(step.items);
 }
 
 function commit(items: SceneLabel[]) {
@@ -100,14 +150,14 @@ export const labelsActions = {
    *  re-based so future placements never collide with restored labels. */
   setAll(items: SceneLabel[]) {
     snapshot();
-    commit(items.map((l) => ({ ...l, id: nextId++, selected: false })));
+    commit(rebase(items));
   },
 
   /** Replace the whole set WITHOUT an undo step — the animation showing its
    *  own labels. Ids are re-based like setAll, or kept exactly (`keepIds`,
    *  putting the user's own set back). */
   replaceQuiet(items: SceneLabel[], keepIds = false) {
-    const next = keepIds ? items.map((l) => ({ ...l })) : items.map((l) => ({ ...l, id: nextId++, selected: false }));
+    const next = keepIds ? clone(items) : rebase(items);
     for (const l of next) {
       nextId = Math.max(nextId, l.id + 1);
     }
@@ -313,24 +363,29 @@ export const labelsActions = {
       return;
     }
     const before = clone(items).map((x) => (x.id === id ? { ...x, offset: preOffset } : x));
-    undoStack.push(before);
-    if (undoStack.length > LABEL_UNDO_MAX) {
-      undoStack.shift();
-    }
-    redoStack.length = 0;
+    pushUndo({ items: before, style: pickStyle(labelsState.get()) });
     labelsState.set({ undoDepth: undoStack.length, redoDepth: 0 });
   },
 
   /** Apply the panel style (bg / opacity / text colour / text size / leader
    *  colour / sphere marker) to the selected labels, and remember it for the
-   *  next ones. */
-  setStyle(patch: Partial<Pick<LabelsState, 'bg' | 'opacity' | 'textColor' | 'fontSize' | 'leaderColor' | 'sphere'>>) {
-    labelsState.set(patch);
-    const items = labelsState.get().items;
-    if (items.some((l) => l.selected)) {
+   *  next ones. One undo step, style included; rapid edits of the same
+   *  fields merge (STYLE_STEP_MERGE_MS). A new leader colour never reaches
+   *  unselected labels: those still following the panel's keep the old one. */
+  setStyle(patch: Partial<LabelStyle>) {
+    const s = labelsState.get();
+    const key = `${Object.keys(patch).sort().join()}|${s.items.flatMap((l) => (l.selected ? [l.id] : [])).join()}`;
+    const now = Date.now();
+    const isSameStep =
+      lastStyleStep !== null && lastStyleStep.key === key && now - lastStyleStep.at < STYLE_STEP_MERGE_MS;
+    if (!isSameStep) {
       snapshot();
-      commit(items.map((l) => (l.selected ? { ...l, ...patch } : l)));
     }
+    lastStyleStep = { key, at: now };
+    const isNewLeader = patch.leaderColor !== undefined && patch.leaderColor !== s.leaderColor;
+    const items = isNewLeader ? pinLeaderColor(s.items, s.leaderColor) : s.items;
+    labelsState.set(patch);
+    commit(items.map((l) => (l.selected ? { ...l, ...patch } : l)));
   },
 
   /** Step the text size by `delta` px (drives the number-input +/- hotkeys). */
@@ -366,9 +421,6 @@ export const labelsActions = {
 
   setLeaderColor(leaderColor: string) {
     labelsActions.setStyle({ leaderColor });
-    // version bump: label BORDERS follow the leader colour and only restyle
-    // on rebuild (leader lines themselves redraw every frame)
-    labelsState.set((s) => ({ version: s.version + 1 }));
   },
 
   setRichText(richText: boolean) {
@@ -394,8 +446,8 @@ export const labelsActions = {
     if (!prev) {
       return;
     }
-    redoStack.push(clone(labelsState.get().items));
-    commit(prev);
+    redoStack.push(currentStep());
+    restore(prev);
   },
 
   redo() {
@@ -403,8 +455,8 @@ export const labelsActions = {
     if (!next) {
       return;
     }
-    undoStack.push(clone(labelsState.get().items));
-    commit(next);
+    undoStack.push(currentStep());
+    restore(next);
   },
 
   setExplodeShape(explodeShape: 'circle' | 'box') {
@@ -649,9 +701,10 @@ export const labelsActions = {
    *  validated, unknown keys are dropped. Throws only on malformed JSON. */
   importJson(text: string): number {
     const { items, muted, style } = readLabelsFile(JSON.parse(text), labelsState.get());
+    // snapshot BEFORE the file's style lands, so undo brings the old one back
+    snapshot();
     labelsState.set({ muted, ...style });
-    // setAll re-bases ids and snapshots for undo
-    labelsActions.setAll(items.slice(0, MAX_LABELS));
+    commit(rebase(items.slice(0, MAX_LABELS)));
     return Math.min(items.length, MAX_LABELS);
   },
 };

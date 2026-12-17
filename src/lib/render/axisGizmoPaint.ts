@@ -26,6 +26,11 @@ export type AxisPaintOptions = Readonly<{
   palette: GizmoPalette;
   /** The sphere behind the balls: '#rrggbb' and opacity 0..1 (0 = none). */
   background: Readonly<{ color: string; opacity: number }>;
+  /** Draw the axis line to the negative balls too (default: positive only),
+   *  over a solid backing so it does not show through their see-through fill
+   *  — the Alt+Screenshot without Top/Bottom, where the flat X/Y cross would
+   *  otherwise read as two half lines. */
+  hasAllAxisLines?: boolean;
 }>;
 
 export type MarkerPaintOptions = Readonly<{
@@ -47,6 +52,10 @@ export type MarkerPaintOptions = Readonly<{
 
 const AXIS_COLORS = { X: '#e0475b', Y: '#7cb342', Z: '#3b82e0' } as const satisfies Record<string, string>;
 const NEGATIVE_FILL_ALPHA = '59'; // ≈35 % as a hex alpha byte
+/** Solid backing under a negative ball's see-through fill when it has an axis
+ *  line (hasAllAxisLines), so the line ends at the ball instead of showing
+ *  through it; the tint and ring on top keep the axis colour. */
+const NEGATIVE_BACKING = '#3c4048';
 /** The background sphere encloses the balls with a little room to spare. */
 const SPHERE_RADIUS = BALL_ARM + BALL_RADIUS + 0.03;
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
@@ -69,7 +78,7 @@ function paintBall(ctx: Ctx2D, it: AxisItem, o: AxisPaintOptions, x: number, y: 
   const color = AXIS_COLORS[ball.axis];
   const r = BALL_RADIUS * o.scale;
   const isPositive = ball.sign > 0;
-  if (isPositive) {
+  if (isPositive || o.hasAllAxisLines) {
     ctx.strokeStyle = color;
     ctx.lineWidth = Math.max(2, o.scale * 0.035);
     ctx.beginPath();
@@ -79,6 +88,10 @@ function paintBall(ctx: Ctx2D, it: AxisItem, o: AxisPaintOptions, x: number, y: 
   }
   ctx.beginPath();
   ctx.arc(x, y, r, 0, Math.PI * 2);
+  if (!isPositive && o.hasAllAxisLines) {
+    ctx.fillStyle = NEGATIVE_BACKING;
+    ctx.fill();
+  }
   ctx.fillStyle = isPositive ? color : `${color}${NEGATIVE_FILL_ALPHA}`;
   ctx.fill();
   ctx.lineWidth = Math.max(1.5, o.scale * 0.022);

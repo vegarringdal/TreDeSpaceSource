@@ -6,6 +6,35 @@ version at release time. See CLAUDE.md for the rule.
 
 Entries from before the stable pilot (0.26.1) have been removed.
 
+- **2026.12.17** (>0.26.20):
+  Home → Screenshot: ALT+click takes the screenshot without the Top/Bottom
+  balls of the axis-ball gizmo (Settings → Gizmo → axis balls), so a plan or
+  elevation shot shows only the X/Y balls, each with its axis line (the
+  normal gizmo draws lines to the positive balls only; the negative balls
+  get a solid gray backing so the line does not show through). The live
+  gizmo is unchanged; the cube gizmo has no balls, so ALT+click there is a
+  normal screenshot.
+  `RibbonButton`'s `onClick` now receives the click event (`e.altKey` …).
+
+  Export → State snapshot: Save snapshot now opens a save dialog by default,
+  so you pick the folder, and the file is named like the other saves,
+  `{Filename}_YYYY_MM_DD_HHMM.tdsnap` (default `State_Snapshot`), from a new
+  Filename field. Its Save as toggle turns the dialog off to download to the
+  browser's download folder as before; where the page has no save dialog
+  (Firefox, some embedding pages) it always downloads. Files used to be
+  named `state-YYYYMMDD-HHMM.tdsnap`. After a load, "Loaded: …" above Load
+  snapshot… shows which file was applied (this session).
+  **TODO before the prod build:** retake the `a01-export-snapshot` guide
+  screenshot (the section has the Filename row now).
+
+  Changing a label's leader colour now changes only that label for labels set
+  by a host (`labels.set` / `labels.add` without `leaderColor`), loaded from a
+  labels file saved before 0.26.20, or restored from a viewpoint. They used to
+  follow the panel's colour, so recolouring one selected label, or changing
+  "Leader line" with nothing selected, recoloured all of them. Label style
+  changes are now undo steps even with nothing selected, and undo also puts
+  back the panel's style; a colour-picker drag counts as one step.
+
 - **2026.12.16** (>0.26.19):
   New setting "Avoid indirect draws" (Settings → Rendering → Culling, off by
   default, hotkey ALT 994, `avoidIndirect` for hosts), to try on a PC where
