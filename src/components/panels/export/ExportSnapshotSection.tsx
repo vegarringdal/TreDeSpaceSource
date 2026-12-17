@@ -2,6 +2,8 @@ import { IconDeviceFloppy, IconFolderOpen } from '@tabler/icons-react';
 import { Button, Collapsible, Select, useFilePicker } from '@treDeSpaceUI/widgets';
 import { useEffect } from 'react';
 import { useLoadedStores } from '../../../state/viewer/storeScope';
+import { FileNameRow } from '../../shared/save-file/FileNameRow';
+import { LoadedFileLine } from '../../shared/save-file/LoadedFileLine';
 import { exportState } from './export.state';
 import { registerSnapshotLoad } from './exportPanel';
 import { SnapshotCheck } from './SnapshotCheck';
@@ -89,9 +91,10 @@ export function ExportSnapshotSection() {
         field="snapStore"
         tooltip="Save only models loaded from one store (plant) — All stores snapshots the whole scene"
       />
+      <FileNameRow kind="snapshot" labelWidth={56} />
       <Button
         icon={<IconDeviceFloppy size={14} />}
-        tooltip="Write the selected state channels of every loaded model into one .tdsnap file and download it"
+        tooltip="Write the selected state channels of every loaded model into one .tdsnap file — saved where you pick in the save dialog, or downloaded with Save as off"
         shortcut="export.snapSave"
         onClick={() => void act.save()}
       >
@@ -126,6 +129,7 @@ export function ExportSnapshotSection() {
         field="snapApplyStore"
         tooltip="Apply only onto models of one store (plant) — other stores are left untouched; also lets a snapshot saved from one plant retarget onto another with the same structure"
       />
+      <LoadedFileLine slot="snapshot" />
       <Button
         icon={<IconFolderOpen size={14} />}
         tooltip="Pick a .tdsnap file and apply its state to the loaded models (replaces the selected channels)"

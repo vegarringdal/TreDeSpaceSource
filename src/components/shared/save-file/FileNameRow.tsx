@@ -29,7 +29,7 @@ function describeSaveAs(canPick: boolean, isSaveAs: boolean): string {
 }
 
 /** "Filename:" + the base name the next save of `kind` writes (the save adds
- *  `_YYYY_MM_DD_HHMM.json`; ✕ puts the default name back), and the Save as
+ *  `_YYYY_MM_DD_HHMM` + the extension; ✕ puts the default name back), and the Save as
  *  toggle: on, Save asks where to save instead of downloading. */
 export function FileNameRow({ kind, labelWidth = LABEL_WIDTH, className = '' }: FileNameRowProps) {
   const name = saveFilesState.useSelect((s) => s.names[kind]);

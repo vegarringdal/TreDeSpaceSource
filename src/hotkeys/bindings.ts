@@ -1689,7 +1689,8 @@ export const HOTKEYS: HotkeyDef[] = [
     category: 'Home',
     label: 'Save state snapshot',
     defaultKeys: 'ALT 1186',
-    description: 'Save the selected state channels of every loaded model into one .tdsnap file and download it',
+    description:
+      'Save the selected state channels of every loaded model into one .tdsnap file — in the save dialog, or downloaded with Save as off',
     run: () => void snapshotActions.save(),
   },
   {

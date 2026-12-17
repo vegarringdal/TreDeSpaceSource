@@ -85,6 +85,12 @@ export const saveFilesActions = {
     storePrefs();
   },
 
+  /** Will a save of `kind` ask where to save? (Save as on, and this page
+   *  can show the dialog — otherwise it downloads.) */
+  asksWhere(kind: SaveFileKind): boolean {
+    return saveFilesState.get().saveAs[kind] && canPickSaveLocation();
+  },
+
   /** The file name a save of `kind` writes now: the typed name (its default
    *  when empty) + `_YYYY_MM_DD_HHMM` + `ext`. */
   fileName(kind: SaveFileKind, ext = '.json'): string {
@@ -99,7 +105,7 @@ export const saveFilesActions = {
    */
   async saveText(kind: SaveFileKind, text: string, ext = '.json'): Promise<Result<SaveOutcome>> {
     const fileName = saveFilesActions.fileName(kind, ext);
-    if (!saveFilesState.get().saveAs[kind] || !canPickSaveLocation()) {
+    if (!saveFilesActions.asksWhere(kind)) {
       downloadText(fileName, text, JSON_MIME);
       return { data: { saved: true, fileName } };
     }

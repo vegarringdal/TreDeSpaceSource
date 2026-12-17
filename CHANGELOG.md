@@ -7,6 +7,17 @@ version at release time. See CLAUDE.md for the rule.
 Entries from before the stable pilot (0.26.1) have been removed.
 
 - **2026.12.17** (>0.26.20):
+  Export → State snapshot: Save snapshot now opens a save dialog by default,
+  so you pick the folder, and the file is named like the other saves,
+  `{Filename}_YYYY_MM_DD_HHMM.tdsnap` (default `State_Snapshot`), from a new
+  Filename field. Its Save as toggle turns the dialog off to download to the
+  browser's download folder as before; where the page has no save dialog
+  (Firefox, some embedding pages) it always downloads. Files used to be
+  named `state-YYYYMMDD-HHMM.tdsnap`. After a load, "Loaded: …" above Load
+  snapshot… shows which file was applied (this session).
+  **TODO before the prod build:** retake the `a01-export-snapshot` guide
+  screenshot (the section has the Filename row now).
+
   Changing a label's leader colour now changes only that label for labels set
   by a host (`labels.set` / `labels.add` without `leaderColor`), loaded from a
   labels file saved before 0.26.20, or restored from a viewpoint. They used to
