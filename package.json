@@ -1,7 +1,7 @@
 {
   "name": "tredespace",
   "private": true,
-  "version": "0.26.20",
+  "version": "0.26.21",
   "type": "module",
   "author": "Vegar Ringdal <vegar.ringdal@postboxen.no>",
   "scripts": {
@@ -52,8 +52,8 @@
     "puppeteer-core": "25.16.0",
     "tailwindcss": "4.3.3",
     "typescript": "6.0.3",
-    "vite": "8.3.5",
-    "vitest": "5.0.5"
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
   },
   "license": "SEE LICENSE IN LICENSE"
 }
