@@ -9,8 +9,11 @@ Entries from before the stable pilot (0.26.1) have been removed.
 - **2026.12.17** (>0.26.20):
   Home → Screenshot: ALT+click takes the screenshot without the Top/Bottom
   balls of the axis-ball gizmo (Settings → Gizmo → axis balls), so a plan or
-  elevation shot shows only the X/Y balls. The live gizmo is unchanged; the
-  cube gizmo has no balls, so ALT+click there is a normal screenshot.
+  elevation shot shows only the X/Y balls, each with its axis line (the
+  normal gizmo draws lines to the positive balls only; the negative balls
+  get a solid gray backing so the line does not show through). The live
+  gizmo is unchanged; the cube gizmo has no balls, so ALT+click there is a
+  normal screenshot.
   `RibbonButton`'s `onClick` now receives the click event (`e.altKey` …).
 
   Export → State snapshot: Save snapshot now opens a save dialog by default,

@@ -327,6 +327,7 @@ export class ViewCubePass {
         hoverId: this.navHover,
         palette,
         background: n.ballsBackground,
+        hasAllAxisLines: this.omitBalls.length > 0,
       });
     } else if (n.northMarker) {
       const m = northMarkerPoint(basis, n.northAngle);
