@@ -6,6 +6,15 @@ version at release time. See CLAUDE.md for the rule.
 
 Entries from before the stable pilot (0.26.1) have been removed.
 
+- **2026.12.17** (>0.26.20):
+  Changing a label's leader colour now changes only that label for labels set
+  by a host (`labels.set` / `labels.add` without `leaderColor`), loaded from a
+  labels file saved before 0.26.20, or restored from a viewpoint. They used to
+  follow the panel's colour, so recolouring one selected label, or changing
+  "Leader line" with nothing selected, recoloured all of them. Label style
+  changes are now undo steps even with nothing selected, and undo also puts
+  back the panel's style; a colour-picker drag counts as one step.
+
 - **2026.12.16** (>0.26.19):
   New setting "Avoid indirect draws" (Settings → Rendering → Culling, off by
   default, hotkey ALT 994, `avoidIndirect` for hosts), to try on a PC where
