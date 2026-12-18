@@ -55,6 +55,7 @@ export function LabelsStyleSection() {
         max={1}
         step={0.05}
         precision={2}
+        tooltip="Opacity of the label background, border and leader line — the text stays fully opaque"
         onChange={(x) => act.setStyle({ opacity: x })}
       />
       <ColorSelect

@@ -4,6 +4,12 @@ import { cn } from '../../lib/cn';
 import type { TreeRowExtras, TreeViewRow } from './treeViewTypes';
 
 const BAND_CLS = 'border-slate-800 border-t bg-slate-900/70 text-slate-500';
+/** Selected = the solid accent the partial-selection bar uses, so a selected
+ *  row and a "something below is selected" parent read as one colour. Every
+ *  icon in it (twisty, row icon, trailing badges) goes near-white: their own
+ *  tints would vanish on the blue. blue-700 / slate-50 are the same in both
+ *  themes. */
+const SELECTED_CLS = 'bg-blue-700 text-slate-50 [&_svg]:text-slate-50!';
 const TWISTY_SLOT = 'flex h-3.5 w-3.5 shrink-0 items-center justify-center';
 
 type Props = Readonly<{
@@ -26,7 +32,7 @@ export function TreeRow({ row, style, extras, onToggle, onRowClick, onRowContext
         // a 3px bar in an 8px hover target, so its explanation is reachable
         <span
           data-tooltip={row.partialTooltip}
-          className="absolute top-0.5 bottom-0.5 left-0 w-2 bg-[linear-gradient(to_right,var(--color-blue-600)_3px,transparent_3px)]"
+          className="absolute top-0.5 bottom-0.5 left-0 w-2 bg-[linear-gradient(to_right,var(--color-blue-700)_3px,transparent_3px)]"
         />
       )}
       <span className={TWISTY_SLOT}>
@@ -52,7 +58,7 @@ export function TreeRow({ row, style, extras, onToggle, onRowClick, onRowContext
       <span
         className={cn(
           'min-w-0 truncate',
-          row.muted && 'text-slate-500 italic',
+          row.muted && (row.selected ? 'text-slate-50/50 italic' : 'text-slate-500 italic'),
           row.band && 'text-[10px] tracking-wider',
         )}
       >
@@ -66,7 +72,7 @@ export function TreeRow({ row, style, extras, onToggle, onRowClick, onRowContext
   // like any other row, and only its label keeps the band typography
   const cls = cn(
     'relative flex w-full min-w-0 select-none items-center gap-1.5 text-left text-xs',
-    row.selected ? 'bg-blue-950 text-blue-100' : row.band ? BAND_CLS : 'text-slate-200',
+    row.selected ? SELECTED_CLS : row.band ? BAND_CLS : 'text-slate-200',
     !row.disabled && !row.selected && 'hover:bg-slate-800',
     extras?.className,
   );

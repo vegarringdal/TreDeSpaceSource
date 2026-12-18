@@ -26,6 +26,7 @@
 import { m4AboutPoint, m4AxisRotate, m4AxisScale, m4Translate } from '../math/m4';
 import { projectToScreen } from '../math/project';
 import { type Quat, quatAxes, quatFromAxisAngle, quatMul, quatNormalize, quatRotate, type V3 } from '../math/quat';
+import { rayPlane } from '../math/screenPlane';
 import type { Renderer } from '../render/renderer';
 
 const WORLD_AXES: V3[] = [
@@ -172,19 +173,6 @@ function haloParts(part: string): string[] {
     out.push(`${base} stroke="#fff" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" />`);
   }
   return out;
-}
-
-/** Ray/plane intersection point (plane through `o` with normal `n`). */
-function rayPlane(ro: V3, rd: V3, o: V3, n: V3): V3 | null {
-  const denom = dot(rd, n);
-  if (Math.abs(denom) < 1e-6) {
-    return null;
-  }
-  const t = dot(sub(o, ro), n) / denom;
-  if (t < 0) {
-    return null;
-  }
-  return add3(ro, rd, t);
 }
 
 type Drag =

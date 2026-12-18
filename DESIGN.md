@@ -433,7 +433,12 @@ own. Key facts, kept here so the port history isn't lost:
 - **Scene Labels** (`LabelOverlay.ts`, `labels/` panel): world-anchored,
   draggable DOM text labels with leader lines (same projection path as the
   measurement overlay). Native has this only as backlog (its 8.3 labels item);
-  the web viewer shipped it. Tag import (`labelTagRows.ts`, pure and unit
+  the web viewer shipped it. A label's `offset` is a world-space `[x, y, z]`
+  (m) from its anchor, so a dragged or exploded label stays on the model
+  whatever the view: a drag moves it on the camera-facing plane through the
+  box (`math/screenPlane.ts`), Explode lays out on screen and maps each target
+  onto that plane through the anchor. A pre-world screen-px `[dx, dy]` (files,
+  viewpoints, animations, `labels.set`) loads as `[0, 0, 0]`. Tag import (`labelTagRows.ts`, pure and unit
   tested) takes one row per label: a name alone is looked up and anchored on
   the item; a name followed by x, y, z in metres (tab, semicolon, comma or
   space separated, decimal comma allowed) stands at that point, linked to the

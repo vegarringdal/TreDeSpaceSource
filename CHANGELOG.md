@@ -6,6 +6,36 @@ version at release time. See CLAUDE.md for the rule.
 
 Entries from before the stable pilot (0.26.1) have been removed.
 
+- **2026.12.18** (>0.26.21):
+  Tests: the camera tests' stand-in `window` gains `getSelection`, which a
+  canvas press now calls to drop a dragged-in text selection — five orbit /
+  pivot tests had been failing on it since that fix.
+  Tree rows (Hierarchy, file trees, overlay outline): a selected row is now
+  filled with the same blue as the partial-selection bar at the left edge
+  (blue-700, both of them; was a dark navy that barely stood out), with its
+  icons and text near-white so they stay readable on it — in both themes. File trees (Asset
+  Store) dim their size / count notes to near-white on a selected row too.
+  A selected HIDDEN row keeps its label dimmer (half-strength italic) so it
+  still reads as hidden on the blue.
+  Labels: the offset of a dragged or exploded label is now a world-space
+  [x, y, z] in metres instead of screen pixels, so the label stays put on the
+  model as the view orbits and zooms (it no longer slides across the screen).
+  A drag moves it on the camera-facing plane. Breaking for saved data and the
+  postMessage API: `labels.set`/`labels.add`/`labels.get` carry
+  `offset: [x, y, z]`; an old two-number offset (from a labels file,
+  viewpoint, animation or host) is accepted but puts the label back on its
+  anchor — move it again.
+  Labels: Opacity now fades the label background, border and leader line
+  but no longer the text, which stays fully opaque — in the viewport and in
+  screenshots/video frames. Captured labels now draw their border in the
+  leader-line colour, as on screen (was a fixed grey).
+  Viewport: navigation no longer breaks after a drag that starts in the
+  Hierarchy and ends over the viewport. That drag left a text selection
+  covering the canvas, and every later press in the viewport started a
+  browser drag of that selection instead of orbiting or panning, until
+  another drag replaced it. A press on the canvas now clears any text
+  selection, and the canvas never starts a browser drag.
+
 - **2026.12.17** (>0.26.20):
   Home → Screenshot: ALT+click takes the screenshot without the Top/Bottom
   balls of the axis-ball gizmo (Settings → Gizmo → axis balls), so a plan or

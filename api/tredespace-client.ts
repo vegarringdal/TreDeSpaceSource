@@ -394,9 +394,12 @@ export interface LabelInput {
   textColor?: string;
   /** 0-1; omitted = the panel style */
   opacity?: number;
-  /** screen-px displacement from the anchor — what dragging the label in the
-   *  viewport produces. Non-zero draws a leader line back to the anchor. */
-  offset?: [number, number];
+  /** world-space displacement of the label box from its anchor, in metres
+   *  `[x, y, z]` — what dragging the label in the viewport produces, and it
+   *  holds whatever the view. Non-zero draws a leader line back to the anchor.
+   *  An older screen-px `[dx, dy]` is accepted but places the label ON its
+   *  anchor (`[0, 0, 0]`). */
+  offset?: [number, number, number];
   /** leader-line (and border) colour for THIS label, same forms as `bg`;
    *  omitted = the panel's leader colour */
   leaderColor?: string;
@@ -418,8 +421,9 @@ export interface LabelInfo {
   /** the linked item, or null for a hand-placed / point-anchored label */
   fullname: string | null;
   anchor: [number, number, number];
-  /** screen-px displacement after the user dragged it (a leader line is drawn) */
-  offset: [number, number];
+  /** world-space displacement (m) of the box from the anchor, after the user
+   *  dragged it or Explode laid it out (non-zero draws a leader line) */
+  offset: [number, number, number];
   bg: string;
   opacity: number;
   textColor: string;
