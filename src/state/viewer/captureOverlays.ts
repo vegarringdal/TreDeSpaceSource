@@ -48,6 +48,7 @@ function drawLabels(ctx: CanvasRenderingContext2D, sx: number, sy: number) {
     if (!a || (l.offset[0] === 0 && l.offset[1] === 0)) {
       continue;
     }
+    ctx.globalAlpha = l.opacity;
     ctx.strokeStyle = l.leaderColor ?? s.leaderColor;
     ctx.fillStyle = l.leaderColor ?? s.leaderColor;
     ctx.lineWidth = 1.5 * sx;
@@ -59,6 +60,7 @@ function drawLabels(ctx: CanvasRenderingContext2D, sx: number, sy: number) {
     ctx.arc(a[0] * sx, a[1] * sy, 2.5 * sx, 0, 2 * Math.PI);
     ctx.fill();
   }
+  ctx.globalAlpha = 1;
   const padX = 6 * sx;
   const padY = 2 * sx;
   for (const l of shown) {
@@ -82,12 +84,15 @@ function drawLabels(ctx: CanvasRenderingContext2D, sx: number, sy: number) {
     const bh = lines.length * lineH + padY * 2;
     const x0 = (a[0] + l.offset[0]) * sx - bw / 2;
     const y0 = (a[1] + l.offset[1]) * sy - bh / 2;
+    // opacity fades background + border (the leader colour, as on screen);
+    // the text stays opaque
     ctx.globalAlpha = l.opacity;
     ctx.fillStyle = l.bg;
     ctx.fillRect(x0, y0, bw, bh);
-    ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+    ctx.strokeStyle = l.leaderColor ?? s.leaderColor;
     ctx.lineWidth = 1 * sx;
     ctx.strokeRect(x0, y0, bw, bh);
+    ctx.globalAlpha = 1;
     ctx.fillStyle = l.textColor;
     ctx.textBaseline = 'middle';
     lines.forEach((segs, i) => {
@@ -99,7 +104,6 @@ function drawLabels(ctx: CanvasRenderingContext2D, sx: number, sy: number) {
         x += ctx.measureText(text).width;
       }
     });
-    ctx.globalAlpha = 1;
   }
 }
 

@@ -16,6 +16,7 @@ export interface SceneLabel {
   /** per-label mute (Mute sel.) — hidden in the viewport, item kept */
   muted?: boolean;
   bg: string;
+  /** opacity (0..1) of the background, border and leader line — the text stays opaque */
   opacity: number;
   textColor: string;
   /** text size in CSS px; absent = LABEL_FONT_PX (older files, animation labels) */

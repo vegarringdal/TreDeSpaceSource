@@ -7,6 +7,10 @@ version at release time. See CLAUDE.md for the rule.
 Entries from before the stable pilot (0.26.1) have been removed.
 
 - **2026.12.18** (>0.26.21):
+  Labels: Opacity now fades the label background, border and leader line
+  but no longer the text, which stays fully opaque — in the viewport and in
+  screenshots/video frames. Captured labels now draw their border in the
+  leader-line colour, as on screen (was a fixed grey).
   Viewport: navigation no longer breaks after a drag that starts in the
   Hierarchy and ends over the viewport. That drag left a text selection
   covering the canvas, and every later press in the viewport started a

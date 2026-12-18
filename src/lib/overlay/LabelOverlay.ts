@@ -16,6 +16,12 @@ function labelHtml(l: SceneLabel, rich: boolean): string {
   return rich ? richTextHtml(l.text) : escapeHtml(l.text);
 }
 
+/** A label's opacity fades its background, border and leader line — never
+ *  its text. color-mix keeps any CSS colour the picker hands us (hex, named). */
+function fade(color: string, opacity: number): string {
+  return `color-mix(in srgb, ${color} ${Math.round(opacity * 100)}%, transparent)`;
+}
+
 export class LabelOverlay {
   private root: HTMLDivElement;
   private svg: SVGSVGElement;
@@ -77,7 +83,7 @@ export class LabelOverlay {
       node.style.left = `${x}px`;
       node.style.top = `${y}px`;
       if (l.offset[0] !== 0 || l.offset[1] !== 0) {
-        const c = l.leaderColor ?? s.leaderColor;
+        const c = fade(l.leaderColor ?? s.leaderColor, l.opacity);
         lines.push(
           svg`<line x1=${at[0]} y1=${at[1]} x2=${x} y2=${y} stroke=${c} stroke-width="1.5"></line><circle cx=${at[0]} cy=${at[1]} r="2.5" fill=${c}></circle>`,
         );
@@ -107,12 +113,14 @@ export class LabelOverlay {
         this.nodes.set(l.id, node);
       }
       node.innerHTML = labelHtml(l, rich);
-      node.style.background = l.bg;
+      node.style.background = fade(l.bg, l.opacity);
       node.style.color = l.textColor;
       node.style.fontSize = `${l.fontSize ?? LABEL_FONT_PX}px`;
-      node.style.opacity = String(l.opacity);
-      // unselected border matches the leader-line colour (selection = black dash)
-      node.style.border = l.selected ? '1.5px dashed #000000' : `1px solid ${l.leaderColor ?? leaderColor}`;
+      // unselected border matches the leader line, faded alike; the selection
+      // dash stays opaque so a faint label still reads as selected
+      node.style.border = l.selected
+        ? '1.5px dashed #000000'
+        : `1px solid ${fade(l.leaderColor ?? leaderColor, l.opacity)}`;
       node.style.whiteSpace = rich ? 'normal' : 'pre';
       node.style.cursor = dragLocked ? 'pointer' : 'grab';
     }
