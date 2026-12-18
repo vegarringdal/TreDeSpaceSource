@@ -6,6 +6,14 @@ version at release time. See CLAUDE.md for the rule.
 
 Entries from before the stable pilot (0.26.1) have been removed.
 
+- **2026.12.18** (>0.26.21):
+  Viewport: navigation no longer breaks after a drag that starts in the
+  Hierarchy and ends over the viewport. That drag left a text selection
+  covering the canvas, and every later press in the viewport started a
+  browser drag of that selection instead of orbiting or panning, until
+  another drag replaced it. A press on the canvas now clears any text
+  selection, and the canvas never starts a browser drag.
+
 - **2026.12.17** (>0.26.20):
   Home → Screenshot: ALT+click takes the screenshot without the Top/Bottom
   balls of the axis-ball gizmo (Settings → Gizmo → axis balls), so a plan or
