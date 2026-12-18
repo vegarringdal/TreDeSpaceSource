@@ -7,10 +7,13 @@ version at release time. See CLAUDE.md for the rule.
 Entries from before the stable pilot (0.26.1) have been removed.
 
 - **2026.12.18** (>0.26.21):
+  Tests: the camera tests' stand-in `window` gains `getSelection`, which a
+  canvas press now calls to drop a dragged-in text selection — five orbit /
+  pivot tests had been failing on it since that fix.
   Tree rows (Hierarchy, file trees, overlay outline): a selected row is now
   filled with the same blue as the partial-selection bar at the left edge
-  (blue-700, both of them; was a dark navy that barely stood out), with its icons and text
-  near-white so they stay readable on it — in both themes. File trees (Asset
+  (blue-700, both of them; was a dark navy that barely stood out), with its
+  icons and text near-white so they stay readable on it — in both themes. File trees (Asset
   Store) dim their size / count notes to near-white on a selected row too.
   A selected HIDDEN row keeps its label dimmer (half-strength italic) so it
   still reads as hidden on the blue.
