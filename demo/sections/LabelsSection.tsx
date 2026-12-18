@@ -9,6 +9,10 @@ import { splitLines } from '../util';
 const toLabels = (names: string[]) =>
   names.map((fullname) => ({ text: fullname.split('/').filter(Boolean).pop() ?? fullname, fullname }));
 
+/** World offset (m) of the i-th styled label from its anchor: 1.5 m along x,
+ *  rising 0.4 m along z per label so the boxes fan out on leader lines. */
+const fanOffset = (i: number): [number, number, number] => [1.5, 0, 1 + i * 0.4];
+
 /** The optional per-label look: the anchor snapped to the nearest child item,
  *  own colours, and an offset that fans the labels out on leader lines. */
 const toStyledLabels = (names: string[]) =>
@@ -19,7 +23,7 @@ const toStyledLabels = (names: string[]) =>
     textColor: '#14161a',
     opacity: 0.95,
     leaderColor: '#c026d3',
-    offset: [110, -60 - i * 28] as [number, number],
+    offset: fanOffset(i),
   }));
 
 export function LabelsSection() {

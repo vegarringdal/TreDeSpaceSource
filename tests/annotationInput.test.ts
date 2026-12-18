@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { escapeHtml, richTextHtml } from '../src/lib/richText';
 import {
+  isScreenOffset,
   type LabelStyle,
   readLabel,
   readLabelsFile,
@@ -42,9 +43,16 @@ describe('readLabel', () => {
     expect(l?.bg).toBe('#aabbcc');
   });
 
-  it('resets a non-numeric offset to [0,0] and keeps a numeric one', () => {
-    expect(readLabel(label({ offset: ['10"/><script>', 4] }), DEFAULTS)?.offset).toEqual([0, 0]);
-    expect(readLabel(label({ offset: [12, -4] }), DEFAULTS)?.offset).toEqual([12, -4]);
+  it('resets a non-numeric offset to [0,0,0] and keeps a world [x,y,z] one', () => {
+    expect(readLabel(label({ offset: ['10"/><script>', 4, 0] }), DEFAULTS)?.offset).toEqual([0, 0, 0]);
+    expect(readLabel(label({ offset: [1.2, -0.4, 3] }), DEFAULTS)?.offset).toEqual([1.2, -0.4, 3]);
+  });
+
+  it('puts a label with a pre-world screen-px [dx,dy] offset back on its anchor', () => {
+    expect(readLabel(label({ offset: [12, -4] }), DEFAULTS)?.offset).toEqual([0, 0, 0]);
+    expect(isScreenOffset([12, -4])).toBe(true);
+    expect(isScreenOffset([1, 2, 3])).toBe(false);
+    expect(isScreenOffset(undefined)).toBe(false);
   });
 
   it('drops a label without text or a finite [x,y,z] anchor', () => {
@@ -108,14 +116,14 @@ describe('readLabelsFile', () => {
 
   it('round-trips a file the app saved', () => {
     const saved = {
-      items: [label({ offset: [5, 6], leaderColor: '#112233', sphere: { size: 1, color: '#ff0000', solid: true, opacity: 0.5 } })],
+      items: [label({ offset: [5, 6, 7], leaderColor: '#112233', sphere: { size: 1, color: '#ff0000', solid: true, opacity: 0.5 } })],
       muted: true,
       style: { bg: '#eeeeee', opacity: 0.8, textColor: '#000000', fontSize: 18, leaderColor: '#ff8800', sphere: null },
     };
     const file = readLabelsFile(saved, STYLE);
     expect(file.muted).toBe(true);
     expect(file.style).toEqual(saved.style);
-    expect(file.items[0]).toMatchObject({ offset: [5, 6], leaderColor: '#112233', sphere: saved.items[0].sphere });
+    expect(file.items[0]).toMatchObject({ offset: [5, 6, 7], leaderColor: '#112233', sphere: saved.items[0].sphere });
   });
 
   it('treats a non-object file as empty', () => {

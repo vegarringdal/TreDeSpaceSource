@@ -3,6 +3,7 @@ import { consoleActions } from '../../components/panels/console/console.actions'
 import { ribbonClippingBoxState } from '../../components/panels/ribbon-clipping-box/ribbonClippingBox.state';
 import { projectToScreen } from '../../lib/math/project';
 import { quatAxes } from '../../lib/math/quat';
+import { addV3, screenToPlane, subV3 } from '../../lib/math/screenPlane';
 import { saveFilesActions } from '../saveFiles/saveFiles.actions';
 import { type LabelStyle, readLabelsFile } from './annotationInput';
 import { clipShapesState } from './clipShapes.state';
@@ -89,6 +90,15 @@ const redoStack: UndoStep[] = [];
 let lastStyleStep: { key: string; at: number } | null = null;
 
 const clone = (items: SceneLabel[]): SceneLabel[] => items.map((l) => ({ ...l }));
+
+/** `l` anchored at `point`, its box left where it stands in the world. */
+function reanchor(l: SceneLabel, point: [number, number, number]): SceneLabel {
+  if (l.offset.every((v) => v === 0)) {
+    return { ...l, anchor: point };
+  }
+
+  return { ...l, anchor: point, offset: subV3(addV3(l.anchor, l.offset), point) };
+}
 
 const pickStyle = (s: LabelsState): LabelStyle => ({
   bg: s.bg,
@@ -215,7 +225,7 @@ export const labelsActions = {
         text: `Label ${nextId - 1}`,
         fullname: null,
         anchor: point,
-        offset: [0, 0],
+        offset: [0, 0, 0],
         selected: false,
         bg: s.bg,
         opacity: s.opacity,
@@ -265,12 +275,13 @@ export const labelsActions = {
     labelsState.set((s) => ({ repositionId: s.repositionId === id ? null : id, placing: false }));
   },
 
-  /** Move a label's world anchor (one undo step), disarm reposition. Pass the
-   *  compensating screen offset to keep a dragged label box where it is. */
-  moveAnchor(id: number, point: [number, number, number], offset?: [number, number]) {
+  /** Move a label's world anchor (one undo step), disarm reposition. A
+   *  dragged label keeps its box where it is in the world — only the anchor
+   *  (the leader line's end) moves. */
+  moveAnchor(id: number, point: [number, number, number]) {
     snapshot();
     labelsState.set({ repositionId: null });
-    commit(labelsState.get().items.map((l) => (l.id === id ? { ...l, anchor: point, offset: offset ?? l.offset } : l)));
+    commit(labelsState.get().items.map((l) => (l.id === id ? reanchor(l, point) : l)));
   },
 
   remove(id: number) {
@@ -348,7 +359,7 @@ export const labelsActions = {
   },
 
   /** Live drag: move without an undo step; call dragEnd() once on release. */
-  dragMove(id: number, offset: [number, number]) {
+  dragMove(id: number, offset: [number, number, number]) {
     labelsState.set((s) => ({
       items: s.items.map((l) => (l.id === id ? { ...l, offset } : l)),
       version: s.version + 1,
@@ -356,10 +367,10 @@ export const labelsActions = {
   },
 
   /** Commit a finished drag as ONE undo step (preOffset = offset at pointerdown). */
-  dragEnd(id: number, preOffset: [number, number]) {
+  dragEnd(id: number, preOffset: [number, number, number]) {
     const items = labelsState.get().items;
     const l = items.find((x) => x.id === id);
-    if (!l || (l.offset[0] === preOffset[0] && l.offset[1] === preOffset[1])) {
+    if (!l || l.offset.every((v, i) => v === preOffset[i])) {
       return;
     }
     const before = clone(items).map((x) => (x.id === id ? { ...x, offset: preOffset } : x));
@@ -595,11 +606,18 @@ export const labelsActions = {
       }
     }
 
-    const offsets = new Map<number, [number, number]>();
-    targets.forEach((t, i) => {
-      const p = sorted[i];
-      offsets.set(t.id, [t.x - p.at[0], t.y - p.at[1]]);
-    });
+    // screen targets → world offsets on the camera-facing plane through each
+    // anchor, so the layout holds its depth and stays put when the view moves
+    const rayAt = (x: number, y: number) => r.screenRay(x, y);
+    const anchors = new Map(s.items.map((l) => [l.id, l.anchor]));
+    const offsets = new Map<number, [number, number, number]>();
+    for (const t of targets) {
+      const anchor = anchors.get(t.id);
+      const hit = anchor && screenToPlane(rayAt, w, h, t.x, t.y, anchor);
+      if (anchor && hit) {
+        offsets.set(t.id, subV3(hit, anchor));
+      }
+    }
     snapshot();
     labelsState.set({ explodeStep: step, explodeView: view });
     commit(
@@ -614,7 +632,7 @@ export const labelsActions = {
   implode() {
     snapshot();
     labelsState.set({ explodeStep: 0, explodeView: null });
-    commit(labelsState.get().items.map((l) => ({ ...l, offset: [0, 0] as [number, number] })));
+    commit(labelsState.get().items.map((l) => ({ ...l, offset: [0, 0, 0] as [number, number, number] })));
   },
 
   /** Tag import: one row per label, a name with optional x, y, z (see
@@ -651,7 +669,7 @@ export const labelsActions = {
         text: d.text,
         fullname: d.fullname,
         anchor: [d.anchor[0], d.anchor[1], d.anchor[2]] as [number, number, number],
-        offset: [0, 0] as [number, number],
+        offset: [0, 0, 0] as [number, number, number],
         selected: false,
         bg: s.bg,
         opacity: s.opacity,

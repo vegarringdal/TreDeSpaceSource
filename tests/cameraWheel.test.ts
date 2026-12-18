@@ -13,7 +13,8 @@ const VIEW_H = 600;
 type Pick = { x: number; y: number; kind: CameraPickKind };
 
 function attachCamera(picks: Pick[] = []): { cam: CameraController; canvas: EventTarget } {
-  vi.stubGlobal('window', new EventTarget());
+  // a press on the canvas drops any text selection (window.getSelection)
+  vi.stubGlobal('window', Object.assign(new EventTarget(), { getSelection: () => null }));
   const canvas = Object.assign(new EventTarget(), {
     style: { touchAction: '' },
     clientWidth: VIEW_W,

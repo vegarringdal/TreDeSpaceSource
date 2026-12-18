@@ -1,5 +1,4 @@
 import { fovYRadians } from '../../../lib/math/fov';
-import { projectToScreen } from '../../../lib/math/project';
 import { ClipGizmo, type GizmoTargets } from '../../../lib/overlay/ClipGizmo';
 import { LabelOverlay } from '../../../lib/overlay/LabelOverlay';
 import { MeasureOverlay } from '../../../lib/overlay/MeasureOverlay';
@@ -599,19 +598,7 @@ export const viewport: PanelDefinition = {
               labelsState.set({ repositionId: null });
               return;
             }
-            // a dragged label keeps its box in place — only the anchor point
-            // (leader-line end) moves to the new click
-            const l = labelsState.get().items.find((x) => x.id === repositionId);
-            let offset: [number, number] | undefined;
-            if (l && (l.offset[0] !== 0 || l.offset[1] !== 0)) {
-              const rect = host.getBoundingClientRect();
-              const a = projectToScreen(renderer.viewProjMatrix, rect.width, rect.height, l.anchor);
-              const b = projectToScreen(renderer.viewProjMatrix, rect.width, rect.height, pt);
-              if (a && b) {
-                offset = [l.offset[0] + a[0] - b[0], l.offset[1] + a[1] - b[1]];
-              }
-            }
-            labelsActions.moveAnchor(repositionId, pt, offset);
+            labelsActions.moveAnchor(repositionId, pt);
           });
           return;
         }

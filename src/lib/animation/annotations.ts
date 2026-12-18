@@ -7,10 +7,12 @@
 // #rrggbb), the key in force at a time, and a comparable form of a set (ids
 // and selection left out). Pure.
 
+import { isScreenOffset } from '../../state/viewer/annotationInput';
 import type { SceneLabel } from '../../state/viewer/labels.state';
 import type { Measurement, MeasurePoint, MeasureToolKind } from '../../state/viewer/measurements.state';
 import { readSphereMarker } from '../../state/viewer/sphereMarker';
-import { arr, bool, FieldError, num, obj, oneOf, str, v2, v3 } from '../jsonFields';
+import { arr, bool, FieldError, num, obj, oneOf, str, v3 } from '../jsonFields';
+import type { V3 } from '../math/quat';
 import { keyIndexAt } from './interp';
 
 // -----------------------------------------------------------------------------
@@ -53,6 +55,16 @@ function bools3(v: unknown, path: string): [boolean, boolean, boolean] {
   return [bool(a[0], `${path}[0]`), bool(a[1], `${path}[1]`), bool(a[2], `${path}[2]`)];
 }
 
+/** A label's world offset (m); absent or a pre-world [dx,dy] screen-px
+ *  offset = on the anchor. */
+function labelOffset(v: unknown, path: string): V3 {
+  if (v === undefined || isScreenOffset(v)) {
+    return [0, 0, 0];
+  }
+
+  return v3(v, path);
+}
+
 function point(v: unknown, path: string): MeasurePoint {
   const o = obj(v, path);
   return {
@@ -76,7 +88,7 @@ export function parseLabel(v: unknown, path: string, i: number): SceneLabel {
     text: str(o.text, `${path}.text`, ''),
     fullname,
     anchor: v3(o.anchor, `${path}.anchor`),
-    offset: o.offset === undefined ? [0, 0] : v2(o.offset, `${path}.offset`),
+    offset: labelOffset(o.offset, `${path}.offset`),
     selected: false,
     ...(o.muted === true ? { muted: true } : {}),
     bg: hex(o.bg, `${path}.bg`, '#ffffff'),

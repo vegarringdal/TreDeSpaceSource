@@ -1108,8 +1108,17 @@ export class CameraController {
       window.addEventListener('contextmenu', swallow, true);
     };
 
+    // A text selection dragged in from a panel (press in the hierarchy, release
+    // over the viewport) can take in the canvas. A press inside a selection
+    // makes Chrome start a native drag of it, which pointercancels the canvas
+    // and stops the orbit / pan a few px in, every time, until something else
+    // replaces the selection. So a press on the canvas drops any selection,
+    // and a native drag never starts from the canvas.
+    canvas.addEventListener('dragstart', (e) => e.preventDefault());
+
     canvas.addEventListener('pointerdown', (e) => {
       this.pointerActive = true;
+      window.getSelection()?.removeAllRanges();
       if (e.pointerType === 'touch') {
         touches.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, dragging: false });
         canvas.setPointerCapture(e.pointerId);

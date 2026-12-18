@@ -25,7 +25,7 @@ function apiLabel(text: string): SceneLabel {
     text,
     fullname: null,
     anchor: [0, 0, 0],
-    offset: [40, 40],
+    offset: [0.4, 0.4, 0],
     selected: false,
     bg: '#ffffff',
     opacity: 1,
