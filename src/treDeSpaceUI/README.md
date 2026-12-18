@@ -1023,7 +1023,7 @@ type TreeViewRow = {
   icon?: ReactNode;
   expandable?: boolean;      // renders the twisty; a leaf keeps its width so levels line up
   expanded?: boolean;
-  selected?: boolean;
+  selected?: boolean;        // solid accent fill, the partial bar's blue; its icons turn near-white
   partial?: boolean;         // SOME rows beneath are selected — a bar at the left edge
   partialTooltip?: string;
   band?: boolean;            // grouping chrome (a store, a section) — a dimmed full-width band
@@ -2844,6 +2844,7 @@ themes without a conditional class. Write a token by its role:
 | `slate-100` | emphasis / heading text |
 | `blue-400` | the accent: focus border, active tab, links, primary-button border |
 | `blue-950` / `blue-100` | primary button fill / its text (`blue-900` its hover) |
+| `blue-700` / `slate-50` | selected tree row fill and its text/icons; also the tree's partial-selection bar |
 | `blue-500`, `green-500`, `amber-500`, `red-500` | tone tints, only at 10–40 % alpha (Badge, InfoBox, Toast) |
 | `blue-200`, `green-200`, `amber-200`, `red-200` | text on those tints |
 | `red-950` / `red-200` | danger button fill / its text |
@@ -2861,7 +2862,7 @@ coloured Timeline bar).
 | Family | Flips in light | Same in both themes |
 | --- | --- | --- |
 | `slate` | 100 200 300 400 500 600 700 800 900 950 | 50 |
-| `blue` | 100 200 300 400 900 950 | 500 600 |
+| `blue` | 100 200 300 400 900 950 | 500 700 |
 | `sky` | 200 300 400 | 500 |
 | `red` | 100 200 300 400 600 800 900 950 | 500 |
 | `amber` | 200 300 400 | 500 |
