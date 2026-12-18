@@ -8,6 +8,7 @@ import { labelsActions } from '../../state/viewer/labels.actions';
 import { labelsState, type SceneLabel } from '../../state/viewer/labels.state';
 import { projectToScreen } from '../math/project';
 import type { V3 } from '../math/quat';
+import { addV3, screenToPlane } from '../math/screenPlane';
 import type { Renderer } from '../render/renderer';
 import { escapeHtml, richTextHtml } from '../richText';
 
@@ -50,6 +51,13 @@ export class LabelOverlay {
     return projectToScreen(this.renderer.viewProjMatrix, r.width, r.height, p);
   }
 
+  /** The world point under the pointer on the camera-facing plane through `through`. */
+  private toPlane(e: PointerEvent, through: V3): V3 | null {
+    const r = this.host.getBoundingClientRect();
+    const rayAt = (x: number, y: number) => this.renderer.screenRay(x, y);
+    return screenToPlane(rayAt, r.width, r.height, e.clientX - r.left, e.clientY - r.top, through);
+  }
+
   /** Rebuild label nodes when the set changed; reposition every frame. */
   update() {
     const s = labelsState.get();
@@ -72,17 +80,20 @@ export class LabelOverlay {
         node.style.display = 'none';
         continue;
       }
-      const at = this.toScreen(l.anchor);
-      if (!at) {
+      // the box stands at anchor + offset in the WORLD, so it stays on the
+      // model as the view moves
+      const isOffset = l.offset.some((v) => v !== 0);
+      const box = this.toScreen(isOffset ? addV3(l.anchor, l.offset) : l.anchor);
+      if (!box) {
         node.style.display = 'none';
         continue;
       }
       node.style.display = '';
-      const x = at[0] + l.offset[0];
-      const y = at[1] + l.offset[1];
+      const [x, y] = box;
       node.style.left = `${x}px`;
       node.style.top = `${y}px`;
-      if (l.offset[0] !== 0 || l.offset[1] !== 0) {
+      const at = isOffset ? this.toScreen(l.anchor) : null;
+      if (at) {
         const c = fade(l.leaderColor ?? s.leaderColor, l.opacity);
         lines.push(
           svg`<line x1=${at[0]} y1=${at[1]} x2=${x} y2=${y} stroke=${c} stroke-width="1.5"></line><circle cx=${at[0]} cy=${at[1]} r="2.5" fill=${c}></circle>`,
@@ -153,13 +164,25 @@ export class LabelOverlay {
       if (!l || dragLocked) {
         return;
       }
-      const pre: [number, number] = [l.offset[0], l.offset[1]];
-      const sx = e.clientX;
-      const sy = e.clientY;
+      const pre: [number, number, number] = [l.offset[0], l.offset[1], l.offset[2]];
+      // drag on the camera-facing plane through the box's world position: the
+      // pointer's movement on that plane is the change of the world offset
+      const through = addV3(l.anchor, pre);
+      const start = this.toPlane(e, through);
+      if (!start) {
+        return;
+      }
       node.setPointerCapture(e.pointerId);
       node.style.cursor = 'grabbing';
       const move = (ev: PointerEvent) => {
-        labelsActions.dragMove(id, [pre[0] + ev.clientX - sx, pre[1] + ev.clientY - sy]);
+        const hit = this.toPlane(ev, through);
+        if (hit) {
+          labelsActions.dragMove(id, [
+            pre[0] + hit[0] - start[0],
+            pre[1] + hit[1] - start[1],
+            pre[2] + hit[2] - start[2],
+          ]);
+        }
       };
       const up = () => {
         node.style.cursor = 'grab';

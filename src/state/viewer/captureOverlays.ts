@@ -4,6 +4,7 @@
 // which are HTML and drawn by hand.
 
 import { projectToScreen } from '../../lib/math/project';
+import { addV3 } from '../../lib/math/screenPlane';
 import { rasterizeSvgOverlay } from '../../lib/overlay/svgCapture';
 import { LABEL_FONT_PX, LABEL_LINE_HEIGHT } from './labelFont';
 import { labelsState, type SceneLabel } from './labels.state';
@@ -42,10 +43,13 @@ function drawLabels(ctx: CanvasRenderingContext2D, sx: number, sy: number) {
   const w = r.canvasEl.clientWidth;
   const h = r.canvasEl.clientHeight;
   const at = (l: SceneLabel) => projectToScreen(r.viewProjMatrix, w, h, l.anchor);
+  // the box stands at anchor + offset in the world, as in the overlay
+  const boxAt = (l: SceneLabel) => projectToScreen(r.viewProjMatrix, w, h, addV3(l.anchor, l.offset));
   // leader lines + anchor dots first (labels draw on top, like the DOM order)
   for (const l of shown) {
     const a = at(l);
-    if (!a || (l.offset[0] === 0 && l.offset[1] === 0)) {
+    const b = boxAt(l);
+    if (!a || !b || l.offset.every((v) => v === 0)) {
       continue;
     }
     ctx.globalAlpha = l.opacity;
@@ -54,7 +58,7 @@ function drawLabels(ctx: CanvasRenderingContext2D, sx: number, sy: number) {
     ctx.lineWidth = 1.5 * sx;
     ctx.beginPath();
     ctx.moveTo(a[0] * sx, a[1] * sy);
-    ctx.lineTo((a[0] + l.offset[0]) * sx, (a[1] + l.offset[1]) * sy);
+    ctx.lineTo(b[0] * sx, b[1] * sy);
     ctx.stroke();
     ctx.beginPath();
     ctx.arc(a[0] * sx, a[1] * sy, 2.5 * sx, 0, 2 * Math.PI);
@@ -64,8 +68,8 @@ function drawLabels(ctx: CanvasRenderingContext2D, sx: number, sy: number) {
   const padX = 6 * sx;
   const padY = 2 * sx;
   for (const l of shown) {
-    const a = at(l);
-    if (!a) {
+    const b = boxAt(l);
+    if (!b) {
       continue;
     }
     const fontPx = (l.fontSize ?? LABEL_FONT_PX) * sx;
@@ -82,8 +86,8 @@ function drawLabels(ctx: CanvasRenderingContext2D, sx: number, sy: number) {
     }
     const bw = maxW + padX * 2;
     const bh = lines.length * lineH + padY * 2;
-    const x0 = (a[0] + l.offset[0]) * sx - bw / 2;
-    const y0 = (a[1] + l.offset[1]) * sy - bh / 2;
+    const x0 = b[0] * sx - bw / 2;
+    const y0 = b[1] * sy - bh / 2;
     // opacity fades background + border (the leader colour, as on screen);
     // the text stays opaque
     ctx.globalAlpha = l.opacity;

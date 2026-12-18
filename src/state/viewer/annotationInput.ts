@@ -81,11 +81,6 @@ function readNumbers(v: unknown, n: number): number[] | null {
   return v;
 }
 
-function readVec2(v: unknown): [number, number] | null {
-  const n = readNumbers(v, 2);
-  return n ? [n[0], n[1]] : null;
-}
-
 function readVec3(v: unknown): V3 | null {
   const n = readNumbers(v, 3);
   return n ? [n[0], n[1], n[2]] : null;
@@ -139,6 +134,13 @@ function readMeasurePoints(v: unknown): MeasurePoint[] | null {
 // Labels
 // -----------------------------------------------------------------------------
 
+/** A label offset from before offsets were world-space: two numbers, a
+ *  screen-px [dx, dy]. Its readers accept one and put the label back on its
+ *  anchor ([0,0,0]) — there is no view to turn pixels into metres. */
+export function isScreenOffset(v: unknown): boolean {
+  return readNumbers(v, 2) !== null;
+}
+
 /** One label from untrusted JSON, or null when it has no text or no finite
  *  [x,y,z] anchor. The id is kept as-is when numeric: every consumer re-bases
  *  ids on the way into the scene (`setAll`). */
@@ -156,7 +158,9 @@ export function readLabel(raw: unknown, defaults: LabelDefaults): SceneLabel | n
     text: raw.text,
     fullname: typeof raw.fullname === 'string' ? raw.fullname : null,
     anchor,
-    offset: readVec2(raw.offset) ?? [0, 0],
+    // a world [x,y,z] (m); anything else — including a pre-world [dx,dy]
+    // screen-px offset — puts the label back on its anchor
+    offset: readVec3(raw.offset) ?? [0, 0, 0],
     selected: false,
     ...(raw.muted === true ? { muted: true } : {}),
     bg: readColor(raw.bg, defaults.bg),

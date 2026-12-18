@@ -351,8 +351,11 @@ omitted, it follows the Labels panel's "Snap to item" toggle.
 Every style field is per label and falls back to the panel's current style
 when omitted: `bg` and `textColor` (`'#rrggbb'` or a CSS colour name),
 `opacity` (0-1), and `leaderColor` for the label's leader line and border.
-`offset` is the screen-px displacement from the anchor — the same value
-dragging a label produces, and non-zero is what draws the leader line.
+`offset` is the world-space displacement of the label box from its anchor, in
+metres `[x, y, z]` — the same value dragging a label produces, so the label
+stays put on the model whatever the view; non-zero is what draws the leader
+line. An older screen-px `[dx, dy]` (two numbers) is accepted but puts the
+label on its anchor (`[0, 0, 0]`) — move it again.
 
 `sphere` draws a sphere IN the scene at the anchor — depth tested against the
 model, so the point reads at its true depth: `{ size, color, solid, opacity }`
@@ -364,7 +367,7 @@ current marker, or omitted for the panel style (usually none).
 payload: { labels: [
   { text: 'Check **this** flange', fullname: '/TP400-PIPE-01', snap: true,
     bg: '#fff3c4', textColor: '#14161a', opacity: 0.9,
-    offset: [80, -60], leaderColor: '#c026d3' },   // sits up-right of the anchor, leader line drawn
+    offset: [0.8, 0, 0.6], leaderColor: '#c026d3' },   // 0.8 m along x, 0.6 m along z: leader line drawn
   { text: 'Hand note', anchor: [12.5, 3.2, 8.0], sphere: { size: 0.2, color: '#ff8800', solid: true, opacity: 0.6 } },
 ] }
 response: { added: 2, missed: [] }   // missed = unresolvable fullnames
@@ -372,8 +375,8 @@ response: { added: 2, missed: [] }   // missed = unresolvable fullnames
 
 ### labels.get
 Every scene label as the Labels panel holds it: the `labels.set` fields plus
-`id`, the style, the offset the user dragged it to (screen px; a leader line
-is drawn when non-zero), the sphere marker and the per-label mute — so a host
+`id`, the style, the offset the user dragged it to (world `[x, y, z]` in
+metres; a leader line is drawn when non-zero), the sphere marker and the per-label mute — so a host
 can store labels and later restore (`labels.set`) or diff them. `leaderColor`
 is null while the label follows the panel's leader colour; when the user changes
 the panel's leader colour, such labels keep the old one as their own (only the
@@ -382,7 +385,7 @@ selected labels and new ones take the new colour), so it is then reported.
 ```js
 payload:  {}
 response: { labels: [
-  { id: 3, text: 'Hand note', fullname: null, anchor: [12.5, 3.2, 8.0], offset: [0, 0],
+  { id: 3, text: 'Hand note', fullname: null, anchor: [12.5, 3.2, 8.0], offset: [0, 0, 0],
     bg: '#ffffff', opacity: 1, textColor: '#14161a', leaderColor: null,
     sphere: { size: 0.2, color: '#ff8800', solid: true, opacity: 0.6 }, muted: false } ] }
 ```

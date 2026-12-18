@@ -107,14 +107,6 @@ export function vec3Opt(
   return v === undefined || v === null ? [fallback[0], fallback[1], fallback[2]] : vec3(v, what);
 }
 
-export function vec2Opt(v: unknown, what: string, fallback: readonly [number, number]): [number, number] {
-  if (v === undefined || v === null) {
-    return [fallback[0], fallback[1]];
-  }
-  const [x, y] = numTuple(v, what, 2);
-  return [x, y];
-}
-
 export function quat(v: unknown, what: string): [number, number, number, number] {
   const [x, y, z, w] = numTuple(v, what, 4);
   return [x, y, z, w];

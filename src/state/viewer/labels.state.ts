@@ -2,8 +2,9 @@ import { createStore } from '@treDeSpaceUI/lib/createStore';
 import { LABEL_FONT_PX } from './labelFont';
 import type { SphereMarker } from './sphereMarker';
 
-/** A world-anchored text label. `offset` is the screen-px displacement from
- *  the anchor after dragging — non-zero draws a leader line back to it. */
+/** A world-anchored text label. `offset` is the world-space displacement (m)
+ *  of the label box from its anchor — it stays put on the model whatever the
+ *  view. Non-zero draws a leader line back to the anchor. */
 export interface SceneLabel {
   id: number;
   /** shown text — with rich mode, supports multiline and **bold** spans */
@@ -11,7 +12,7 @@ export interface SceneLabel {
   /** linked model fullname (tag import); null for hand-placed labels */
   fullname: string | null;
   anchor: [number, number, number];
-  offset: [number, number];
+  offset: [number, number, number];
   selected: boolean;
   /** per-label mute (Mute sel.) — hidden in the viewport, item kept */
   muted?: boolean;

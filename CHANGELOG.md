@@ -7,6 +7,14 @@ version at release time. See CLAUDE.md for the rule.
 Entries from before the stable pilot (0.26.1) have been removed.
 
 - **2026.12.18** (>0.26.21):
+  Labels: the offset of a dragged or exploded label is now a world-space
+  [x, y, z] in metres instead of screen pixels, so the label stays put on the
+  model as the view orbits and zooms (it no longer slides across the screen).
+  A drag moves it on the camera-facing plane. Breaking for saved data and the
+  postMessage API: `labels.set`/`labels.add`/`labels.get` carry
+  `offset: [x, y, z]`; an old two-number offset (from a labels file,
+  viewpoint, animation or host) is accepted but puts the label back on its
+  anchor — move it again.
   Labels: Opacity now fades the label background, border and leader line
   but no longer the text, which stays fully opaque — in the viewport and in
   screenshots/video frames. Captured labels now draw their border in the

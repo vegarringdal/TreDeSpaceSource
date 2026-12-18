@@ -116,9 +116,19 @@ describe('animation file v2', () => {
     expect(r.error).toBeUndefined();
     const sc = r.doc?.scenes[0];
     expect(sc?.labels.map((k) => k.t)).toEqual([0, 2]);
-    expect(sc?.labels[1].labels[0]).toMatchObject({ text: 'P-101', anchor: [1, 2, 3], offset: [0, 0], muted: true, fullname: null });
+    expect(sc?.labels[1].labels[0]).toMatchObject({ text: 'P-101', anchor: [1, 2, 3], offset: [0, 0, 0], muted: true, fullname: null });
     expect(sc?.measurements[0].measurements[0]).toMatchObject({ kind: 'line', label: 'Gap', visible: true, axisLegs: [false, false, false] });
     expect(parseAnimationDoc(serializeAnimationDoc(r.doc ?? emptyDoc())).doc).toEqual(r.doc);
+    // a label offset is world [x,y,z]; a pre-world screen-px [dx,dy] lands on the anchor
+    const offsets = validateAnimationDoc({
+      format: 'tredespace.animation',
+      version: 2,
+      scenes: [{ labels: [{ t: 0, labels: [{ ...label, offset: [0.5, 0, 1] }, { ...label, offset: [80, -60] }] }] }],
+    });
+    expect(offsets.doc?.scenes[0].labels[0].labels.map((l) => l.offset)).toEqual([
+      [0.5, 0, 1],
+      [0, 0, 0],
+    ]);
     const css = validateAnimationDoc({
       format: 'tredespace.animation',
       version: 2,

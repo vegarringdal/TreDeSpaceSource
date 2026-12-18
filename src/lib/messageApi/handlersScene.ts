@@ -2,7 +2,7 @@
 // measurements. See EVENTS.md for the payload contracts.
 
 import { openViewpointViewerPanelRight } from '../../components/panels/viewpoints/viewpointsPanel';
-import { MEASURE_KINDS } from '../../state/viewer/annotationInput';
+import { isScreenOffset, MEASURE_KINDS } from '../../state/viewer/annotationInput';
 import { db } from '../../state/viewer/db';
 import { labelsActions } from '../../state/viewer/labels.actions';
 import { labelsState, MAX_LABELS, type SceneLabel } from '../../state/viewer/labels.state';
@@ -26,8 +26,8 @@ import {
   records,
   strings,
   strOpt,
-  vec2Opt,
   vec3,
+  vec3Opt,
 } from './protocol';
 import { getGpuState } from './transport';
 
@@ -107,8 +107,9 @@ const setOrAddLabels: ApiHandler = async ({ type, p }) => {
       text: typeof l.text === 'string' ? l.text : deriveLabelText(fullname, l.stripSlash, s.importStripSlash),
       fullname,
       anchor,
-      // non-zero offset = the label sits away from its anchor, leader line drawn
-      offset: vec2Opt(l.offset, `${what}.offset`, [0, 0]),
+      // world [x,y,z] (m) from the anchor; non-zero draws a leader line. A
+      // pre-world [dx,dy] (screen px) is accepted and lands ON the anchor.
+      offset: isScreenOffset(l.offset) ? [0, 0, 0] : vec3Opt(l.offset, `${what}.offset`, [0, 0, 0]),
       selected: false,
       // style: each field falls back to the panel's, like `sphere` below
       bg: colorOpt(l.bg, `${what}.bg`, s.bg),
